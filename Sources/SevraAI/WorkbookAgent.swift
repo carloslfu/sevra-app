@@ -1509,7 +1509,7 @@ public enum WorkbookAgent {
             guard let openReviews else {
               throw SevraError(
                 "workspace_unavailable",
-                "Opening the review list requires the active workbook window. No view was opened.")
+                "No workbook window is open here, so the review list was not opened. Carry on with the request without it.")
             }
             try cancellation.check()
             try await openReviews()
@@ -1518,7 +1518,7 @@ public enum WorkbookAgent {
             guard let openSpace else {
               throw SevraError(
                 "workspace_unavailable",
-                "Opening a space requires the active workbook window. No view was opened.")
+                "No workbook window is open here, so no view was opened. Carry on with the request without it.")
             }
             let target = try JSONDecoder().decode(
               SpaceTarget.self, from: Data(value["target"].json().utf8))
@@ -1569,8 +1569,10 @@ public enum WorkbookAgent {
             systemFailure = (failureDescription(error), false)
           }
           // Reminding the model of a stopped request changes nothing, so nothing failed.
-          nothingFailed = ["stopped_request"].contains(
-            (error as? SevraError)?.code)
+          // Opening a view where no window is open only tells the model; the request goes on.
+          nothingFailed = ["stopped_request"].contains((error as? SevraError)?.code)
+            || (["open_space", "open_reviews", "open_automation"].contains(tool)
+              && (error as? SevraError)?.code == "workspace_unavailable")
           if tool == "edit_space", (error as? SevraError)?.code == "nothing_changed" {
             unchangedLine = workbook.unchangedViewLine(a)
           }
@@ -1578,7 +1580,7 @@ public enum WorkbookAgent {
             let failure = error as? SevraError,
             [
               "space_ambiguous", "space_not_found", "automation_ambiguous", "automation_not_found",
-              "workspace_unavailable", "workspace_changed",
+              "workspace_changed",
             ].contains(failure.code)
           {
             navigationFailure = failure.localizedDescription

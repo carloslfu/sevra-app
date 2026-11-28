@@ -44,8 +44,8 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
   let ordinaryPrompt = try frontend.prepare(
     messages: [["role": "user", "content": "Read the workbook."]], tools: ordinary.promptTools(),
     contextLimit: 32768)
-  // Inkling 2's tokenizer splits compact JSON about twice as finely as Qwen's did, and its
-  // template declares the tools as compact JSON, so the bounds are larger than Qwen's 8448 and
+  // Inkling 2's tokenizer splits compact JSON about twice as finely as the earlier model's, and its
+  // template declares the tools as compact JSON, so the bounds are larger than the earlier 8448 and
   // 10240 (measured November 28, 2026: 10609 ordinary, 13886 authoring).
   guard ordinaryPrompt.tokens.count <= 11264 else {
     throw SplashError(

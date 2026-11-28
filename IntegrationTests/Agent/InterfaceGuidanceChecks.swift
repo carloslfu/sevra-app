@@ -49,6 +49,9 @@ func checkInterfaceGuidance() async throws {
     "1. This chat.\n2. Another chat. Their difference is conversation scope.",
     "Key differences:\n\n1. **Structure**: each chat starts empty.\n2. **Shared data**: the same workbook.",
     "VAT on this invoice is 19%.",
+    "Hi! You could ask which supplier is cheaper, or change a unit cost.",
+    "I can check whether Oak Supply is cheaper.",
+    "Which supplier is cheaper?",
   ] {
     try expectEqual(CalculationRequirement.hasComparisonClaim(text), false)
   }
@@ -56,6 +59,8 @@ func checkInterfaceGuidance() async throws {
     "The price difference is 2.40.", "The difference in totals equals 12.",
     "A difference of .25 units.", "Difference: −2", "It is cheaper.",
     "This is more expensive.", "A lower cost.", "A higher cost.",
+    "You asked which supplier is cheaper. Oak Supply is cheaper by 3.50.",
+    "Oak Supply is cheaper, which you asked about.",
   ] {
     try expectEqual(CalculationRequirement.hasComparisonClaim(text), true)
   }

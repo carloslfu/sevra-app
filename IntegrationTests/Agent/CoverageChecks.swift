@@ -127,7 +127,11 @@ func checkSearchCoverage() async throws {
     "The search for ‘movement’ returned no matches.", "No currency was specified.",
     "The forecast is an accepted estimate, not actual stock.",
     "I cannot determine whether a payment happened from the retrieved evidence.",
+    "No space was created and no invoice status was asserted.",
   ] { try expectEqual(SearchCoverage.overstates(text), false) }
+  for text in ["No invoices were found.", "There are no invoice records."] {
+    try expectEqual(SearchCoverage.overstates(text), true)
+  }
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(
     "sevra-coverage-" + identifier())
   defer { try? FileManager.default.removeItem(at: root) }

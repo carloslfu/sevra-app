@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "nestedPropertyOrder": "required-size-then-component-definition-and-dataset-selectors",
   "splashCommit": "d40c250ff248938edebdb91fb6124514e32daeaa",
-  "toolsSHA256": "46d1daba46d633b3a2d6b150c9040e80e41b0caf8d70440c67d4e5d4d3d4e3dd",
+  "toolsSHA256": "bd812bb9cfdfe590b2779398430f322a0232170ef4e4ace5e2da5b0e245c1717",
   "cases": [
     {
       "name": "required_native_app_sdk",

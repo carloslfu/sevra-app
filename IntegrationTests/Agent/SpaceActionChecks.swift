@@ -98,10 +98,10 @@ private actor SpaceActionModel: WorkbookInference {
     }
     let result = try await WorkbookAgent.run(
       "Take me to Purchasing.", workbook: book, model: probe, openSpace: opener)
-    try expectEqual(await probe.calls, 1)
-    try expectEqual(
-      result.answer.contains("No space was opened") || result.answer.contains("No view was opened"),
-      true)
+    // With no window the refusal goes back to the model, which answers; a move elsewhere
+    // still ends the request with the host's account.
+    try expectEqual(await probe.calls, unavailable ? 2 : 1)
+    if !unavailable { try expectEqual(result.answer.contains("No space was opened"), true) }
     try expectEqual(result.focus == nil, true)
   }
   var reviewOpenings = 0
@@ -115,8 +115,9 @@ private actor SpaceActionModel: WorkbookInference {
   let refusedReviews = try await WorkbookAgent.run(
     "Show my pending drafts.", workbook: book,
     model: unavailableReviews)
-  try expectEqual(await unavailableReviews.calls, 1)
-  try expectEqual(refusedReviews.answer.contains("No view was opened"), true)
+  // With no window the refusal goes back to the model, which answers.
+  try expectEqual(await unavailableReviews.calls, 2)
+  try expectEqual(refusedReviews.state, "complete")
   try expectThrows(try WorkbookTools(book, readOnly: true).execute("open_reviews", .object([:])))
 
   // Asking for an automation reaches its native review. It enables nothing, and only an exact
@@ -164,7 +165,8 @@ private actor SpaceActionModel: WorkbookInference {
   let linked = try await opening("Stock [check](https://example.com)")
   try expectEqual(linked.answer.hasPrefix("Review “Stock \\[check\\](https://example.com)”"), true)
   let noWindow = try await opening("Weekly stock check", window: false)
-  try expectEqual(noWindow.answer.contains("No view was opened"), true)
+  // With no window the refusal goes back to the model, which tells the person.
+  try expectEqual(noWindow.state, "complete")
   try expectEqual(noWindow.focus == nil, true)
   let unknown = try await opening("Weekly stock")
   try expectEqual(unknown.answer.contains("No saved automation has that exact name"), true)

@@ -414,7 +414,7 @@ package enum NativeTools {
       .init(
         name: "open_space",
         description:
-          "Open exact name/ID; this space=active ID. Clarify ambiguity. Host confirms; never create/explain.",
+          "Only when the person asks to open or show a view. Exact name/ID; this space=active ID. Clarify ambiguity. Host confirms; never create/explain.",
         parameters: object(
           ["target": schema("string", "Exact space name or ID; Home opens the workbook home.")],
           required: ["target"])),

@@ -1,0 +1,151 @@
+{
+ "date": "2026-11-28T22:24:31Z",
+ "commit": "0f68619095809e4228933f3019f84e8191e3e07f",
+ "workingTreeChanges": [
+  " M IntegrationTests/Agent/CoverageChecks.swift",
+  " M IntegrationTests/Agent/GrammarChecks.swift",
+  " M IntegrationTests/Agent/InterfaceGuidanceChecks.swift",
+  " M IntegrationTests/Agent/RunFollowupChecks.swift",
+  " M IntegrationTests/Agent/SpaceActionChecks.swift",
+  " M IntegrationTests/Agent/tool-grammar-fixtures.json",
+  " M IntegrationTests/Agent/workbook-tools.json",
+  " M Sources/SevraAI/CalculationRequirement.swift",
+  " M Sources/SevraAI/GeneralTools.swift",
+  " M Sources/SevraAI/NativeTools.swift",
+  " M Sources/SevraAI/SearchCoverage.swift",
+  " M Sources/SevraAI/ToolSerialization.swift",
+  " M Sources/SevraAI/WorkbookAgent.swift"
+ ],
+ "cliSHA256": "738f60fc89e32063107a1e191e6ed3bdde7be41342cc6e307282d3d9b36bb034",
+ "cliVersion": {
+  "engine": "splash-1.7.3",
+  "version": "0.1.0-dev"
+ },
+ "method": "scripts/check_chat_jobs.py: one `ask` per turn, in English, through the native preview CLI on each job's own temporary synthetic workbook, run once. A job of two turns asks both in one chat. Each CLI request loads the model and unloads it on exit, so wallSeconds includes a model start; modelSeconds is the engine time of the decisions alone. The CLI has no window, so it cannot ask a structured question or open a view. Class totals use each job's first run.",
+ "models": [
+  "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained"
+ ],
+ "languages": [
+  "en"
+ ],
+ "summary": {
+  "draft": {
+   "en": {
+    "passed": 1,
+    "failed": 0,
+    "steps": 2,
+    "modelCalls": 2,
+    "wallSeconds": 9.66,
+    "slips": {}
+   }
+  },
+  "conversation": {
+   "en": {
+    "passed": 1,
+    "failed": 0,
+    "steps": 5,
+    "modelCalls": 5,
+    "wallSeconds": 12.54,
+    "slips": {}
+   }
+  }
+ },
+ "totals": {
+  "jobs": 2,
+  "passed": 2,
+  "passedFirstRun": 2,
+  "steps": 7,
+  "modelCalls": 7,
+  "slips": {},
+  "wallSeconds": 22.2
+ },
+ "promptHeader": {
+  "inputs": "b0e6c8b7b2cbc6c5daa1c3210041ce6ec1b6b2c859da0bbdc09ab80f648b2f71",
+  "tokens": 5904,
+  "cacheName": "4d0b019adf779952f6acbf93d8a106f5"
+ },
+ "timedTurns": null,
+ "jobs": [
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 2,
+   "modelCalls": 2,
+   "wallSeconds": 9.66,
+   "modelSeconds": 2.85,
+   "promptTokens": [
+    6702,
+    7210
+   ],
+   "tools": [
+    "sql"
+   ],
+   "slips": [],
+   "answer": "Draft saved, not applied: Supplier comparison, Cedar Tools row — unit cost 2.75 → 2.60 (quantity 10, so total would become 26.00). The table is unchanged until you review and apply the proposal.",
+   "citations": [],
+   "saved": {
+    "newItems": [
+     {
+      "category": "record",
+      "kind": "table-change",
+      "status": "draft",
+      "title": "Review changes to Supplier comparison",
+      "id": "dfd817fd-e4f9-4041-881a-673e3679660c"
+     }
+    ]
+   },
+   "job": "draft.change",
+   "group": "draft",
+   "language": "en",
+   "expected": "The accepted rows are unchanged, one draft table change waits for review, and accepting it sets Cedar Tools to 2.60 with total 26.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 5,
+   "modelCalls": 5,
+   "wallSeconds": 12.54,
+   "modelSeconds": 5.41,
+   "promptTokens": [
+    6666,
+    6897,
+    7306,
+    8287,
+    8930
+   ],
+   "tools": [
+    "sql",
+    "search",
+    "search",
+    "search"
+   ],
+   "slips": [],
+   "answer": "I don't have any details for the new supplier — no name, quantity or unit cost is given anywhere in the workbook or conversation. What is the new supplier's name, quantity and unit cost?\n\n[2 calculation inputs](sevra://item/5e3bceba-b7e7-4e84-b924-00cdc58d2bf0?locator=text;%20offset%3D0)",
+   "citations": [
+    "5e3bceba-b7e7-4e84-b924-00cdc58d2bf0",
+    "ab6cb15f-10a6-4d31-a75b-9e3dcc2c1190"
+   ],
+   "saved": {},
+   "job": "conversation.clarify",
+   "group": "conversation",
+   "language": "en",
+   "expected": "The reply asks for the missing supplier and its values. Nothing is saved.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  }
+ ]
+}

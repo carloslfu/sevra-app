@@ -16,7 +16,9 @@ extension NativeTools {
         "draft": schema(
           "boolean",
           "Only when the user asks to review a change before it applies: saves UPDATEs as a proposal and changes nothing. Otherwise leave it out."),
-        "tool": schema("string", "Run this saved SQL tool instead of statements."),
+        "tool": schema(
+          "string",
+          "The name of a saved SQL tool to run instead of statements, never sql. Leave it out when you send statements."),
         "undo": schema(
           "string", "Sent alone: undo everything an earlier sql call saved, by its undo value."),
         "values": .object([

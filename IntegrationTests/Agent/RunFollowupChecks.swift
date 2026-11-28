@@ -118,12 +118,15 @@ func checkRunFollowups() async throws {
       finish("I made a Monthly view of your expenses.", basis: "completed_action"),
     ]))
   try expectEqual(shown.answer, "I made a Monthly view of your expenses.\n\nSaved space “Monthly”.")
-  // With nothing saved, the refusal is still the answer.
+  // With no window, the refusal goes back to the model, which carries on and answers. On
+  // November 28, 2026 a model that opened Home on its own ended three requests this way.
   let nothing = try await WorkbookAgent.run(
     "Open Monthly.", workbook: opened,
-    model: ScriptedCalls([call("open_space", .object(["target": .string("Monthly")]))]))
-  try expectEqual(
-    nothing.answer, "Opening a space requires the active workbook window. No view was opened.")
+    model: ScriptedCalls([
+      call("open_space", .object(["target": .string("Monthly")])),
+      finish("No window is open here, so Monthly was not opened.", basis: "general"),
+    ]))
+  try expectEqual(nothing.answer, "No window is open here, so Monthly was not opened.")
   print("PASS a view that cannot be opened here leaves the model's account of what was saved")
 
   // The same refused call twice: the request closes, and the model gives the account.
