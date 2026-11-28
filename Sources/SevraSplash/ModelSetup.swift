@@ -62,7 +62,7 @@ public enum SplashModelSetup {
       root.appendingPathComponent(".sevra-download.lock"), cancelled: cancelled)
     defer { lock.unlock() }
     // A previously reused pack is already an installation. Verify it in place
-    // instead of downloading a second 21 GB copy when the user clicks Verify.
+    // instead of downloading a second 18 GB copy when the user clicks Verify.
     if reusingTarget == nil && reusingDraft == nil,
       fm.fileExists(atPath: root.appendingPathComponent(pack.name + "/model.json").path)
     {
@@ -80,7 +80,7 @@ public enum SplashModelSetup {
       } catch let error as SplashError where error.repairable {
         if cancelled() { throw SplashError("Model setup cancelled") }
         // A missing or changed original can be repaired into managed snapshots, and only that
-        // starts a 21 GB download. Keep its old selection until the replacement verifies.
+        // starts an 18 GB download. Keep its old selection until the replacement verifies.
       }
     }
     let snapshots = root.appendingPathComponent(".snapshots")

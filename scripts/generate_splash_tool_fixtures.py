@@ -18,7 +18,7 @@ pin = json.loads((ROOT/'integration/splash.json').read_text())
 sys.path.insert(0, str(verify(ROOT, args.model)))
 assert importlib.metadata.version('llguidance') == '1.8.0'
 from transformers import AutoTokenizer
-from server.chat_format import QWEN
+from server.chat_format import INKLING2
 from server.constraints import ConstraintFactory
 from server.protocol import NO_PARENT
 from server.tool_schema import normalize_tools, tool_grammar
@@ -26,12 +26,12 @@ from server.tool_schema import normalize_tools, tool_grammar
 tokenizer = AutoTokenizer.from_pretrained(str(args.model.resolve()), local_files_only=True)
 from server.protocol import ReadyEvent
 # CPU fixture contract; live qualification separately validates actual Ready metadata.
-ready = ReadyEvent(1, 32768, False, 248320, 33, (248044, 248046))
-factory = ConstraintFactory(ConstraintFactory.table(tokenizer, QWEN, ready.vocabulary_size), ready)
+ready = ReadyEvent(1, 32768, False, 201024, 33, (200006,))
+factory = ConstraintFactory(ConstraintFactory.table(tokenizer, INKLING2, ready.vocabulary_size), ready)
 tools = json.loads((ROOT/'IntegrationTests/Agent/workbook-tools.json').read_text())
 # LLGuidance preserves schema property order. Match the app's ordering for nested
 # JSON (SplashToolPolicy.propertyOrder: required, size, the selectors, the rest by
-# name) while leaving XML argument order unchanged.
+# name). A call's own arguments come in name order, as the template sorts them.
 def required_first(value):
     if isinstance(value, list): return [required_first(v) for v in value]
     if not isinstance(value, dict): return value
@@ -77,11 +77,14 @@ def example(schema):
     if kind == 'null': return None
     raise ValueError('Unsupported example schema')
 def xml(name, arguments):
-    fields = ''
-    for key, value in sorted(arguments.items()):
-        text = value if isinstance(value, str) else json.dumps(ordered_value(value, functions[name]['properties'][key]), ensure_ascii=False, separators=(',', ':'))
-        fields += f'<parameter={key}>\n{text}\n</parameter>\n'
-    return f'<tool_call>\n<function={name}>\n{fields}</function>\n</tool_call>'
+    """A call as Inkling 2 writes one (Splash's INKLING2_JSON)."""
+    fields = ','.join(json.dumps(key) + ':' + json.dumps(ordered_value(value, functions[name]['properties'][key]), ensure_ascii=False, separators=(',', ':'))
+                      for key, value in sorted(arguments.items()))
+    return f'<|message_model|>{name}<|content_invoke_tool_json|>{{"name":{json.dumps(name)},"args":{{{fields}}}}}<|end_message|>'
+def text(value):
+    return '<|message_model|><|content_text|>' + value + '<|end_message|>'
+def reasoned(value, output):
+    return '<|message_model|><|content_thinking|>' + value + '<|end_message|>' + output
 
 outputs = []
 for tool in tools:
@@ -133,18 +136,19 @@ cases = []
 finish = next(v for v in outputs if v[0]=='finish')
 named = {'type':'function','function':{'name':'finish'}}
 # (case prefix, the app's choice, the reference's choice, reasoning, examples)
-choices = [('required', 'required', 'required', False, outputs),
-           ('auto', 'auto', 'auto', False, [('plain', 'The workbook is ready.', None), ('tool', 'Looking.\n' + outputs[0][1], outputs[0][2])]),
-           ('named_finish', 'named_finish', named, False, [finish]),
-           ('thinking', 'required', 'required', True, [('reasoned', 'Read the evidence.</think>\n' + outputs[0][1], outputs[0][2])]),
-           ('auto_thinking', 'auto', 'auto', True,
-            [('plain', 'Nothing to look up.</think>\n\nThe workbook is ready.', None),
-             ('tool', 'Read the evidence.</think>\n\nLooking.\n' + outputs[0][1], outputs[0][2])]),
-           ('named_finish_thinking', 'named_finish', named, True,
-            [('reasoned', 'Answer from the evidence.</think>\n\n' + finish[1], finish[2])])]
-for choice_name, app_choice, choice, thinking, examples in choices:
+# Sevra's grammars have the model reason first, always (SplashToolPolicy.thinkRule): every
+# example starts with its reasoning. (case prefix, the app's choice, the reference's choice, examples)
+choices = [('required', 'required', 'required', [(n, reasoned('Read the evidence.', o), a) for n, o, a in outputs]),
+           ('auto', 'auto', 'auto',
+            [('plain', reasoned('Nothing to look up.', '\n\n' + text('The workbook is ready.')), None),
+             ('tool', reasoned('Read the evidence.', text('Looking.\n') + outputs[0][1]), outputs[0][2])]),
+           ('named_finish', 'named_finish', named, [(finish[0], reasoned('Answer from the evidence.', '\n' + finish[1]), finish[2])])]
+for choice_name, app_choice, choice, examples in choices:
     _, policy = normalize_tools(tools, choice, False)
-    grammar = tool_grammar(policy, thinking, chat_format=QWEN)
+    grammar = tool_grammar(policy, False, chat_format=INKLING2)
+    # Upstream's reasoning is optional; Sevra's comes first, always.
+    assert grammar.count('start: think? ') == 1
+    grammar = grammar.replace('start: think? ', 'start: think ')
     for name, output, arguments in examples:
         tokens = tokenizer.encode(output, add_special_tokens=False)
         constraint = factory.create(grammar)
@@ -161,7 +165,7 @@ for choice_name, app_choice, choice, thinking, examples in choices:
                 steps.append(mask_step(constraint, tokens[:offset], *shape))
         constraint.finish()
         assert constraint.matcher.is_accepting()
-        cases.append(dict(name=choice_name+'_'+name, choice=app_choice, thinking=thinking,
+        cases.append(dict(name=choice_name+'_'+name, choice=app_choice,
                           output=output, arguments=arguments, tokens=tokens, steps=steps))
 result = dict(schemaVersion=1, nestedPropertyOrder='required-size-then-component-definition-and-dataset-selectors', splashCommit=pin['commit'],
               toolsSHA256=hashlib.sha256((ROOT/'IntegrationTests/Agent/workbook-tools.json').read_bytes()).hexdigest(),

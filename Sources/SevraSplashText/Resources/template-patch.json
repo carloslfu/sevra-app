@@ -1,7 +1,17 @@
 {
-  "source": "Splash 1.7.3 server/chat_templates.py ChatTemplates, selected Qwen template",
-  "originalSHA256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259",
-  "patchedSHA256": "aee46acfcba8e4e7aec7512126b926aa311bf7414d0d96ad3b13a86d5bdfe9d3",
-  "before": "{{- raise_exception('System message must be at the beginning.') }}",
-  "after": "{{- '<|im_start|>system\\n' + (message.content|trim) + '<|im_end|>\\n' -}}"
+  "source": "Splash 1.7.3 server/chat_templates.py ChatTemplates, Inkling 2 template; tojson arguments as swift-jinja policies",
+  "originalSHA256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc",
+  "patchedSHA256": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+  "replacements": [
+    {
+      "before": "tojson(sort_keys=true, separators=(\",\", \":\"))",
+      "after": "tojson",
+      "count": 2
+    },
+    {
+      "before": "tojson(separators=(\",\", \":\"))",
+      "after": "tojson",
+      "count": 1
+    }
+  ]
 }

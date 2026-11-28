@@ -2,11 +2,13 @@
 type: index
 scope: type-folder
 folder: sources/notes
-updated: 2026-11-26T05:23:56.804193Z
+updated: 2026-11-28T21:06:19.105074Z
 ---
 
 # sources/notes
 
+- [[sources/notes/2026/11/inkling-2-mini-replaces-qwen]] — Carlos asks to replace Qwen3.6 with Inkling 2 Mini in every place, after the failure-eval screen.
+- [[sources/notes/2026/11/model-failure-evals]] — Carlos asks for the model failure modes saved as evals of the real thing, collected over time to compare models.
 - [[sources/notes/2026/11/agent-guide-in-the-cli]] — Carlos asks that agents learn Sevra from the CLI itself rather than an installed skill, with an MCP server, and that all of it be tested.
 - [[sources/notes/2026/11/cli-skill-seven-tools]] — Carlos asks for the CLI skill and command line to follow the seven tools, judged from first principles and product taste.
 - [[sources/notes/2026/11/composer-is-the-only-input]] — Carlos directs that chat questions offer only one-tap answers and that every typed answer goes through the composer.

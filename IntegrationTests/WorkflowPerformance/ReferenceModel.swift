@@ -134,7 +134,7 @@ actor ReferenceModel: WorkbookInference {
   ) async throws -> NativeReply {
     try require(leased, "busy", "Reference needs a run lease")
     let policy = try NativeCitationPolicy.make(
-      citationIDs, toolScope: toolScope, thinking: true,
+      citationIDs, toolScope: toolScope,
       itemReferenceIDs: ItemReferenceCandidates.ids(in: messages),
       documentCopyIDs: DocumentCopyCandidates.ids(in: messages),
       nativeAppAuthoring: messages.first?.nativeAppAuthoring == true,
@@ -143,8 +143,8 @@ actor ReferenceModel: WorkbookInference {
       "messages": try messages.map(nativeTemplateMessage),
       "tools": try JSONSerialization.jsonObject(with: policy.toolsJSON),
       "tool_choice": "required", "parallel_tool_calls": false,
-      "chat_template_kwargs": ["enable_thinking": true], "preserve_thinking": false,
-      "thinking_token_budget": 512, "max_tokens": 1800,
+      // Inkling 2 is told the effort; upstream sets it no reasoning budget.
+      "reasoning_effort": "medium", "max_tokens": 1800,
       "priority": "foreground", "temperature": 0, "top_p": 1, "top_k": 0, "min_p": 0,
       "presence_penalty": 0, "frequency_penalty": 0, "repetition_penalty": 1, "seed": 42,
     ]

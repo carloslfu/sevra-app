@@ -74,7 +74,7 @@ public actor ProductAI {
     case released, deferred, stopping, releasePending
   }
   public static let name = "Local AI"
-  public static let detail = "Qwen3.6 35B · Splash · DFlash 2"
+  public static let detail = "Inkling 2 Mini · Splash · DFlash 2"
   public static let revision = "splash-1.7.3"
   public static let preferenceKey = "nativeModelsRoot"
   public static var defaultDirectory: URL {

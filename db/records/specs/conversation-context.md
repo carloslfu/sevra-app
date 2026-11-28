@@ -445,7 +445,7 @@ results and before generation, with an independent hard overflow check. No new
 user context setting, periodic permission prompt, weight/reasoning/memory change,
 or inference-cache policy change accompanies this conversation policy.
 
-75% is an owner-selected policy, not a measured optimum for this Qwen/Splash
+75% is an owner-selected policy, not a measured optimum for this model and Splash
 quantization. Earlier evidence and 8–12K errors retain their original scope and
 cannot be attributed to this threshold. Automatic compaction remains disabled
 until repeated real jobs pass under the revised policy. Boundary accounting,

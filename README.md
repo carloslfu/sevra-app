@@ -62,7 +62,7 @@ answers it makes, especially before acting on them.
 - Apple M3 or newer and macOS 26.4 or later.
 - Swift 6.3, Git, Python 3 for build tooling, and Rust 1.96.0 through rustup.
 - Network access for the initial build, dependencies and model download.
-- **21.48 GB for model weights**, plus build and runtime working space.
+- **18.32 GB for model weights**, plus build and runtime working space.
 
 The current test Mac has **48 GB of unified memory**. Other memory
 configurations have not been validated. Python is used for the build, not for
@@ -96,8 +96,9 @@ Maintainers can build and test a standalone DMG and Sparkle updates using the
 ### Set up local AI
 
 In Settings, choose **Download model**, or **Verify model files** when files are
-already present. To reuse compatible Qwen3.6 35B A3B 4-bit weights with DFlash 2,
-expand **Model files and storage > Use existing model files…**.
+already present. To reuse compatible Inkling 2 Mini 4-bit weights with DFlash 2,
+expand **Model files and storage > Use existing model files…**: choose the folder
+of the model's files with the DFlash 2 draft in a `dflash` folder inside it.
 
 Once the model is downloaded, quit Sevra and run the installer once more:
 

@@ -50,7 +50,7 @@ Do not describe them as App Store approved or tell users to disable system secur
 This preview uses Open inside Sevra and leaves the Finder default for workbooks in place.
 
 In Settings, choose Download model, Verify model files when files are found, or
-expand Model files and storage > Use existing model files… and select a compatible Qwen3.6 35B A3B 4-bit folder containing `dflash/`. Reuse verifies
+expand Model files and storage > Use existing model files… and select a compatible Inkling 2 Mini 4-bit folder containing its DFlash2 draft in `dflash/`. Reuse verifies
 weights in place; keep that folder available. Fresh weights total 21,481,698,956
 bytes, with additional build/runtime working space. Default model storage is
 `~/Library/Application Support/Sevra/Models`, separate from workbook documents.
@@ -233,8 +233,8 @@ names another folder, which the checks use so they never touch the person's gran
 ## Local AI
 
 The CLI uses the same model setup as the app Settings described above. Setup needs
-roughly 21.5 GB of model files plus working space. The pinned model is Qwen3.6 35B
-A3B 4-bit with its matching DFlash draft files. `sevra model-setup` downloads it to
+roughly 18.3 GB of model files plus working space. The pinned model is Inkling 2
+Mini 4-bit with its matching DFlash draft files. `sevra model-setup` downloads it to
 the default model storage; see the native app and CLI package section below for reuse.
 
 ~~~sh
@@ -300,7 +300,7 @@ swift build --product sevra-splash-checks
 The fetch step is build tooling. It verifies the pinned upstream source/archive
 and retains only the native executable, Metal kernels and licenses as runtime
 files. Real-engine tests require supported hardware and the exact selected
-Qwen target plus matching DFlash2 weights. The original files are only read.
+Inkling 2 Mini target plus matching DFlash2 weights. The original files are only read.
 
 For the differential preparation/reference-token smoke check, use an isolated
 Python environment with the pinned upstream dependencies. It is never shipped:
@@ -309,7 +309,7 @@ Python environment with the pinned upstream dependencies. It is never shipped:
 python3 -m venv .build/splash-reference
 .build/splash-reference/bin/python -m pip install -r .build/upstream/splash-1.4.1/install/requirements.txt
 .build/splash-reference/bin/python scripts/check_splash_reference.py \
-  /path/to/qwen36-35b-a3b-4bit /path/to/qwen36-35b-a3b-4bit/dflash \
+  /path/to/inkling-2-mini-4bit /path/to/inkling-2-mini-4bit/dflash \
   --output output/splash-checks/my-run --run-engine --memory-bytes 12884901888
 ~~~
 
@@ -438,7 +438,7 @@ fixture folder. These commands do not download model weights:
 swift build --product sevra-agent-checks
 .build/debug/sevra-agent-checks
 .build/debug/sevra-agent-checks --autonomous \
-  /path/to/qwen36-35b-a3b-4bit \
+  /path/to/inkling-2-mini-4bit \
   .build/upstream/llguidance-1.8.0/target/release/libllguidance.dylib \
   .build/upstream/splash-native-1.4.1/engine/splash \
   .build/splash-models
@@ -479,7 +479,7 @@ For an occupied 32K inventory probe, use:
 
 ~~~sh
 SEVRA_NATIVE_CONTEXT_TOKENS=32768 .build/debug/sevra-agent-checks --occupied \
-  /path/to/qwen36-35b-a3b-4bit \
+  /path/to/inkling-2-mini-4bit \
   .build/upstream/llguidance-1.8.0/target/release/libllguidance.dylib \
   .build/upstream/splash-native-1.4.1/engine/splash \
   .build/splash-models
@@ -1725,7 +1725,7 @@ The agent can find/read/save exact workflow definitions, create associated form 
 Run swift build --product sevra-agent-checks -j3, then .build/debug/sevra-agent-checks for scripted scope/receipt checks. Use --workflow-tools MODEL_ROOT GRAMMAR_LIBRARY ENGINE NEW_OUTPUT for the three actual-model author/form/queue jobs. MODEL_ROOT is the native installed layout. The output must not exist. It retains results/messages and a synthetic workbook. This is functional32K/bounded512 proof, not throughput or full workflow execution. The final shared check script includes paging/recovery/grammar checks; historical and current evidence is in [[records/operations/implementation]].
 
 ## Explicit local AI workflow continuation
-workflow-continue WORKBOOK RUN_ID [MODEL_DIRECTORY] uses the shared ProductAI owner and installed native Qwen/DFlash2 engine only for an unfinished interpret step. Native Activity Continue and workflow form Start use the same asynchronous coordinator. Deterministic steps and post-review completion do not require a model. Agent start_workflow still queues without executing.
+workflow-continue WORKBOOK RUN_ID [MODEL_DIRECTORY] uses the shared ProductAI owner and installed native Inkling 2 Mini/DFlash2 engine only for an unfinished interpret step. Native Activity Continue and workflow form Start use the same asynchronous coordinator. Deterministic steps and post-review completion do not require a model. Agent start_workflow still queues without executing.
 
 Save interpretation/workflow JSON with definition-save and the typed contract in [[records/specs/manual-workflows]]. Interpretation output becomes a draft Record and cannot accept inventory. Inspect workflow-inspect/Activity for exact retained evidence, model, issues and any rejected raw response; Retry is deliberate, not automatic model correction.
 

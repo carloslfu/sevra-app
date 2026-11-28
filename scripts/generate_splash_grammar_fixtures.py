@@ -20,7 +20,7 @@ upstream = verify(ROOT, args.model)
 assert importlib.metadata.version("llguidance") == "1.8.0"
 sys.path.insert(0, str(upstream))
 from transformers import AutoTokenizer
-from server.chat_format import QWEN
+from server.chat_format import INKLING2
 from server.constraints import ConstraintFactory
 from server.protocol import NO_PARENT
 from server.tool_schema import json_grammar, tool_grammar, normalize_tools
@@ -28,8 +28,8 @@ from server.tool_schema import json_grammar, tool_grammar, normalize_tools
 tokenizer = AutoTokenizer.from_pretrained(str(args.model.resolve()), local_files_only=True)
 from server.protocol import ReadyEvent
 # CPU fixture contract; live qualification separately validates actual Ready metadata.
-ready = ReadyEvent(1, 32768, False, 248320, 33, (248044, 248046))
-factory = ConstraintFactory(ConstraintFactory.table(tokenizer, QWEN, ready.vocabulary_size), ready)
+ready = ReadyEvent(1, 32768, False, 201024, 33, (200006,))
+factory = ConstraintFactory(ConstraintFactory.table(tokenizer, INKLING2, ready.vocabulary_size), ready)
 simple = {"type": "object", "properties": {"answer": {"const": "ready"}},
           "required": ["answer"], "additionalProperties": False}
 rich = {"type": "object", "properties": {"label": {"type": "string"}, "values": {
@@ -44,16 +44,19 @@ _, policy = normalize_tools(tools, "required", False)
 # first lets a "," follow. A walk that rolls back leaves the second branch's mask cached.
 nested = {"type": "array", "maxItems": 3,
           "items": {"type": "array", "maxItems": 2, "items": {"type": "integer"}}}
+# Inkling 2 frames an answer's text, and opens its reasoning itself (Splash's INKLING2 format).
+TEXT_OPEN, CLOSE = "<|message_model|><|content_text|>", "<|end_message|>"
 cases = [
-    ("json", json_grammar(simple, False, chat_format=QWEN), '{"answer":"ready"}'),
-    ("unicode", json_grammar(rich, False, chat_format=QWEN),
-     '{"label":"Bogotá, 日本語, 🧮 and \\"quote\\"","values":[1.25,-2,true,null]}'),
-    ("reasoning_json", json_grammar(simple, True, chat_format=QWEN),
-     'The requested value is ready.</think>\n\n{"answer":"ready"}'),
-    ("strict_tool", tool_grammar(policy, False, chat_format=QWEN),
-     '<tool_call>\n<function=find_evidence>\n<parameter=query>\ninvoice 1042\n</parameter>\n'
-     '<parameter=limit>\n4\n</parameter>\n</function>\n</tool_call>'),
-    ("issue_790", json_grammar(nested, False, chat_format=QWEN), "[[1,2],[3]]"),
+    ("json", json_grammar(simple, False, chat_format=INKLING2), TEXT_OPEN + '{"answer":"ready"}' + CLOSE),
+    ("unicode", json_grammar(rich, False, chat_format=INKLING2),
+     TEXT_OPEN + '{"label":"Bogotá, 日本語, 🧮 and \\"quote\\"","values":[1.25,-2,true,null]}' + CLOSE),
+    ("reasoning_json", json_grammar(simple, False, chat_format=INKLING2),
+     '<|message_model|><|content_thinking|>The requested value is ready.<|end_message|>\n\n'
+     + TEXT_OPEN + '{"answer":"ready"}' + CLOSE),
+    ("strict_tool", tool_grammar(policy, False, chat_format=INKLING2),
+     '<|message_model|>find_evidence<|content_invoke_tool_json|>'
+     '{"name":"find_evidence","args":{"query":"invoice 1042","limit":4}}<|end_message|>'),
+    ("issue_790", json_grammar(nested, False, chat_format=INKLING2), TEXT_OPEN + "[[1,2],[3]]" + CLOSE),
 ]
 
 
@@ -62,12 +65,13 @@ def issue_790_steps(constraint, tokens, index):
     admits."""
     encode = lambda text: tokenizer.encode(text, add_special_tokens=False)
     retained, other = encode("1,2],[3"), encode("],[2,3")
-    if tokens[:index] == encode("[["):
+    frame = encode(TEXT_OPEN)
+    if tokens[:index] == frame + encode("[["):
         assert tokens[index:index + len(retained)] == retained
         simulation = retained + other
         parents = chain(retained, NO_PARENT) + [0] + list(range(len(retained), len(simulation) - 1))
         return [step(constraint, tokens[:index], simulation, parents)]
-    if tokens[:index] == encode("[[1,2],[3"):
+    if tokens[:index] == frame + encode("[[1,2],[3"):
         return [step(constraint, tokens[:index], encode(","), [NO_PARENT])]
     return []
 

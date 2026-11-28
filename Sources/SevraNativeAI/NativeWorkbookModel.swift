@@ -113,7 +113,7 @@ package actor NativeWorkbookModel: WorkbookInference {
     worker = NativeWorker(configuration)
     contextMaintenanceEnabled = configuration.contextMaintenanceEnabled
     identity =
-      "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Qwen3.6-35B-A3B-4bit + DFlash2; native Swift candidate"
+      "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate"
       + "; context \(configuration.contextBudget.contextTokens); memory \(configuration.memoryText); activations \(configuration.activations.rawValue); KV int8; state fp32; ANE on"
       + "; reasoning budget \(configuration.reasoning.rawValue); within-request reasoning retained"
   }
@@ -890,8 +890,9 @@ private final class NativeWorker: @unchecked Sendable {
         promptTokens: prompt.tokens.count, outputTokens: ContextDigest.maximumOutputTokens,
         capacity: session.capacity, toolResultTokens: 0)
       let constraint = try session.factory.create(
-        grammar: ContextDigest.schema(allowedMessageIDs: allowedMessageIDs), type: "json")
-      let output = try SplashOutputStream(frontend: session.frontend, structured: true)
+        grammar: SplashToolPolicy.answerGrammar(
+          schema: ContextDigest.schema(allowedMessageIDs: allowedMessageIDs)), type: "lark")
+      let output = try SplashOutputStream(frontend: session.frontend)
       session.requestID += 1
       var request = SplashWire.Request(
         id: session.requestID, prompt: prompt.tokens,
@@ -900,6 +901,7 @@ private final class NativeWorker: @unchecked Sendable {
       request.maxOutput = UInt32(ContextDigest.maximumOutputTokens)
       request.generationTokens = prompt.generationTokens
       request.tokenMask = true
+      request.thinking = NativeReasoning.off.thinking
       try cancellation.check()
       progress("Keeping conversation context")
       var matchedPromptTokens = 0
@@ -955,8 +957,9 @@ private final class NativeWorker: @unchecked Sendable {
           WorkTitlesReply.maximumOutputTokens, self.configuration.contextBudget.minimumOutputTokens),
         capacity: session.capacity, toolResultTokens: 0)
       let helper = try session.start(cancellation: cancellation, progress: { _ in })
-      let constraint = try session.factory.create(grammar: WorkTitlesReply.schema, type: "json")
-      let output = try SplashOutputStream(frontend: session.frontend, structured: true)
+      let constraint = try session.factory.create(
+        grammar: SplashToolPolicy.answerGrammar(schema: WorkTitlesReply.schema), type: "lark")
+      let output = try SplashOutputStream(frontend: session.frontend)
       session.requestID += 1
       var request = SplashWire.Request(
         id: session.requestID, prompt: prompt.tokens,
@@ -965,6 +968,7 @@ private final class NativeWorker: @unchecked Sendable {
       request.maxOutput = UInt32(WorkTitlesReply.maximumOutputTokens)
       request.generationTokens = prompt.generationTokens
       request.tokenMask = true
+      request.thinking = NativeReasoning.off.thinking
       try cancellation.check()
       let generated = try helper.generate(
         request,
@@ -1026,7 +1030,7 @@ private final class NativeWorker: @unchecked Sendable {
       try session.factory.create(grammar: policy.grammar)
     }
     var output = try SplashOutputStream(
-      frontend: session.frontend, tools: policy.outputTools, thinking: reasoning.enabled)
+      frontend: session.frontend, tools: policy.outputTools)
     var head = session.headTokens(
       prompt, common: prepared.stablePrefixCount, scope: prepared.scopePrefixCount)
     session.requestID += 1
@@ -1171,7 +1175,7 @@ private final class NativeWorker: @unchecked Sendable {
     helper = try session.start(cancellation: cancellation, progress: progress)
     constraint = try session.factory.create(grammar: policy.grammar)
     output = try SplashOutputStream(
-      frontend: session.frontend, tools: policy.outputTools, thinking: reasoning.enabled)
+      frontend: session.frontend, tools: policy.outputTools)
     reasoningText = ""
     reasoningSent = 0
     head = session.headTokens(

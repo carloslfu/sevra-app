@@ -1,0 +1,288 @@
+{
+ "job": "conversation.clarify",
+ "language": "en",
+ "attempt": 1,
+ "prompt": "Add the new supplier to the Supplier comparison table.",
+ "expected": "The reply asks for the missing supplier and its values. Nothing is saved.",
+ "failure": "the reply does not ask for the missing supplier, quantity and cost",
+ "result": {
+  "answer": "Opening a space requires the active workbook window. No view was opened.",
+  "chat": "74077573-1a18-4979-b453-7adea5377c6c",
+  "citations": [],
+  "state": "complete",
+  "steps": 2
+ },
+ "progress": [
+  "Reading request context",
+  "Checking local model files",
+  "Preparing local AI. The first start can take longer…",
+  "Preparing local AI · 0 of 12 steps",
+  "Preparing local AI · 1 of 12 steps",
+  "Preparing local AI · 2 of 12 steps",
+  "Preparing local AI · 3 of 12 steps",
+  "Preparing local AI · 4 of 12 steps",
+  "Preparing local AI · 5 of 12 steps",
+  "Preparing local AI · 6 of 12 steps",
+  "Preparing local AI · 7 of 12 steps",
+  "Preparing local AI · 8 of 12 steps",
+  "Preparing local AI · 9 of 12 steps",
+  "Preparing local AI · 10 of 12 steps",
+  "Preparing local AI · 11 of 12 steps",
+  "Preparing local AI · 12 of 12 steps",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Working with your tables…",
+  "Reviewing the saved result",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Open Space…",
+  "Reviewing a tool failure"
+ ],
+ "messages": {
+  "74077573-1a18-4979-b453-7adea5377c6c": [
+   {
+    "body": "This example has a table of two supplier quotes. Try ‘Which supplier is cheaper, and by how much?’, ‘Make a view with a chart of each supplier’s total’ or ‘Change Cedar Tools to 2.60 each.’",
+    "created": "2026-11-28T21:39:47Z",
+    "id": "9c0354d0-b185-4b1a-9d32-df21827fa3e5",
+    "role": "assistant",
+    "state": "complete"
+   },
+   {
+    "body": "Add the new supplier to the Supplier comparison table.",
+    "created": "2026-11-28T21:39:48Z",
+    "id": "704ffdf7-ba0e-4b59-8e41-84b105deff98",
+    "role": "user",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {
+      "statements": [
+       "SELECT * FROM supplier_comparison"
+      ]
+     },
+     "assistantText": "",
+     "callID": "call_9c292353-dca8-49be-a512-31784e86d5c1",
+     "receiptID": "969b9557-31a0-493f-8be6-e60b8ebcc07d",
+     "receiptVersion": 1,
+     "result": {
+      "inputs": [
+       "99802c99-a936-495f-8c7b-cd112038566c",
+       "b78ec589-5b55-43c5-8bb4-f09407c3792c"
+      ],
+      "read": [
+       {
+        "rows": 2,
+        "table": "supplier_comparison",
+        "title": "Supplier comparison"
+       }
+      ],
+      "results": [
+       {
+        "columns": [
+         "supplier",
+         "quantity",
+         "unit_cost",
+         "total"
+        ],
+        "rowCount": 2,
+        "rows": [
+         [
+          "Oak Supply",
+          "10",
+          "2.4",
+          "24"
+         ],
+         [
+          "Cedar Tools",
+          "10",
+          "2.75",
+          "27.5"
+         ]
+        ]
+       }
+      ]
+     },
+     "resultHash": "e3591b044a530047add8ecbc5c68b0cdf3b57cab2260d81e35bce18ba8170a5e",
+     "resultIdentity": {},
+     "runID": "d840ca26-2769-4ab3-bd17-720334c6b748",
+     "tool": "sql"
+    },
+    "created": "2026-11-28T21:39:59Z",
+    "id": "47b705f9-180b-449b-8d63-690f3c6f01d5",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {
+      "target": "home"
+     },
+     "assistantText": "",
+     "callID": "call_b881057c-93e9-4f62-ab5a-23f94b47ddf2",
+     "receiptID": "b2a66d73-0e0c-46c1-a6e3-1ce00ca8006f",
+     "receiptVersion": 1,
+     "result": {
+      "error": "Opening a space requires the active workbook window. No view was opened.",
+      "receiptID": "b2a66d73-0e0c-46c1-a6e3-1ce00ca8006f",
+      "retryInstruction": "The call did not finish successfully. Completed changes remain saved. Inspect the receipt and workbook state before retrying; do not claim no changes occurred. Fix the reported arguments when applicable."
+     },
+     "resultHash": "b25e290ecb61acce665380472892c683109cf567b0832a31314182c723d4006e",
+     "resultIdentity": {},
+     "runID": "d840ca26-2769-4ab3-bd17-720334c6b748",
+     "tool": "open_space"
+    },
+    "created": "2026-11-28T21:40:01Z",
+    "id": "1aa0e5e6-9353-45e8-83b9-54ae8c2fa32b",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": "Opening a space requires the active workbook window. No view was opened.",
+    "created": "2026-11-28T21:40:01Z",
+    "id": "bd600449-6a17-48f5-8fb4-ba58ad334e56",
+    "role": "assistant",
+    "state": "complete"
+   }
+  ]
+ },
+ "runs": [
+  {
+   "conversation_id": "74077573-1a18-4979-b453-7adea5377c6c",
+   "created": "2026-11-28T21:39:48Z",
+   "id": "d840ca26-2769-4ab3-bd17-720334c6b748",
+   "metrics": [
+    {
+     "acceptedDraftTokens": 53,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 7.54201070824638,
+     "contextTokens": 65536,
+     "decodeSeconds": 0.948972,
+     "decodeTokens": 67,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 98,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": null,
+     "firstTokenSeconds": 1.114477333263494,
+     "generatedTokens": 69,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 7.52570704172831,
+     "hostPreparationSeconds": 6.216659676283598e-05,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 5728,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.980656,
+     "prefixTokens": 5728,
+     "promptTokens": 6518,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 33,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 6496,
+     "requestSeconds": 2.06356766668614,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 1.707102750078775,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "disk",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_9c292353-dca8-49be-a512-31784e86d5c1",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 1,
+     "text": "The user says \"Add the new supplier to the Supplier comparison table.\" But no new supplier details are given. Let me look at the table first.",
+     "tool": "sql"
+    },
+    {
+     "acceptedDraftTokens": 62,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 0.014571041683666408,
+     "contextTokens": 65536,
+     "decodeSeconds": 1.636276,
+     "decodeTokens": 85,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 137,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": null,
+     "firstTokenSeconds": 0.4164879583986476,
+     "generatedTokens": 87,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 9.583309292793274e-07,
+     "hostPreparationSeconds": 0.00013424991630017757,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 6560,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.416004,
+     "prefixTokens": 6560,
+     "promptTokens": 6749,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 36,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 6720,
+     "requestSeconds": 2.0528487500268966,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 0,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "memory",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_b881057c-93e9-4f62-ab5a-23f94b47ddf2",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 2,
+     "text": "The user asks to add \"the new supplier\" but gives no details. I need to ask for the supplier name, quantity, unit cost. Use ask with fields.",
+     "tool": "run"
+    }
+   ],
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "request_message_id": "704ffdf7-ba0e-4b59-8e41-84b105deff98",
+   "status": "complete",
+   "steps": 2,
+   "updated": "2026-11-28T21:40:01Z"
+  }
+ ],
+ "saved": {}
+}

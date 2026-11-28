@@ -13,11 +13,10 @@ public final class SplashOutputStream {
   public var matchedStop: String? { decoder.matchedStop }
 
   public init(
-    frontend: SplashTextFrontend, tools: [SplashOutputTool] = [],
-    thinking: Bool = false, structured: Bool = false, stopSequences: [String] = []
+    frontend: SplashTextFrontend, tools: [SplashOutputTool] = [], stopSequences: [String] = []
   ) throws {
     decoder = try frontend.makeDecoder(stopSequences: stopSequences)
-    parser = try SplashOutputParser(tools: tools, thinking: thinking, structured: structured)
+    parser = try SplashOutputParser(tools: tools)
   }
 
   public func append(tokens: [UInt32]) throws -> [SplashOutputDelta] {

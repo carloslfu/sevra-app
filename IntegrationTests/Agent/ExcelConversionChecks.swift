@@ -271,8 +271,7 @@ func checkExcelConversions() async throws {
   try checkExcelBuildContext()
   try await checkExcelBehaviorReconstruction()
   for scope: InferenceToolScope in [.excelPlan, .excelCalculation, .excelBuild, .excelInterface] {
-    _ = try NativeCitationPolicy.make([], toolScope: scope, thinking: false)
-    _ = try NativeCitationPolicy.make([], toolScope: scope, thinking: true)
+    _ = try NativeCitationPolicy.make([], toolScope: scope)
     // Checked publication completes a build. A prose-only "building now" reply
     // must not end its run before any app exists.
     try expectEqual(scope.allows("finish"), false)

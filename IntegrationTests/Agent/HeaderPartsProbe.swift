@@ -22,7 +22,7 @@ func runHeaderPartsProbe(modelsRoot: String, inputs: String? = nil) throws {
   let reasoning = NativeReasoning.bounded512
   let system = PromptHeader.ordinaryMessages[0]
   let tools = try NativeCitationPolicy.make(
-    [], toolScope: .all, thinking: reasoning.enabled, documentCopyIDs: nil,
+    [], toolScope: .all, documentCopyIDs: nil,
     nativeAppAuthoring: system.nativeAppAuthoring, reviewContract: system.reviewContract,
     conversationInput: system.conversationInput, visualCaptureIDs: system.visualCaptureIDs,
     display: true
@@ -32,7 +32,7 @@ func runHeaderPartsProbe(modelsRoot: String, inputs: String? = nil) throws {
   ]
   func count(_ list: [[String: any Sendable]]) throws -> Int {
     try frontend.prepare(
-      messages: base, tools: list.isEmpty ? nil : list, thinking: reasoning.enabled,
+      messages: base, tools: list.isEmpty ? nil : list, effort: reasoning.effort,
       contextLimit: SplashWire.maxTokens
     ).tokens.count
   }

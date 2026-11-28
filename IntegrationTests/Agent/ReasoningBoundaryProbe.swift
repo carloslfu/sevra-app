@@ -41,7 +41,7 @@ func runReasoningBoundaryProbe(
       "--idle-sleep", "allow", "--verify-rows", "all",
     ], timeout: 180)
   defer { helper.close() }
-  let policy = try NativeCitationPolicy.make([], toolScope: .finish, thinking: true)
+  let policy = try NativeCitationPolicy.make([], toolScope: .finish)
   let prompt = try frontend.prepare(
     messages: [
       ["role": "system", "content": "Think in Chinese. Use finish to answer, with no citations."],
@@ -50,7 +50,7 @@ func runReasoningBoundaryProbe(
         "content":
           "Think carefully in Chinese about how to organize an empty workbook, then answer briefly in Chinese.",
       ],
-    ], tools: policy.promptTools(), thinking: true, contextLimit: 32768)
+    ], tools: policy.promptTools(), effort: .high, contextLimit: 32768)
   var forced = 0
   let splitCharacter = try expectValue(["𠀋", "🪷", "🧬"].first { frontend.encode($0).count > 1 })
   for index in 1...12 {
@@ -64,8 +64,7 @@ func runReasoningBoundaryProbe(
     let grammar =
       try splitUTF8 ? forcedReasoningPrefixGrammar(policy, splitCharacter) : policy.grammar
     let constraint = try factory.create(grammar: grammar)
-    let stream = try SplashOutputStream(
-      frontend: frontend, tools: policy.outputTools, thinking: true)
+    let stream = try SplashOutputStream(frontend: frontend, tools: policy.outputTools)
     var request = SplashWire.Request(
       id: UInt64(index), prompt: prompt.tokens,
       absoluteDeadline: UInt64((Date().timeIntervalSince1970 + 180) * 1e6),
@@ -73,7 +72,8 @@ func runReasoningBoundaryProbe(
     request.maxOutput = truncate ? 1 : 1800
     request.generationTokens = prompt.generationTokens
     request.tokenMask = true
-    request.thinking = .init(tokens: UInt32(budget), end: [248069], alsoEnds: 248058)
+    let close = SplashTextFrontend.Tag.endMessage
+    request.thinking = .init(tokens: UInt32(budget), end: [close], alsoEnds: close)
     let generated = try helper.generate(
       request, cancelled: { shouldCancel },
       mask: { try constraint.masks($0) },
@@ -83,14 +83,14 @@ func runReasoningBoundaryProbe(
           if cancel && !tokens.isEmpty { shouldCancel = true }
         }
       })
-    let parsed = try stream.finish(generated.done.reason).0
+    let parsed: SplashParsedOutput = try stream.finish(generated.done.reason).0
     try expectEqual(parsed.reasoning.contains("\u{FFFD}"), false)
     try expectEqual(parsed.text.contains("\u{FFFD}"), false)
     if cancel || truncate {
-      try expectEqual(generated.done.reason, cancel ? .cancelled : .length)
+      try expectEqual(generated.done.reason, cancel ? SplashWire.Finish.cancelled : .length)
       try expectEqual(parsed.calls.isEmpty, true)
     } else {
-      try expectEqual(generated.done.reason, .stop)
+      try expectEqual(generated.done.reason, SplashWire.Finish.stop)
       try constraint.finish(committed: generated.tokens, requireComplete: true)
       try expectEqual(parsed.calls.count, 1)
       try policy.validate(parsed.calls[0])
@@ -101,6 +101,8 @@ func runReasoningBoundaryProbe(
         try expectEqual(count > budget, true)
       }
     }
+    let reasoningTokens = generated.tokens.firstIndex(of: SplashTextFrontend.Tag.endMessage)
+      ?? generated.tokens.count
     print(
       try Value.object([
         "boundary": .number(Double(index)), "budget": .number(Double(budget)),
@@ -108,8 +110,7 @@ func runReasoningBoundaryProbe(
         "forcedSplitUTF8": .bool(splitUTF8),
         "reason": .number(Double(generated.done.reason.rawValue)),
         "generatedTokens": .number(Double(generated.tokens.count)),
-        "reasoningTokens": .number(
-          Double(generated.tokens.firstIndex(of: 248069) ?? generated.tokens.count)),
+        "reasoningTokens": .number(Double(reasoningTokens)),
         "calls": .number(Double(parsed.calls.count)), "passed": .bool(true),
       ]).json())
     fflush(stdout)

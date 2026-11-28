@@ -5,7 +5,8 @@ import SevraCore
 package struct WorkTitlesReply: Sendable, Equatable {
   package let chat: String
   package let workbook: String
-  package static let maximumOutputTokens = 96
+  /// The titles, after the model's short reasoning (at most 64 tokens, `NativeReasoning.off`).
+  package static let maximumOutputTokens = 168
   package static let schema: String = {
     let title: Value = .object([
       "type": .string("string"), "minLength": .number(0), "maxLength": .number(60),

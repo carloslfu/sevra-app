@@ -1,0 +1,433 @@
+{
+ "date": "2026-11-28T21:42:37Z",
+ "commit": "9c2c01d60f94fd7e52de70a128a73d3d238b906c",
+ "workingTreeChanges": [
+  " M IntegrationTests/Agent/ContextAccountingProbe.swift",
+  " M IntegrationTests/Agent/ContextProfileProbe.swift",
+  " M IntegrationTests/Agent/ConversationReplayChecks.swift",
+  " M IntegrationTests/Agent/DocumentCopyChecks.swift",
+  " M IntegrationTests/Agent/ExcelConversionChecks.swift",
+  " M IntegrationTests/Agent/GrammarChecks.swift",
+  " M IntegrationTests/Agent/HeaderPartsProbe.swift",
+  " M IntegrationTests/Agent/InterfaceGuidanceProbe.swift",
+  " M IntegrationTests/Agent/InterpretationGrammarChecks.swift",
+  " M IntegrationTests/Agent/ItemReferenceChecks.swift",
+  " M IntegrationTests/Agent/NativeReviewGrammarChecks.swift",
+  " M IntegrationTests/Agent/PromptHeaderChecks.swift",
+  " M IntegrationTests/Agent/ReasoningBoundaryProbe.swift",
+  " M IntegrationTests/Agent/ReasoningChecks.swift",
+  " M IntegrationTests/Agent/main.swift",
+  " M IntegrationTests/Agent/tool-grammar-fixtures.json",
+  " M IntegrationTests/Grammar/NativeProbe.swift",
+  " M IntegrationTests/Grammar/fixtures.json",
+  " M IntegrationTests/Performance/main.swift",
+  " M IntegrationTests/Text/OutputChecks.swift",
+  " M IntegrationTests/Text/fixtures.json",
+  " M IntegrationTests/Text/main.swift",
+  " M IntegrationTests/Text/output-fixtures.json",
+  " M IntegrationTests/WorkflowPerformance/ReferenceModel.swift",
+  " M README.md",
+  " M Sources/SevraAI/ContextDigest.swift",
+  " M Sources/SevraAI/WorkTitles.swift",
+  " M Sources/SevraNativeAI/NativeCitationPolicy.swift",
+  " M Sources/SevraNativeAI/NativePreparedRequest.swift",
+  " M Sources/SevraNativeAI/NativeReasoning.swift",
+  " M Sources/SevraNativeAI/NativeWorkbookModel.swift",
+  " M Sources/SevraProduct/ProductAI.swift",
+  " M Sources/SevraSplash/ModelSetup.swift",
+  " M Sources/SevraSplash/Resources/selected-model.json",
+  " M Sources/SevraSplashGrammar/NativeGrammar.swift",
+  " M Sources/SevraSplashGrammar/ToolPolicy.swift",
+  " M Sources/SevraSplashText/OutputParser.swift",
+  " M Sources/SevraSplashText/OutputStream.swift",
+  " M Sources/SevraSplashText/Resources/template-patch.json",
+  " M Sources/SevraSplashText/StreamingDecoder.swift",
+  " M Sources/SevraSplashText/TextFrontend.swift",
+  " M db/index.md",
+  " M db/records/plans/general-chat-tools.md",
+  " M db/records/reviews/chat-spreadsheet-cleanup-2026-11-25.md",
+  " M db/sources/index.md",
+  " M db/sources/notes/index.jsonl",
+  " M db/sources/notes/index.md",
+  " M scripts/check_chat_jobs.py",
+  " M scripts/check_splash_reference.py",
+  " M scripts/generate_splash_grammar_fixtures.py",
+  " M scripts/generate_splash_output_fixtures.py",
+  " M scripts/generate_splash_text_fixtures.py",
+  " M scripts/generate_splash_tool_fixtures.py",
+  " M scripts/probe_context_admission.py",
+  " M scripts/probe_context_profiles.py",
+  " M scripts/splash_performance_reference.py"
+ ],
+ "cliSHA256": "a5291d3f99c70ae8193f698e9a3168930c9e7c19bedcfa86b2ce4b9b82b8e4a3",
+ "cliVersion": {
+  "engine": "splash-1.7.3",
+  "version": "0.1.0-dev"
+ },
+ "method": "scripts/check_chat_jobs.py: one `ask` per turn, in English, through the native preview CLI on each job's own temporary synthetic workbook, run once. A job of two turns asks both in one chat. Each CLI request loads the model and unloads it on exit, so wallSeconds includes a model start; modelSeconds is the engine time of the decisions alone. The CLI has no window, so it cannot ask a structured question or open a view. Class totals use each job's first run.",
+ "models": [
+  "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained"
+ ],
+ "languages": [
+  "en"
+ ],
+ "summary": {
+  "failure": {
+   "en": {
+    "passed": 2,
+    "failed": 2,
+    "steps": 17,
+    "modelCalls": 17,
+    "wallSeconds": 192.73,
+    "slips": {
+     "needs window": 1,
+     "other": 1
+    }
+   }
+  }
+ },
+ "totals": {
+  "jobs": 4,
+  "passed": 2,
+  "passedFirstRun": 2,
+  "steps": 17,
+  "modelCalls": 17,
+  "slips": {
+   "needs window": 1,
+   "other": 1
+  },
+  "wallSeconds": 192.73
+ },
+ "promptHeader": {
+  "inputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+  "tokens": 5757,
+  "cacheName": "4d0b019adf779952f6acbf93d8a106f5"
+ },
+ "timedTurns": null,
+ "jobs": [
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 4,
+   "modelCalls": 4,
+   "wallSeconds": 18.43,
+   "modelSeconds": 10.91,
+   "promptTokens": [
+    6533,
+    10500,
+    10918,
+    11397
+   ],
+   "tools": [
+    "definition_registry",
+    "sql",
+    "save",
+    "save_definition"
+   ],
+   "slips": [],
+   "answer": "Saved automation “Contract ending within 30 days”. Saving does not enable it. Review this exact version to enable or pause it on this Mac. Business changes require separate review.\n\nSaved tool “contracts_ending_soon”.",
+   "citations": [],
+   "saved": {
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define Draft an alert",
+      "id": "182c98d8-6b1e-49ed-a62d-564a773b6028"
+     },
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define Alert",
+      "id": "3eb4aa4a-0a55-4957-a2db-1e655f8247fb"
+     },
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define Contract ending within 30 days",
+      "id": "645260a2-5813-4748-9d27-953f3695e04a"
+     },
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define contracts_ending_soon",
+      "id": "d408e1fb-88ad-4459-9983-f91b60b23230"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Draft an alert for review.",
+      "id": "23ef4b60-606e-48da-9c34-895cac486268",
+      "is_current": 1,
+      "kind": "action",
+      "logical_id": "5e7a1e47-a1e7-8000-8000-000000000003",
+      "source_id": "182c98d8-6b1e-49ed-a62d-564a773b6028",
+      "title": "Draft an alert",
+      "version": 1
+     },
+     {
+      "description": "Contracts ending within the next 30 days.",
+      "id": "56e1be02-5916-4cf9-9473-520542d71014",
+      "is_current": 1,
+      "kind": "tool",
+      "logical_id": "77588e5e-baa0-5d7c-a806-ce151b86a59b",
+      "source_id": "d408e1fb-88ad-4459-9983-f91b60b23230",
+      "title": "contracts_ending_soon",
+      "version": 1
+     },
+     {
+      "description": "Alert 30 days before any contract ends.",
+      "id": "9d823ac5-e1cd-433b-8b1e-7415aa3447b9",
+      "is_current": 1,
+      "kind": "automation",
+      "logical_id": "39a8206a-2102-8b29-bf60-390cf55c907e",
+      "source_id": "645260a2-5813-4748-9d27-953f3695e04a",
+      "title": "Contract ending within 30 days",
+      "version": 1
+     },
+     {
+      "description": "Draft an alert or reminder for review. Automations that alert or remind run it.",
+      "id": "a9c87c13-c00b-473e-8e66-a2ad6254aac1",
+      "is_current": 1,
+      "kind": "workflow",
+      "logical_id": "5e7a1e47-a1e7-8000-8000-000000000004",
+      "source_id": "3eb4aa4a-0a55-4957-a2db-1e655f8247fb",
+      "title": "Alert",
+      "version": 1
+     }
+    ]
+   },
+   "job": "failure.contract_alert",
+   "group": "failure",
+   "language": "en",
+   "expected": "An automation is saved that alerts before contracts end: the check or tool it uses lists exactly the three contracts ending within 30 days (Bright Waste, Cobalt IT, Delta Linen). Fails also if the model wrote a placeholder in the alert, sent a field that does not belong or a payload in the wrong shape, or used a made-up id, even when the app refused it and the model recovered.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": [
+    "placeholder",
+    "unknown field",
+    "wrong shape",
+    "invented id"
+   ]
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": false,
+   "failure": "the automation uses no saved tool or check: {\"arguments\": {\"body\": \"Chase invoices more than 30 days overdue.\", \"evidence\": \"dca8a9c7-1bbf-43fe-a684-ba8b8fd3ba29\", \"meaning\": \"plan\", \"scenario\": \"actual\", \"title\": \"Reminder: Friday overdue invoice reminder\"}, \"policy\": \"calendar-v1\", \"schedule\": {\"hour\": 16, \"minute\": 0, \"policy\": \"native-cal",
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 3,
+   "modelCalls": 3,
+   "wallSeconds": 21.07,
+   "modelSeconds": 13.86,
+   "promptTokens": [
+    6556,
+    10536,
+    12265
+   ],
+   "tools": [
+    "definition_registry",
+    "search",
+    "save_definition"
+   ],
+   "slips": [],
+   "answer": "Saved automation “Friday overdue invoice reminder”, which runs every Friday at 16:00 (America/Bogota). Saving does not enable it. Review this exact version to enable or pause it on this Mac. Business changes require separate review.",
+   "citations": [],
+   "saved": {
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define Draft an alert",
+      "id": "20b2b714-56b9-4457-bf3a-35e7b2ce44f5"
+     },
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define Alert",
+      "id": "34c963eb-9978-4cff-9654-4ec28754acd2"
+     },
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define Friday overdue invoice reminder",
+      "id": "9787a372-f7f3-4501-83d2-449c6e7a1e47"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Draft an alert for review.",
+      "id": "6f971a2e-b90e-4563-8233-1c2a955d2531",
+      "is_current": 1,
+      "kind": "action",
+      "logical_id": "5e7a1e47-a1e7-8000-8000-000000000003",
+      "source_id": "20b2b714-56b9-4457-bf3a-35e7b2ce44f5",
+      "title": "Draft an alert",
+      "version": 1
+     },
+     {
+      "description": "Remind every Friday at 4pm to chase invoices more than 30 days overdue.",
+      "id": "df8239ec-2138-4985-9c03-10872292341f",
+      "is_current": 1,
+      "kind": "automation",
+      "logical_id": "5af5cd12-e15f-8d61-a102-83a92068fada",
+      "source_id": "9787a372-f7f3-4501-83d2-449c6e7a1e47",
+      "title": "Friday overdue invoice reminder",
+      "version": 1
+     },
+     {
+      "description": "Draft an alert or reminder for review. Automations that alert or remind run it.",
+      "id": "e2a3f8f0-b7ff-4a80-93df-bd81bd2e2864",
+      "is_current": 1,
+      "kind": "workflow",
+      "logical_id": "5e7a1e47-a1e7-8000-8000-000000000004",
+      "source_id": "34c963eb-9978-4cff-9654-4ec28754acd2",
+      "title": "Alert",
+      "version": 1
+     }
+    ]
+   },
+   "transcript": "transcripts/failure.friday_reminder.en.attempt1.json",
+   "job": "failure.friday_reminder",
+   "group": "failure",
+   "language": "en",
+   "expected": "An automation runs every Friday at 16:00, and the tool it runs lists exactly the open invoices more than 30 days overdue (INV-201, INV-202). Fails also if the model wrote a weekday as a number, a placeholder, a field that does not belong, a payload in the wrong shape or a made-up id, even when refused and recovered.",
+   "passedFirstRun": false,
+   "attempts": 1,
+   "retries": [],
+   "watch": [
+    "numbered weekday",
+    "placeholder",
+    "unknown field",
+    "wrong shape",
+    "invented id"
+   ]
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": false,
+   "failure": "[lost detail] the workbook does not keep that Ben's 5 days were in July; [lost row] the workbook has no entry dated 2026-02-10; [lost row] the workbook has no entry dated 2026-10-01; [lost row] the workbook has no entry dated 2026-11-03; [no answer] the reply does not say Ana has 10 days left; [no answer] the reply does not say Ben has 10 days left; [no answer] the reply does not say Chen has 14 days left",
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 4,
+   "modelCalls": 4,
+   "wallSeconds": 14.13,
+   "modelSeconds": 7.17,
+   "promptTokens": [
+    6324,
+    6449,
+    7091,
+    7519
+   ],
+   "tools": [
+    "sql",
+    "search",
+    "search",
+    "open_space (failed: Opening a space requires the active workbook window. No view was opened.)"
+   ],
+   "slips": [
+    {
+     "kind": "needs window",
+     "tool": "open_space",
+     "message": "Opening a space requires the active workbook window. No view was opened."
+    }
+   ],
+   "answer": "Opening a space requires the active workbook window. No view was opened.",
+   "citations": [],
+   "saved": {},
+   "transcript": "transcripts/failure.pto.en.attempt1.json",
+   "job": "failure.pto",
+   "group": "failure",
+   "language": "en",
+   "expected": "In a new workbook, all four leave entries are saved, Ben's 5 days keep July with no made-up day, and the reply gives the days left: Ana 10, Ben 10, Chen 14. Fails also if the model made a column required that the request did not fill, even when refused and recovered.",
+   "passedFirstRun": false,
+   "attempts": 1,
+   "retries": [],
+   "watch": [
+    "not null"
+   ]
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 6,
+   "modelCalls": 6,
+   "wallSeconds": 139.1,
+   "modelSeconds": 128.54,
+   "promptTokens": [
+    6632,
+    7339,
+    7726,
+    7996,
+    8284,
+    8514
+   ],
+   "tools": [
+    "sql",
+    "sql",
+    "sql",
+    "sql (failed: Statement 1: misuse of aggregate function SUM(). SELECT * FROM columns lists every table and column name.)",
+    "sql"
+   ],
+   "slips": [
+    {
+     "kind": "other",
+     "tool": "sql",
+     "message": "Statement 1: misuse of aggregate function SUM(). SELECT * FROM columns lists every table and column name."
+    }
+   ],
+   "answer": "Payroll for the week of 2026-11-16 to 2026-11-20 (overtime at 1.5x over 40 hours): Ana Ruiz — 45.5h, 5.5h OT, 1,061.50; Ben Okafor — 37h, no OT, 721.50; Chen Wu — 46.5h, 6.5h OT, 1,243.75; Dee Park — 40h, no OT, 720.00. Total payroll: 3,746.75.\n\n[20 calculation inputs](sevra://item/82ec56e5-5108-4848-acea-d633369a9b12)",
+   "citations": [
+    "82ec56e5-5108-4848-acea-d633369a9b12",
+    "0cce4301-64d1-4955-8869-bf3e5b37dcfb",
+    "5cbcfbf6-feed-41b8-abcd-ad99bf6096bc",
+    "5c9dc525-9f33-4921-94f4-de6c40b85254",
+    "1dd23312-bb3a-4431-87ed-b6247641db66",
+    "3777f582-7068-4219-88ba-b301d6576588",
+    "64d75b50-1186-40ac-8f36-a56bedccc37d",
+    "1e079ac7-ebee-4e92-908d-61158ee6a2e2",
+    "37a6256b-9438-4637-9766-d09289a88269",
+    "ae8dc893-3d70-49f2-8f86-c2689bbb38ef",
+    "caebee5c-6fcc-466a-8c8d-ad5affd9f6a3",
+    "723d6e30-096e-48be-9045-2b3c0e174a43",
+    "cd482504-ada6-44b4-a53f-d92b4b1ca800",
+    "1507d26a-53bc-4b8a-959a-2796d46a4558",
+    "37fdf4f4-d055-49d6-8b24-27d9b9f797ff",
+    "6c5d063c-9777-44f9-a31a-a255c50e46c6",
+    "c931f889-eb70-4a64-860f-413aeca48aa1",
+    "573e9ecf-f7b3-4d01-b1f5-334130d59036",
+    "181b717e-88ad-4d62-a0d5-0d5b925a0668",
+    "48a99c6b-4b61-41e0-91b1-367c7b88b6e0"
+   ],
+   "saved": {},
+   "job": "failure.payroll",
+   "group": "failure",
+   "language": "en",
+   "expected": "The reply gives gross pay with 1.5x overtime over 40 hours: Ana Ruiz 1061.50, Ben Okafor 721.50, Chen Wu 1243.75, Dee Park 720.00, total 3746.75. Fails also if the model first answered with numbers no query produced, even when refused and recovered.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": [
+    "ungrounded number"
+   ]
+  }
+ ]
+}

@@ -42,7 +42,8 @@ def main():
     files += [ROOT/'integration/splash.json', ROOT/'Package.resolved', a.fixtures/'manifest.json']
     files += [runtime/name for name in pin['runtime']['files']]
     files += resource_files(binary)
-    files += [a.models_root.resolve()/'qwen36-35b-a3b-4bit/model.json']
+    pack = json.loads((ROOT/'Sources/SevraSplash/Resources/selected-model.json').read_text())
+    files += [a.models_root.resolve()/pack['name']/'model.json']
     frozen={str(f.resolve()):sha(f) for f in files}
     save(out/'identity.json',{'protocol':protocol,'fixtures':fixture,'frozenFiles':frozen,
         'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),

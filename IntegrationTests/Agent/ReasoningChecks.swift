@@ -13,17 +13,22 @@ func checkReasoningBudget() throws {
     Set(["0.1", "1200", "-2", "0.25"]))
   try expectEqual(WorkbookAgent.numericValues("What was the exact batch code and quantity?"), [])
   try expectEqual(WorkbookAgent.numericValues("Quantity 120."), ["120"])
-  try expectEqual(try NativeReasoning.off.budget(outputTokens: 256) == nil, true)
-  let budget = try expectValue(NativeReasoning.bounded512.budget(outputTokens: 1800))
+  // Inkling 2 reasons even at effort none, so off keeps a short budget.
+  try expectThrows(try NativeReasoning.off.budget(outputTokens: 256))
+  try expectEqual(try NativeReasoning.off.budget(outputTokens: 324).tokens, 64)
+  try expectEqual(NativeReasoning.off.effort, .none)
+  try expectEqual(NativeReasoning.bounded512.effort, .medium)
+  let budget = try NativeReasoning.bounded512.budget(outputTokens: 1800)
   try expectEqual(budget.tokens, 512)
-  try expectEqual(budget.end, [248069])
-  try expectEqual(budget.alsoEnds, 248058)
+  try expectEqual(budget.end, [SplashTextFrontend.Tag.endMessage])
+  try expectEqual(budget.alsoEnds, SplashTextFrontend.Tag.endMessage)
   try expectThrows(try NativeReasoning.bounded512.budget(outputTokens: 771))
-  try expectEqual(try NativeReasoning.bounded2048.budget(outputTokens: 4096)?.tokens, 2048)
+  try expectEqual(try NativeReasoning.bounded2048.budget(outputTokens: 4096).tokens, 2048)
   try expectThrows(try NativeReasoning.bounded2048.budget(outputTokens: 1800))
   _ = try NativeReasoning.bounded512.budget(outputTokens: 772)
-  try expectEqual(try NativeReasoning.bounded512.generatedTokens([12, 34, 248069, 248058]), 2)
-  try expectThrows(try NativeReasoning.bounded512.generatedTokens([12, 34]))
+  try expectEqual(
+    try NativeReasoning.bounded512.generatedTokens([200001, 200008, 12, 34, 200010, 200001]), 4)
+  try expectThrows(try NativeReasoning.bounded512.generatedTokens([200001, 200008, 12, 34]))
   try expectThrows(
     try ContextBudget.validateEnvelope([
       InferenceMessage(
@@ -35,16 +40,17 @@ func checkReasoningBudget() throws {
 }
 
 func checkReasoningGrammar(frontend: SplashTextFrontend, factory: SplashGrammarFactory) throws {
-  let policy = try NativeCitationPolicy.make(
-    ["message:original"], toolScope: .finish, thinking: true)
-  let text =
-    "Inspect the original. </think>\n<tool_call>\n<function=finish>\n<parameter=answer>\nThe code was recorded.\n</parameter>\n<parameter=basis>\nevidence\n</parameter>\n<parameter=citations>\n[\"message:original\"]\n</parameter>\n</function>\n</tool_call>"
+  let policy = try NativeCitationPolicy.make(["message:original"], toolScope: .finish)
+  let call = ModelOutput.call(
+    "finish",
+    #"{"answer":"The code was recorded.","basis":"evidence","citations":["message:original"]}"#)
+  let text = ModelOutput.reasoned("Inspect the original. ") + "\n" + call
   let tokens = frontend.encode(text)
   let constraint = try factory.create(grammar: policy.grammar)
   _ = try constraint.masks(
     .chain(committed: [], simulation: [], words: (SplashTextFrontend.vocabularySize + 31) / 32))
   try constraint.finish(committed: tokens, requireComplete: true)
-  let stream = try SplashOutputStream(frontend: frontend, tools: policy.outputTools, thinking: true)
+  let stream = try SplashOutputStream(frontend: frontend, tools: policy.outputTools)
   _ = try stream.append(tokens: tokens)
   let parsed = try stream.finish(.stop).0
   try expectEqual(parsed.reasoning.contains("Inspect the original."), true)
@@ -52,13 +58,13 @@ func checkReasoningGrammar(frontend: SplashTextFrontend, factory: SplashGrammarF
   try expectEqual(parsed.calls.count, 1)
   try policy.validate(parsed.calls[0])
   let forced = try factory.create(grammar: forcedReasoningPrefixGrammar(policy, "𠀋"))
-  try forced.finish(committed: frontend.encode("𠀋" + text), requireComplete: true)
+  try forced.finish(
+    committed: frontend.encode(ModelOutput.reasoned("𠀋Inspect the original. ") + "\n" + call),
+    requireComplete: true)
   let messages: [[String: any Sendable]] = [["role": "user", "content": "Recall the code."]]
-  let enabled = try frontend.prepare(
-    messages: messages, tools: policy.promptTools(), thinking: true)
-  let disabled = try frontend.prepare(
-    messages: messages, tools: policy.promptTools(), thinking: false)
-  try expectEqual(enabled.tokens == disabled.tokens, false)
+  let medium = try frontend.prepare(messages: messages, tools: policy.promptTools(), effort: .medium)
+  let none = try frontend.prepare(messages: messages, tools: policy.promptTools(), effort: .none)
+  try expectEqual(medium.tokens == none.tokens, false)
   let retained = InferenceMessage(
     role: "assistant", content: "",
     toolCalls: [
@@ -67,32 +73,37 @@ func checkReasoningGrammar(frontend: SplashTextFrontend, factory: SplashGrammarF
     ], reasoning: "Synthetic intermediate plan.")
   let tool = InferenceMessage(
     role: "tool", content: "Original evidence", toolCallId: "lookup", toolName: "read")
-  let current = try frontend.prepare(
-    messages: messages + [try nativeTemplateMessage(retained), try nativeTemplateMessage(tool)],
-    tools: policy.promptTools(), thinking: true)
-  try expectEqual(frontend.decode(current.tokens).contains("Synthetic intermediate plan."), true)
-  let later = try frontend.prepare(
-    messages: messages + [
-      try nativeTemplateMessage(retained), try nativeTemplateMessage(tool),
-      ["role": "user", "content": "Next task"],
-    ],
-    tools: policy.promptTools(), thinking: true)
-  try expectEqual(frontend.decode(later.tokens).contains("Synthetic intermediate plan."), false)
-  let broken = try SplashOutputStream(frontend: frontend, tools: policy.outputTools, thinking: true)
-  _ = try broken.append(tokens: frontend.encode("Still reasoning"))
+  // The request shows the current turn's reasoning and leaves out earlier turns'.
+  let user = InferenceMessage(role: "user", content: "Recall the code.")
+  func prompt(_ messages: [InferenceMessage]) throws -> String {
+    frontend.decode(
+      try NativePreparedRequest(
+        messages: messages, frontend: frontend, configuredReasoning: .bounded512,
+        toolScope: .finish, citationIDs: ["message:original"]
+      ).prompt.tokens)
+  }
+  try expectEqual(try prompt([user, retained, tool]).contains("Synthetic intermediate plan."), true)
+  try expectEqual(
+    try prompt([user, retained, tool, InferenceMessage(role: "user", content: "Next task")])
+      .contains("Synthetic intermediate plan."), false)
+  let broken = try SplashOutputStream(frontend: frontend, tools: policy.outputTools)
+  _ = try broken.append(tokens: frontend.encode("<|message_model|><|content_thinking|>Still reasoning"))
   try expectEqual(try broken.finish(.length).0.calls.isEmpty, true)
-  for thinking in [false, true] {
-    let inspection = try NativeCitationPolicy.make([], toolScope: .inspection, thinking: thinking)
+  do {
+    let inspection = try NativeCitationPolicy.make([], toolScope: .inspection)
     try expectEqual(inspection.outputTools.map(\.name), ["search", "read", "sql", "run"])
     let grammar = try factory.create(grammar: inspection.grammar)
-    let prefix = thinking ? "Inspect the original. </think>\n" : ""
-    let read =
-      prefix
-      + "<tool_call>\n<function=read>\n<parameter=kind>\nmessage\n</parameter>\n<parameter=ref>\noriginal\n</parameter>\n</function>\n</tool_call>"
+    let read = ModelOutput.reasoned("Inspect the original. ")
+      + ModelOutput.call("read", #"{"kind":"message","ref":"original"}"#)
     try grammar.finish(committed: frontend.encode(read), requireComplete: true)
     let excluded = try factory.create(grammar: inspection.grammar)
-    let finish = thinking ? text : String(text.split(separator: "</think>", maxSplits: 1)[1])
-    try expectThrows(try excluded.finish(committed: frontend.encode(finish), requireComplete: true))
+    try expectThrows(try excluded.finish(committed: frontend.encode(text), requireComplete: true))
+    // The reasoning comes first: a call cannot open the reply.
+    let unreasoned = try factory.create(grammar: inspection.grammar)
+    try expectThrows(
+      try unreasoned.finish(
+        committed: frontend.encode(ModelOutput.call("read", #"{"kind":"message","ref":"original"}"#)),
+        requireComplete: true))
   }
   print(
     "PASS reasoning prompt, dynamic citation grammar and stream projection agree; unfinished reasoning cannot dispatch"
@@ -105,7 +116,8 @@ func forcedReasoningPrefixGrammar(_ policy: SplashToolPolicy, _ prefix: String) 
   var main = grammars[0].object
   main["lark_grammar"] = .string(
     main["lark_grammar"]!.text.replacingOccurrences(
-      of: "think: TEXT", with: "think: " + (try Value.string(prefix).json()) + " TEXT"))
+      of: "think: <[200001]> <[200008]> TEXT",
+      with: "think: <[200001]> <[200008]> " + (try Value.string(prefix).json()) + " TEXT"))
   grammars[0] = .object(main)
   wrapper["grammars"] = .array(grammars)
   return try Value.object(wrapper).json()

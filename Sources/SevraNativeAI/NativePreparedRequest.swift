@@ -11,8 +11,8 @@ package struct NativePreparedRequest {
   package let prompt: SplashTextFrontend.Prompt
   package let stablePrefixCount: Int
   package let scopePrefixCount: Int
-  /// A few tokens short of the end of the saved conversation's text. The next turn's prompt
-  /// extends this one through here. Nil without a whole page past the header.
+  /// The saved conversation's close: the next turn's prompt extends this one through its text.
+  /// Nil without a whole page past the header.
   package let historyBoundary: Int?
   package let policy: SplashToolPolicy
   package let reasoning: NativeReasoning
@@ -53,9 +53,9 @@ package struct NativePreparedRequest {
     var tools: [[String: any Sendable]]
     var hasStablePrefix: Bool
     var hasScopePrefix: Bool
-    /// What the template renders ahead of the first end of turn when the request shares the
-    /// ordinary chat header: the instruction text, the shared tool declarations and the
-    /// thinking switch, as canonical JSON. Nil for a request without that header.
+    /// What the template renders ahead of the end of the first system message when the request
+    /// shares the ordinary chat header: the shared tool declarations and the instruction text,
+    /// as canonical JSON. Nil for a request without that header.
     var headerInputs: Data?
   }
   private static func layout(
@@ -96,10 +96,10 @@ package struct NativePreparedRequest {
     let policy: SplashToolPolicy
     if let interpretation {
       policy = try SplashToolPolicy.interpretationResult(
-        schemaJSON: Data(interpretation["schema"].json().utf8), thinking: reasoning.enabled)
+        schemaJSON: Data(interpretation["schema"].json().utf8))
     } else {
       policy = try NativeCitationPolicy.make(
-        citationIDs, toolScope: toolScope, thinking: reasoning.enabled,
+        citationIDs, toolScope: toolScope,
         itemReferenceIDs: ItemReferenceCandidates.ids(in: messages),
         historyReferenceIDs: ItemReferenceCandidates.historyIDs(in: messages),
         documentCopyIDs: DocumentCopyCandidates.ids(in: messages),
@@ -115,7 +115,7 @@ package struct NativePreparedRequest {
     let promptPolicy: SplashToolPolicy
     if interpretation == nil {
       promptPolicy = try NativeCitationPolicy.make(
-        [], toolScope: toolScope, thinking: reasoning.enabled,
+        [], toolScope: toolScope,
         documentCopyIDs: nil,
         nativeAppAuthoring: messages.first?.nativeAppAuthoring == true,
         reviewContract: messages.first?.reviewContract ?? .null,
@@ -125,6 +125,14 @@ package struct NativePreparedRequest {
       promptPolicy = policy
     }
     var templateMessages = try messages.map(nativeTemplateMessage)
+    // Inkling 2's template renders every assistant message's reasoning. As Sevra's requests
+    // read before, only the current turn's reasoning shows: the assistant messages after the
+    // latest user message.
+    if let latest = templateMessages.lastIndex(where: { $0["role"] as? String == "user" }) {
+      for index in templateMessages.indices where index < latest {
+        templateMessages[index].removeValue(forKey: "reasoning_content")
+      }
+    }
     var tools = try promptPolicy.promptTools()
     var hasStablePrefix = false
     var hasScopePrefix = false
@@ -133,8 +141,9 @@ package struct NativePreparedRequest {
       first.role == "system", first.content.hasPrefix(stable + first.scopePolicy),
       let current = messages.firstIndex(where: { $0.role == "user" }), current > 0
     {
-      // Qwen puts tool definitions before system text. Keep shared schemas there and put
-      // scope-specific schemas in the next system message. Both precede changing history.
+      // Inkling 2 declares the tools in a message before the system text. Keep shared schemas
+      // there and put scope-specific schemas in the next system message. Both precede changing
+      // history.
       // The executable grammar still receives the original, complete authority policy.
       var shared: [[String: any Sendable]] = []
       var additional: [String] = []
@@ -174,9 +183,9 @@ package struct NativePreparedRequest {
     }
     var headerInputs: Data?
     if hasStablePrefix {
+      // The effort message follows the system messages, outside the header.
       let object: [String: Any] = [
         "instructions": templateMessages[0]["content"] as? String ?? "", "tools": tools,
-        "thinking": reasoning.enabled,
       ]
       headerInputs = try JSONSerialization.data(
         withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
@@ -213,31 +222,35 @@ package struct NativePreparedRequest {
 
     let prompt = try frontend.prepare(
       messages: templateMessages, tools: tools,
-      thinking: reasoning.enabled, contextLimit: SplashWire.maxTokens, reuseSystemPrefix: hasStablePrefix)
-    // The selected tokenizer verifies this role delimiter on load. Message content cannot
-    // forge it. Share only the initial, request-independent complete system message.
-    self.stablePrefixCount = hasStablePrefix ? prompt.tokens.firstIndex(of: 248046).map { $0 + 1 } ?? 0 : 0
-    self.scopePrefixCount = hasScopePrefix
-      ? prompt.tokens.dropFirst(stablePrefixCount).firstIndex(of: 248046).map { $0 + 1 } ?? 0 : 0
+      effort: reasoning.effort, contextLimit: SplashWire.maxTokens, reuseSystemPrefix: hasStablePrefix)
+    // The selected tokenizer verifies this close on load. Message content cannot forge it.
+    // Share only the request-independent tool declarations and complete first system message.
+    let close = SplashTextFrontend.Tag.endMessage
+    let ends = prompt.tokens.indices.filter { prompt.tokens[$0] == close }
+    func after(_ number: Int) -> Int { number <= ends.count ? ends[number - 1] + 1 : 0 }
+    let declarations = tools.isEmpty ? 0 : 1
+    self.stablePrefixCount = hasStablePrefix ? after(declarations + 1) : 0
+    self.scopePrefixCount = hasScopePrefix ? after(declarations + 2) : 0
     var historyBoundary: Int?
     if hasStablePrefix, let saved = messages.firstIndex(where: \.conversationHistory),
       messages[..<saved].allSatisfy({ $0.role != "tool" && $0.toolCalls.isEmpty })
     {
-      // Every turn before the saved conversation is one non-tool message with one end
-      // token, so its end is end token number `turn + 1`. The scope block adds one turn.
+      // The saved conversation is message `turn`, after the scope block's. It and every message
+      // before it close once, twice with reasoning. The tool declarations close before them, and
+      // the effort message before the first message that is not a system one.
       let turn = saved + (hasScopePrefix ? 1 : 0)
-      var ends = 0
-      for (position, token) in prompt.tokens.enumerated() where token == 248046 {
-        ends += 1
-        guard ends == turn + 1 else { continue }
-        // The template trims the final newline, so the last entry's closing tokens merge
-        // differently once a later turn appends a line. Stop a few tokens short of them.
-        // The engine keeps the state on the last whole 32-token page, past the header.
-        let boundary = position - 4
+      let earlier = templateMessages.prefix(turn + 1)
+      let first = templateMessages.firstIndex { $0["role"] as? String != "system" } ?? templateMessages.count
+      let number = declarations + (first <= turn ? 1 : 0)
+        + earlier.reduce(0) { count, message in
+          count + 1 + ((message["reasoning_content"] as? String).map { $0.isEmpty ? 0 : 1 } ?? 0)
+        }
+      // The engine keeps the state on the last whole 32-token page, past the header.
+      if number >= 1, number <= ends.count {
+        let boundary = ends[number - 1]
         if boundary / 32 * 32 > max(stablePrefixCount, scopePrefixCount) {
           historyBoundary = boundary
         }
-        break
       }
     }
     self.historyBoundary = historyBoundary

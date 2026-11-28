@@ -234,34 +234,30 @@ func checkItemReferenceGrammar(frontend: SplashTextFrontend, factory: SplashGram
   let fullPolicy = try NativeCitationPolicy.make([], itemReferenceIDs: many)
   let full = try frontend.prepare(
     messages: [["role": "user", "content": "Inspect the item."]],
-    tools: fullPolicy.promptTools(), thinking: false, contextLimit: 65536)
+    tools: fullPolicy.promptTools(), contextLimit: 65536)
   try expectThrows(try ContextBudget().allowance(promptTokens: full.tokens.count))
   let definitions = try NativeTools.referenceDefinitions(itemReferenceIDs: many)
   try expectEqual(
     definitions.first { $0.name == "read" }!.parameters["anyOf"].array.first!["properties"]["ref"][
       "enum"
     ].array.count, 256)
-  for thinking in [false, true] {
-    let policy = try NativeCitationPolicy.make(
-      [], thinking: thinking, itemReferenceIDs: [correctReference])
+  do {
+    let policy = try NativeCitationPolicy.make([], itemReferenceIDs: [correctReference])
     let base = try frontend.prepare(
       messages: [["role": "user", "content": "Inspect the item."]],
-      tools: NativeCitationPolicy.make([], thinking: thinking).promptTools(), thinking: thinking,
-      contextLimit: 65536)
+      tools: NativeCitationPolicy.make([]).promptTools(), contextLimit: 65536)
     let bounded = try frontend.prepare(
       messages: [["role": "user", "content": "Inspect the item."]],
-      tools: policy.promptTools(), thinking: thinking, contextLimit: 65536)
+      tools: policy.promptTools(), contextLimit: 65536)
     // Exact IDs stay in the grammar/validator rather than invalidating the
     // reusable prompt prefix. One choice and 256 choices have the same prompt.
     try expectEqual(bounded.tokens, base.tokens)
-    if !thinking { try expectEqual(full.tokens, bounded.tokens) }
+    try expectEqual(full.tokens, bounded.tokens)
     for kind in ["", "lineage", "references"] {
       func output(_ id: String) -> String {
-        (thinking ? "Inspect the known reference.</think>\n" : "")
-          + "<tool_call>\n<function=read>\n"
-          + (kind.isEmpty ? "" : "<parameter=kind>\n\(kind)\n</parameter>\n")
-          + "<parameter=ref>\n\(id)\n</parameter>\n"
-          + "</function>\n</tool_call>"
+        ModelOutput.reasoned("Inspect the known reference.")
+          + ModelOutput.call(
+            "read", "{" + (kind.isEmpty ? "" : "\"kind\":\"\(kind)\",") + "\"ref\":\"\(id)\"}")
       }
       let valid = try factory.create(grammar: policy.grammar)
       try valid.finish(committed: frontend.encode(output(correctReference)), requireComplete: true)
@@ -272,7 +268,7 @@ func checkItemReferenceGrammar(frontend: SplashTextFrontend, factory: SplashGram
     }
   }
   print(
-    "PASS actual item-reference grammar rejects the recorded wrong suffix, with reasoning on/off and stable prompt tokens for 0/1/256 choices"
+    "PASS actual item-reference grammar rejects the recorded wrong suffix, with stable prompt tokens for 0/1/256 choices"
   )
 
   // A read names only what this context shows. On November 21, 2026 a new conversation's
@@ -280,9 +276,8 @@ func checkItemReferenceGrammar(frontend: SplashTextFrontend, factory: SplashGram
   let said = "3f4423d0-b6c3-47be-a481-d93d320a4ec3"
   let invented = "3017abb1-7eed-46fd-a8b9-ec63f24c205d"
   func read(_ fields: [(String, String)]) -> String {
-    "<tool_call>\n<function=read>\n"
-      + fields.map { "<parameter=\($0.0)>\n\($0.1)\n</parameter>\n" }.joined()
-      + "</function>\n</tool_call>"
+    ModelOutput.reasoned("Read it.")
+      + ModelOutput.call("read", "{" + fields.map { "\"\($0.0)\":\"\($0.1)\"" }.joined(separator: ",") + "}")
   }
   func accepts(_ policy: SplashToolPolicy, _ output: String) throws -> Bool {
     let constraint = try factory.create(grammar: policy.grammar)

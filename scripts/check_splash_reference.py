@@ -61,19 +61,17 @@ def main():
         {"role": "system", "content": "You are a concise assistant."},
         {"role": "user", "content": "Reply with exactly these four words: The workbook is ready."},
     ]
-    full = tokenizer.apply_chat_template(messages, tokenize=False,
-                                        add_generation_prompt=True, enable_thinking=False)
-    base = tokenizer.apply_chat_template(messages, tokenize=False,
-                                        add_generation_prompt=False, enable_thinking=False)
-    if not full.startswith(base):
-        raise RuntimeError("Selected template generation prefix changed")
-    tokens = tokenizer(full, add_special_tokens=False)["input_ids"]
-    prefix = tokenizer(full[len(base):], add_special_tokens=False)["input_ids"]
-    if not prefix or tokens[-len(prefix):] != prefix:
-        raise RuntimeError("Generation prefix tokenization changed")
+    # Inkling 2's template writes no generation prompt: the model opens its own message.
+    tokens = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+                                           reasoning_effort="none")
+    if hasattr(tokens, "input_ids"):
+        tokens = tokens["input_ids"]
+    if tokens[-1] != tokenizer.convert_tokens_to_ids("<|end_message|>"):
+        raise RuntimeError("Selected template wrote a generation prompt")
+    prefix = []
     prompt = args.output / "prompt.json"
     prompt.write_text(json.dumps({"prompt": tokens, "maxOutput": 48, "generationTokens": len(prefix)}))
-    (args.output / "request.json").write_text(json.dumps({"messages": messages, "enable_thinking": False}))
+    (args.output / "request.json").write_text(json.dumps({"messages": messages, "reasoning_effort": "none"}))
     if args.run_engine:
         environment = dict(os.environ, SEVRA_SPLASH_PROBE_MEMORY_BYTES=str(args.memory_bytes))
         job = subprocess.Popen([str(checks), "--run-engine", str(engine), str(native_assembly), str(prompt)],

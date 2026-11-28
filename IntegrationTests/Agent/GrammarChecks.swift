@@ -18,7 +18,6 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
       }
       let name: String
       let choice: String
-      let thinking: Bool
       let output: String
       let tokens: [UInt32]
       let steps: [Step]
@@ -41,14 +40,16 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
   var largestPrompt = 0
   // Without app authoring, chat can read the app guide but cannot save an app.
   let ordinary = try SplashToolPolicy(
-    toolsJSON: NativeTools.serializedDefinitions(nativeAppAuthoring: false), choice: .required,
-    thinking: false)
+    toolsJSON: NativeTools.serializedDefinitions(nativeAppAuthoring: false), choice: .required)
   let ordinaryPrompt = try frontend.prepare(
     messages: [["role": "user", "content": "Read the workbook."]], tools: ordinary.promptTools(),
-    thinking: false, contextLimit: 32768)
-  guard ordinaryPrompt.tokens.count <= 8448 else {
+    contextLimit: 32768)
+  // Inkling 2's tokenizer splits compact JSON about twice as finely as Qwen's did, and its
+  // template declares the tools as compact JSON, so the bounds are larger than Qwen's 8448 and
+  // 10240 (measured November 28, 2026: 10609 ordinary, 13886 authoring).
+  guard ordinaryPrompt.tokens.count <= 11264 else {
     throw SplashError(
-      "Ordinary tool prompt uses \(ordinaryPrompt.tokens.count) tokens, over its 8448-token check")
+      "Ordinary tool prompt uses \(ordinaryPrompt.tokens.count) tokens, over its 11264-token check")
   }
   let ordinaryTools = try NativeTools.referenceDefinitions(nativeAppAuthoring: false)
   try expectEqual(ordinaryTools.map(\.name), GeneralTools.names.filter { $0 != "ask" })
@@ -59,7 +60,7 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
     read.parameters["properties"]["kind"]["enum"].array.contains(.string("app_guide")), true)
   let layoutPolicy = try SplashToolPolicy(
     toolsJSON: NativeTools.serializedDefinitions(nativeAppAuthoring: false),
-    choice: .named("run"), thinking: false)
+    choice: .named("run"))
   let component = #""component":{"id":"stock","type":"app","title":"Stock","spaceID":"app-id"}"#
   for (edit, allowed) in [
     (#"{"operation":"insert","at":"last","# + component + "}", true),
@@ -76,9 +77,11 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
     (#"{"operation":"insert","at":"last","component":{"id":"b","type":"button","title":"B","visual":{}}}"#, false),
   ] {
     let tokens = frontend.encode(
-      "<tool_call>\n<function=run>\n<parameter=action>\n"
-        + #"{"name":"view.edit","arguments":{"id":"home","expectedVersion":1,"edits":["#
-        + edit + "]}}\n</parameter>\n</function>\n</tool_call>")
+      ModelOutput.reasoned("Edit the view.")
+        + ModelOutput.call(
+          "run",
+          #"{"action":{"name":"view.edit","arguments":{"id":"home","expectedVersion":1,"edits":["#
+            + edit + "]}}}"))
     let grammar = try factory.create(grammar: layoutPolicy.grammar)
     if allowed {
       try grammar.finish(committed: tokens, requireComplete: true)
@@ -94,7 +97,7 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
   do {
     let savePolicy = try SplashToolPolicy(
       toolsJSON: NativeTools.serializedDefinitions(nativeAppAuthoring: false),
-      choice: .named("save"), thinking: false)
+      choice: .named("save"))
     let button = #"{"id":"button1","type":"button","title":"Add","size":"medium","definitionBinding":{"tool":"add_expense"}}"#
     let queryTable = #"{"id":"t1","type":"table","title":"E","datasetID":"e426","query":"SELECT 1 as a"}"#
     let queryMetric = #"{"id":"m1","type":"metric","title":"Total","size":"medium","datasetID":"e426","query":"SELECT 1 as total","y":"total"}"#
@@ -105,9 +108,9 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
       (lateSize, false),
     ] {
       let tokens = frontend.encode(
-        "<tool_call>\n<function=save>\n<parameter=view>\n"
-          + #"{"title":"T","definition":{"version":1,"components":["# + comps + #"]}}"#
-          + "\n</parameter>\n</function>\n</tool_call>")
+        ModelOutput.reasoned("Save the view.")
+          + ModelOutput.call(
+            "save", #"{"view":{"title":"T","definition":{"version":1,"components":["# + comps + "]}}}"))
       let grammar = try factory.create(grammar: savePolicy.grammar)
       if allowed {
         try grammar.finish(committed: tokens, requireComplete: true)
@@ -120,7 +123,7 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
   for item in fixture.cases {
     let choice: SplashToolPolicy.Choice =
       item.choice == "named_finish" ? .named("finish") : item.choice == "auto" ? .auto : .required
-    let policy = try SplashToolPolicy(toolsJSON: tools, choice: choice, thinking: item.thinking)
+    let policy = try SplashToolPolicy(toolsJSON: tools, choice: choice)
     let constraint = try factory.create(grammar: policy.grammar)
     try expectEqual(frontend.encode(item.output), item.tokens)
     for (index, step) in item.steps.enumerated() {
@@ -141,23 +144,22 @@ func checkWorkbookGrammars(frontend: SplashTextFrontend, factory: SplashGrammarF
       masks += 1
     }
     try constraint.finish(committed: item.tokens, requireComplete: true)
-    let stream = try SplashOutputStream(
-      frontend: frontend, tools: policy.outputTools, thinking: item.thinking)
+    let stream = try SplashOutputStream(frontend: frontend, tools: policy.outputTools)
     _ = try stream.append(tokens: item.tokens)
     let output = try stream.finish(.stop).0
     if item.choice != "auto" { try expectEqual(output.calls.count, 1) }
     for call in output.calls { try policy.validate(call) }
     let prompt = try frontend.prepare(
       messages: [["role": "user", "content": "Read the workbook."]], tools: policy.promptTools(),
-      thinking: item.thinking, contextLimit: 32768)
+      contextLimit: 32768)
     largestPrompt = max(largestPrompt, prompt.tokens.count)
-    guard prompt.tokens.count <= 10240 else {
+    guard prompt.tokens.count <= 14336 else {
       throw SplashError(
-        "Authoring tool prompt uses \(prompt.tokens.count) tokens, over its 10240-token check")
+        "Authoring tool prompt uses \(prompt.tokens.count) tokens, over its 14336-token check")
     }
     guard !prompt.tokens.isEmpty else { throw SplashError("Workbook tool prompt is empty") }
   }
   print(
-    "PASS \(fixture.cases.count) actual-tool grammars, \(masks) exact reference masks, completed argument validation; ordinary prompt \(ordinaryPrompt.tokens.count)/8448, authoring \(largestPrompt)/10240 tokens"
+    "PASS \(fixture.cases.count) actual-tool grammars, \(masks) exact reference masks, completed argument validation; ordinary prompt \(ordinaryPrompt.tokens.count)/11264, authoring \(largestPrompt)/14336 tokens"
   )
 }

@@ -80,7 +80,7 @@ def main():
     began = time.monotonic()
     from transformers import AutoTokenizer
     from server.backend import NativeBackend
-    from server.chat_format import QWEN
+    from server.chat_format import INKLING2
     from server.chat_templates import ChatTemplates
     from server.constraints import ConstraintFactory, validate_tokenizer, check_capabilities
     from server.frontend import Frontend
@@ -156,7 +156,7 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(
         str(Path(config['assembly']) / 'tokenizer'), local_files_only=True, trust_remote_code=False)
-    validate_tokenizer(tokenizer, QWEN)
+    validate_tokenizer(tokenizer, INKLING2)
     templates = ChatTemplates(tokenizer)
     runtime = MultiplexedRuntime([
         config['engine'], 'serve-native', config['assembly'], str(config['contextTokens']),
@@ -167,10 +167,10 @@ def main():
     try:
         runtime.wait_ready()
         served = runtime.capabilities
-        check_capabilities(tokenizer, QWEN, served)
+        check_capabilities(tokenizer, INKLING2, served)
         frontend = Frontend(tokenizer, backend, 'benchmark', 180,
             constraint_factory=WorkbookConstraintFactory(tokenizer, served), chat_templates=templates,
-            chat_format=QWEN, thinking_codec=ThinkingCodec(), response_store=ResponseStore())
+            chat_format=INKLING2, thinking_codec=ThinkingCodec(), response_store=ResponseStore())
         emit({'ready': True, 'pid': os.getpid(), 'helperPID': runtime._process.pid,
               'setupSeconds': time.monotonic() - began})
         for line in sys.stdin:

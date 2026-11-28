@@ -64,8 +64,21 @@ final class ToolPolicyChecks {
     -> SplashToolCandidate
   {
     let parser = try SplashOutputParser(tools: policy.outputTools)
-    let body = fields.map { "<parameter=\($0.0)>\n\($0.1)\n</parameter>\n" }.joined()
-    _ = try parser.append("<tool_call>\n<function=\(name)>\n" + body + "</function>\n</tool_call>")
+    // Each field as the model writes it in the call's JSON: text for a text field, the
+    // written JSON otherwise. The keys come in name order, as the template sorts them.
+    let types = policy.outputTools.first { $0.name == name }?.parameters ?? [:]
+    let body = try fields.sorted { $0.0 < $1.0 }.map { key, value -> String in
+      let json: String
+      if types[key] != ["string"],
+        (try? JSONSerialization.jsonObject(with: Data(value.utf8), options: [.fragmentsAllowed])) != nil
+      {
+        json = value
+      } else {
+        json = String(decoding: try JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]), as: UTF8.self)
+      }
+      return "\"\(key)\":" + json
+    }.joined(separator: ",")
+    _ = try parser.append(ModelOutput.call(name, "{" + body + "}"))
     return try expectValue(parser.finish(.stop).0.calls.first)
   }
 

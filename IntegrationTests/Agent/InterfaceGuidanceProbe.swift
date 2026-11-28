@@ -88,7 +88,7 @@ func runInterfaceGuidanceProbe(modelsRoot: String, library: String, engine: Stri
   let execution = try Value.object([
     "binarySHA256": hash(CommandLine.arguments[0]), "engineSHA256": hash(engine),
     "grammarLibrarySHA256": hash(library),
-    "model": .string("Qwen3.6-35B installed, native 32K, bounded512"),
+    "model": .string("Inkling 2 Mini installed, native 32K, bounded512"),
   ])
   try Data(execution.json().utf8).write(to: root.appendingPathComponent("execution.json"))
   let model = NativeWorkbookModel(

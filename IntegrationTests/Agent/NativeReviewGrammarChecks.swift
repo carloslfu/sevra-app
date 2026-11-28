@@ -7,14 +7,12 @@ import SevraSplashGrammar
 import SevraSplashText
 
 func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGrammarFactory) throws {
-  for thinking in [false, true] {
-    let policy = try NativeCitationPolicy.make([], toolScope: .nativeAppReview, thinking: thinking)
+  do {
+    let policy = try NativeCitationPolicy.make([], toolScope: .nativeAppReview)
     func output(_ roles: String, tool: String = "review_native_app") -> [UInt32] {
       frontend.encode(
-        (thinking ? "Verify typed roles.</think>\n" : "")
-          + "<tool_call>\n<function=\(tool)>\n<parameter=decision>\nready\n</parameter>\n"
-          + "<parameter=inputRoles>\n" + roles + "\n</parameter>\n"
-          + "<parameter=issues>\n[]\n</parameter>\n</function>\n</tool_call>")
+        ModelOutput.reasoned("Verify typed roles.")
+          + ModelOutput.call(tool, #"{"decision":"ready","inputRoles":"# + roles + #","issues":[]}"#))
     }
     let roles =
       #"{"create":{"customer":{"column":"c1","headerRow":1,"kind":"existingKey","table":"sheet1"},"reference":{"kind":"value"},"amount":{"kind":"number","maximum":null,"minimum":0,"nonzero":true,"whole":false}}}"#
@@ -26,7 +24,7 @@ func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGramm
           committed: Array(validTokens.prefix(end)), requireComplete: end == validTokens.count)
       } catch {
         throw SplashError(
-          "Review grammar rejected valid roles (thinking=\(thinking)) near: "
+          "Review grammar rejected valid roles near: "
             + frontend.decode(Array(validTokens.prefix(end))).suffix(250))
       }
     }
@@ -43,7 +41,7 @@ func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGramm
       try expectThrows(try invalid.finish(committed: tokens, requireComplete: true))
     }
   }
-  for thinking in [false, true] {
+  do {
     let contracts = try Value.parse(
       """
       {"ship":{"quantity":{"valueType":"number","required":true}},
@@ -54,7 +52,7 @@ func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGramm
                      "includeFees":{"valueType":"boolean","required":false}}}
       """)
     let policy = try NativeCitationPolicy.make(
-      [], toolScope: .nativeActionReview, thinking: thinking,
+      [], toolScope: .nativeActionReview,
       reviewContract: .object([
         "actions": contracts,
         "columns": .object([
@@ -71,12 +69,13 @@ func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGramm
       -> [UInt32]
     {
       frontend.encode(
-        (thinking ? "Derive the saved effect.</think>\n" : "")
-          + "<tool_call>\n<function=\(tool)>\n<parameter=decision>\nready\n</parameter>\n"
-          + (extraRoles ? "<parameter=inputRoles>\n{}\n</parameter>\n" : "")
-          + (fixtures.map { "<parameter=fixtures>\n" + $0 + "\n</parameter>\n" } ?? "")
-          + "<parameter=issues>\n[]\n</parameter>\n<parameter=probes>\n"
-          + probes + "\n</parameter>\n</function>\n</tool_call>")
+        ModelOutput.reasoned("Derive the saved effect.")
+          + ModelOutput.call(
+            tool,
+            #"{"decision":"ready","#
+              + (fixtures.map { #""fixtures":"# + $0 + "," } ?? "")
+              + (extraRoles ? #""inputRoles":{},"# : "")
+              + #""issues":[],"probes":"# + probes + "}"))
     }
     let probes =
       #"[{"action":"ship","inputs":{"quantity":3},"inputRoles":{"quantity":{"kind":"number","maximum":null,"minimum":0,"nonzero":true,"whole":false}},"expect":[{"kind":"expect_row","table":"ledger","values":{"reference":"NEW","quantity":"-3"}},{"kind":"expect_text","value":"Remaining 7"}]},{"action":"ship","inputs":{"quantity":0},"expect":[{"kind":"reject"}]}]"#
@@ -92,7 +91,7 @@ func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGramm
           committed: Array(validTokens.prefix(end)), requireComplete: end == validTokens.count)
       } catch {
         throw SplashError(
-          "Blind review grammar rejected a valid probe (thinking=\(thinking)) near: "
+          "Blind review grammar rejected a valid probe near: "
             + frontend.decode(Array(validTokens.prefix(end))).suffix(450))
       }
     }
@@ -144,14 +143,13 @@ func checkNativeReviewGrammar(frontend: SplashTextFrontend, factory: SplashGramm
       try expectThrows(try invalid.finish(committed: tokens, requireComplete: true))
     }
   }
-  for thinking in [false, true] {
+  do {
     let policy = try SplashToolPolicy.interpretationResult(
-      schemaJSON: Data(NativeAppReview.numericRulingSchema.json().utf8), thinking: thinking)
+      schemaJSON: Data(NativeAppReview.numericRulingSchema.json().utf8))
     func output(_ result: String, tool: String = "interpretation_result") -> [UInt32] {
       frontend.encode(
-        (thinking ? "Check the original rule.</think>\n" : "")
-          + "<tool_call>\n<function=\(tool)>\n<parameter=result>\n"
-          + result + "\n</parameter>\n</function>\n</tool_call>")
+        ModelOutput.reasoned("Check the original rule.")
+          + ModelOutput.call(tool, #"{"result":"# + result + "}"))
     }
     let allowed = output(#"{"decision":"allow","evidence":""}"#)
     let valid = try factory.create(grammar: policy.grammar)

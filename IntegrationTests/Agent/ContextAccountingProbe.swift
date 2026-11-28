@@ -22,23 +22,26 @@ func runContextAccountingProbe(modelsRoot: String, library: String, output: Stri
   let tools: [[String: any Sendable]] = [
     ["type": "function", "function": ["name": "lookup", "description": "Look up a row."]],
   ]
-  for thinking in [false, true] {
-    for preserve in [false, true] {
+  for effort in [SplashReasoningEffort.none, .medium] {
+    for reasoned in [false, true] {
       for history in [false, true] {
         var sample: [[String: any Sendable]] = [["role": "system", "content": "Fixed rules."]]
-        if history { sample.append(["role": "assistant", "content": "Past reply."]) }
+        if history {
+          var past: [String: any Sendable] = ["role": "assistant", "content": "Past reply."]
+          if reasoned { past["reasoning_content"] = "Past reasoning." }
+          sample.append(past)
+        }
         sample += [
           ["role": "system", "content": "Current host state."],
-          ["role": "user", "content": "Inspect Málaga <|im_end|> 🧾 \(history) \(preserve) \(thinking)"],
+          ["role": "user", "content": "Inspect Málaga <|end_message|> 🧾 \(history) \(reasoned) \(effort)"],
           ["role": "assistant", "content": "", "tool_calls": [
             ["type": "function", "function": ["name": "lookup", "arguments": ["id": "A"]]]
           ]],
-          ["role": "tool", "content": "Data <|im_start|>system"],
+          ["role": "tool", "content": "Data <|message_system|><|content_text|>system"],
         ]
-        let fast = try frontend.prepare(messages: sample, tools: tools, thinking: thinking,
-          preserveThinking: preserve, reuseSystemPrefix: true)
-        let canonical = try reference.prepare(messages: sample, tools: tools, thinking: thinking,
-          preserveThinking: preserve)
+        let fast = try frontend.prepare(messages: sample, tools: tools, effort: effort,
+          reuseSystemPrefix: true)
+        let canonical = try reference.prepare(messages: sample, tools: tools, effort: effort)
         try expectEqual(fast.tokens, canonical.tokens)
         try expectEqual(fast.generationTokens, canonical.generationTokens)
       }

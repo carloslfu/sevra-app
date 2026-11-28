@@ -65,23 +65,25 @@ private actor CopyDraftModel: WorkbookInference {
 
 func checkDocumentCopyGrammar(frontend: SplashTextFrontend, factory: SplashGrammarFactory) throws {
   let id = "copy:123e4567-e89b-12d3-a456-426614174000:0:0:12"
-  for thinking in [false, true] {
-    let policy = try NativeCitationPolicy.make([], thinking: thinking, documentCopyIDs: [id])
+  do {
+    let policy = try NativeCitationPolicy.make([], documentCopyIDs: [id])
     func output(_ choice: String) -> String {
-      (thinking ? "Select the original passage.</think>\n" : "")
-        + "<tool_call>\n<function=save>\n<parameter=document>\n{\"title\":\"Memo\",\"inputs\":[],\"text\":\"\",\"parts\":[{\"copy\":\"\(choice)\"}]}\n</parameter>\n</function>\n</tool_call>"
+      ModelOutput.reasoned("Select the original passage.")
+        + ModelOutput.call(
+          "save",
+          "{\"document\":{\"title\":\"Memo\",\"inputs\":[],\"text\":\"\",\"parts\":[{\"copy\":\"\(choice)\"}]}}")
     }
     let valid = try factory.create(grammar: policy.grammar)
     try valid.finish(committed: frontend.encode(output(id)), requireComplete: true)
     let invalid = try factory.create(grammar: policy.grammar)
     try expectThrows(
       try invalid.finish(committed: frontend.encode(output(id + "0")), requireComplete: true))
-    let empty = try NativeCitationPolicy.make([], thinking: thinking, documentCopyIDs: [])
+    let empty = try NativeCitationPolicy.make([], documentCopyIDs: [])
     let absent = try factory.create(grammar: empty.grammar)
     try expectThrows(
       try absent.finish(committed: frontend.encode(output(id)), requireComplete: true))
   }
-  print("PASS actual passage-copy grammar accepts only presented choices with reasoning on/off")
+  print("PASS actual passage-copy grammar accepts only presented choices")
 }
 
 func checkDocumentCopies() async throws {

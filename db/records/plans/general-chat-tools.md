@@ -1015,3 +1015,21 @@ Six gaps from the business scenarios fixed at their cause, recorded in [[records
 - **Guidance:** NOT NULL only when every row has the value, values keep the detail given, and a made-up value is emptied, never fixed by deleting the row.
 - **Checked:** sevra-checks 596, grammar 7663/8448 and 10226/10240, the schedule and automation scripts, chat sql and run; four business scenarios and the light set (11 of 11) once each on the installed build.
 
+
+## Model failure evals, November 28, 2026
+
+At the owner's request, [[sources/notes/2026/11/model-failure-evals]], each way the model has failed in real use is a job of its own in `scripts/check_chat_jobs.py`: real model, real CLI, a synthetic workbook, and the outcome checked in the workbook and the answer. Run them with `--jobs 'failure.*'` (four jobs, so no long-run approval), and set `SEVRA_MODEL_DIRECTORY` for another model.
+
+- **`failure.contract_alert`:** the alert's check lists exactly the contracts ending within 30 days.
+- **`failure.friday_reminder`:** the schedule previews as Fridays at 16:00, and its tool lists exactly the open invoices more than 30 days overdue.
+- **`failure.pto`:** all four leave entries are kept, Ben's July stays a month with no made-up day, and the reply gives each person's days left.
+- **`failure.payroll`:** the reply gives each gross pay with overtime, and the total.
+- **Slips:** every refused call in every job is now classified, for example as a placeholder, a field that does not belong, a made-up id, a numbered weekday, NOT NULL, numbers no query produced, a wrong name or bad SQL. Its kind is in `slips`, and the totals count each kind. A failure job also fails on the slip it is about, even when the app refused it and the model recovered, so a model that needs the safety net shows up.
+- **Checked without the model:** the self-test passes for the four jobs and the light set. Run on the saved transcripts of the November 26 and 27 scenario runs, the PTO check failed all five past runs: three made up Ben's July dates, and two lost the month and left out the days left. Those runs had been read as passing.
+- **First model run, November 28, 2026**, Qwen3.6-35B-A3B-4bit on the installed build, once, 91 seconds in all. Payroll passed clean. Every other job slipped:
+  - The contract alert saved and its check listed the right three contracts, but only after two refusals: a payload with no trigger, then a schedule on a check.
+  - The Friday reminder saved for Fridays at 16:00 with the right invoices, after one refusal: a check on a calendar automation.
+  - The PTO tracker answered 10, 10 and 14 days left, but saved Ben's 5 days as made-up dates, July 1 to 5, with no refusal.
+  - Two automation refusals were first counted as other. They are now classified as a wrong shape, and both automation jobs fail on that slip. Scored that way the run is 1 of 4.
+
+On Inkling 2 Mini, after the model change of the same day ([[sources/notes/2026/11/inkling-2-mini-replaces-qwen]]), one run through the app's real path: 2 of 4 clean. contract_alert and payroll passed with no refusals. friday_reminder saved a correct Friday 16:00 calendar automation whose alert names the task, with no tool listing the invoices. pto searched twice, tried to open Home with no window open, and stopped. Before the change, a screen outside the app's path (Splash's server with Sevra's MCP tools) had Inkling keep Ben's July with no made-up dates where Qwen invented them; in the app it did not get that far. Evidence: `integration/evidence/2026-11-28-inkling-2-mini/failure/`.

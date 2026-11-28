@@ -1,7 +1,7 @@
 import Foundation
 import SevraSplash
 
-/// ByteLevel streaming for the pinned Qwen tokenizer. Verified against Splash's
+/// ByteLevel streaming for the pinned Inkling 2 tokenizer. Verified against Splash's
 /// CallbackStreamer and tokenizers DecodeStream. No whole-response redecoding.
 /// A worker owns one instance per request; terminal/error state cannot be reused.
 public final class SplashTextStream {

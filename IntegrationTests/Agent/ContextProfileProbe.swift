@@ -4,6 +4,7 @@ import Foundation
 import SevraAI
 import SevraCore
 import SevraNativeAI
+import SevraSplash
 import SevraSplashText
 
 /// Screening only. Ordinary workbook semantics and occupied, immutable source
@@ -25,7 +26,7 @@ func runContextProfileProbe(configPath: String, output: String) async throws {
   }
   let models = URL(fileURLWithPath: config["modelsRoot"].text)
   let frontend = try SplashTextFrontend(
-    modelFolder: models.appendingPathComponent("qwen36-35b-a3b-4bit/tokenizer"))
+    modelFolder: models.appendingPathComponent(SplashModelPack.selected().name + "/tokenizer"))
   let pin = try Value.parse(String(contentsOfFile: "integration/splash.json"))
   let guidance = try Value.parse(String(contentsOfFile: ".build/llguidance-receipt.json"))
   let model = NativeWorkbookModel(

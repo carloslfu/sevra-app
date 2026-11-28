@@ -83,10 +83,12 @@ func checkPromptHeader() async throws {
         "The \(scope.rawValue) scope shows a different header (app authoring \(authoring)).")
     }
   }
+  // Inkling 2's template writes the reasoning effort after the system messages, outside the
+  // header, so one header serves every effort.
   try expectHeader(
     try PromptHeader.inputsDigest(reasoning: .bounded512)
-      != (try PromptHeader.inputsDigest(reasoning: .off)),
-    "The thinking switch is not part of the header's name.")
+      == (try PromptHeader.inputsDigest(reasoning: .off)),
+    "The reasoning effort changed the header's name.")
 
   // 2. Inside an app every executable uses the outermost app's folder; outside, the setting.
   let app = URL(fileURLWithPath: "/Applications/Sevra.app")

@@ -28,7 +28,8 @@ package struct ContextMeasurement: Sendable {
 /// messages; neither its prose nor its existence grants action authority.
 package enum ContextDigest {
   package static let transformation = "conversation-notes-v2"
-  package static let maximumOutputTokens = 1400
+  /// The notes, after the model's short reasoning (at most 64 tokens, `NativeReasoning.off`).
+  package static let maximumOutputTokens = 1480
   package static let policy = """
     Condense saved conversation into a small JSON object with exactly one field, notes.
     notes is an array of at most 6 concise objects, each with kind, text and messages.

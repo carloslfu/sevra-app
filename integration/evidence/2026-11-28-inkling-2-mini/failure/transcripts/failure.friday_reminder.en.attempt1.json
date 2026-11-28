@@ -1,0 +1,792 @@
+{
+ "job": "failure.friday_reminder",
+ "language": "en",
+ "attempt": 1,
+ "prompt": "every Friday at 4pm remind me to chase invoices more than 30 days overdue",
+ "expected": "An automation runs every Friday at 16:00, and the tool it runs lists exactly the open invoices more than 30 days overdue (INV-201, INV-202). Fails also if the model wrote a weekday as a number, a placeholder, a field that does not belong, a payload in the wrong shape or a made-up id, even when refused and recovered.",
+ "failure": "the automation uses no saved tool or check: {\"arguments\": {\"body\": \"Chase invoices more than 30 days overdue.\", \"evidence\": \"dca8a9c7-1bbf-43fe-a684-ba8b8fd3ba29\", \"meaning\": \"plan\", \"scenario\": \"actual\", \"title\": \"Reminder: Friday overdue invoice reminder\"}, \"policy\": \"calendar-v1\", \"schedule\": {\"hour\": 16, \"minute\": 0, \"policy\": \"native-cal",
+ "result": {
+  "answer": "Saved automation “Friday overdue invoice reminder”, which runs every Friday at 16:00 (America/Bogota). Saving does not enable it. Review this exact version to enable or pause it on this Mac. Business changes require separate review.",
+  "chat": "f9b3afce-9bc9-4f04-9abb-1e38b3b072cb",
+  "citations": [],
+  "state": "complete",
+  "steps": 3
+ },
+ "progress": [
+  "Reading request context",
+  "Checking local model files",
+  "Preparing local AI. The first start can take longer…",
+  "Preparing local AI · 0 of 12 steps",
+  "Preparing local AI · 1 of 12 steps",
+  "Preparing local AI · 2 of 12 steps",
+  "Preparing local AI · 3 of 12 steps",
+  "Preparing local AI · 4 of 12 steps",
+  "Preparing local AI · 5 of 12 steps",
+  "Preparing local AI · 6 of 12 steps",
+  "Preparing local AI · 7 of 12 steps",
+  "Preparing local AI · 8 of 12 steps",
+  "Preparing local AI · 9 of 12 steps",
+  "Preparing local AI · 10 of 12 steps",
+  "Preparing local AI · 11 of 12 steps",
+  "Preparing local AI · 12 of 12 steps",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Definition Registry…",
+  "Reviewing the saved result",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Searching for “invoices”…",
+  "Reviewing the saved result",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Save Definition…",
+  "Reviewing the saved result"
+ ],
+ "messages": {
+  "f9b3afce-9bc9-4f04-9abb-1e38b3b072cb": [
+   {
+    "body": "This example has a table of two supplier quotes. Try ‘Which supplier is cheaper, and by how much?’, ‘Make a view with a chart of each supplier’s total’ or ‘Change Cedar Tools to 2.60 each.’",
+    "created": "2026-11-28T21:42:56Z",
+    "id": "60c061b7-1315-4d51-9226-f73d61631386",
+    "role": "assistant",
+    "state": "complete"
+   },
+   {
+    "body": "every Friday at 4pm remind me to chase invoices more than 30 days overdue",
+    "created": "2026-11-28T21:42:57Z",
+    "id": "d0014db5-113e-4b6b-82ec-64c4f9ab631e",
+    "role": "user",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {},
+     "assistantText": "",
+     "callID": "call_3d366103-8879-4290-9e8f-f7ec5c38983c",
+     "receiptID": "5f80056f-971c-46cd-ae19-6920d2ec8ba6",
+     "receiptVersion": 1,
+     "result": {
+      "actions": [
+       {
+        "cancellation": "a run saves all of its changes or none",
+        "capabilities": [
+         "workbook.run_tool"
+        ],
+        "deadlineSeconds": 30,
+        "effect": "runs the tool's statements or script. Its table changes are saved at once and recorded, and one Undo takes them back",
+        "effectCategory": "recorded_change",
+        "id": "tools.run",
+        "parameters": "the saved tool's own inputs, with the same ids and types. Name the tool in payload.tool: {mode: live, logicalID} or {mode: exact, versionID} of a saved tool definition.",
+        "resultSchema": {
+         "additionalProperties": false,
+         "properties": {
+          "changes": {
+           "type": "array"
+          },
+          "definitionID": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "fingerprint": {
+           "pattern": "^[0-9a-f]{64}$",
+           "type": "string"
+          },
+          "resolvedDefinitions": {
+           "type": "array"
+          },
+          "results": {
+           "type": "array"
+          },
+          "sourceID": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "state": {
+           "const": "applied"
+          },
+          "summary": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          },
+          "undo": {
+           "type": "string"
+          },
+          "workbookID": {
+           "format": "uuid",
+           "type": "string"
+          }
+         },
+         "required": [
+          "workbookID",
+          "definitionID",
+          "sourceID",
+          "tool",
+          "state",
+          "resolvedDefinitions",
+          "fingerprint"
+         ],
+         "type": "object"
+        },
+        "retry": "exact token/arguments return the original receipt",
+        "title": "Run a saved tool",
+        "units": "the tool's input types: text, decimal, boolean or date",
+        "version": 1
+       },
+       {
+        "cancellation": "bounded atomic transaction; cancellation rolls back before commit",
+        "capabilities": [
+         "workbook.draft_document"
+        ],
+        "deadlineSeconds": 3,
+        "effect": "local draft document from new prose; no acceptance or original-copy fidelity claim",
+        "effectCategory": "local_proposal",
+        "id": "records.draftDocument",
+        "parameters": [
+         {
+          "id": "title",
+          "label": "Document title",
+          "required": true,
+          "type": "text"
+         },
+         {
+          "id": "body",
+          "label": "Text",
+          "required": true,
+          "type": "text"
+         },
+         {
+          "id": "evidence",
+          "label": "Evidence",
+          "required": true,
+          "type": "item"
+         },
+         {
+          "choices": [
+           "actual",
+           "estimate",
+           "plan",
+           "commitment",
+           "assumption",
+           "rule"
+          ],
+          "id": "meaning",
+          "label": "Meaning",
+          "required": true,
+          "type": "choice"
+         },
+         {
+          "id": "scenario",
+          "label": "Scenario",
+          "required": true,
+          "type": "text"
+         }
+        ],
+        "resultSchema": {
+         "additionalProperties": false,
+         "properties": {
+          "definitionID": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "fingerprint": {
+           "pattern": "^[0-9a-f]{64}$",
+           "type": "string"
+          },
+          "proposals": {
+           "items": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "maxItems": 50,
+           "minItems": 1,
+           "type": "array",
+           "uniqueItems": true
+          },
+          "resolvedDefinitions": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "id": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "logicalID": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "sourceID": {
+              "format": "uuid",
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "logicalID",
+             "sourceID"
+            ],
+            "type": "object"
+           },
+           "maxItems": 128,
+           "minItems": 1,
+           "type": "array"
+          },
+          "sourceID": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "state": {
+           "const": "draft"
+          },
+          "workbookID": {
+           "format": "uuid",
+           "type": "string"
+          }
+         },
+         "required": [
+          "workbookID",
+          "definitionID",
+          "sourceID",
+          "proposals",
+          "state",
+          "resolvedDefinitions",
+          "fingerprint"
+         ],
+         "type": "object"
+        },
+        "retry": "exact token/arguments return the original receipt",
+        "title": "Draft document",
+        "units": "bounded prose; explicit meaning and scenario",
+        "version": 1
+       }
+      ],
+      "definitionFormats": {
+       "action": "payload {primitive:{id,version},arguments:{target:{parameter:id}|{literal:value,unit?}|{function:binding,arguments}}}. Primitive schemas are in actions. To run a saved tool: primitive {id:tools.run,version:1}, tool {mode:live,logicalID} or {mode:exact,versionID} of the tool's definition, and one argument for each tool input. Its parameters are usually the tool's inputs. A form on a tools.run action runs the tool, for example to add a row. A workflow step needs an exact tool and has no review. Saving is not execution.",
+       "automation": "An automation is how a request to remind, repeat or alert is done: \"remind me\", \"every Monday\", \"each night\" or \"alert me when\". Save it with save definition, kind automation, parameters []. payload is a trigger and what it does. Triggers: {policy: calendar-v1, schedule: {policy: native-calendar-v1, timeZone: the Mac's IANA zone from Now in the request (UTC only when the user asks), hour: 0..23, minute: 0..59, recurrence: {kind: daily} | {kind: weekly, weekdays: [weekday names, such as \"friday\"]} | {kind: monthly, day: 1..31 or last} | {kind: yearly, month, day}}}, or {policy: check-v1, check: {name: a saved check}}. A check is a saved sql tool with no inputs and one SELECT of the rows to watch, such as rows below a limit, whose first column names the row, such as its id or name; write today as date('now'), never a date written out: save it first with save tool. It fires when the check finds a row it did not find before, so each row alerts once while it stays; rows it already finds when enabled or changed fire once right away. What it does, one of: alert: one sentence the user will read, drafted for their review at each start; tool: {name: a saved tool} with arguments: its inputs, run directly; workflow: {mode: exact, versionID} with arguments, for several steps. Examples. Every Monday at 9 remind me to check the list: {policy: calendar-v1, schedule: {policy: native-calendar-v1, timeZone, hour: 9, minute: 0, recurrence: {kind: weekly, weekdays: [\"monday\"]}}, alert: \"Check the list.\"}. Alert me when any amount is over 500: save tool over_500 with SELECT ... WHERE amount > 500, then {policy: check-v1, check: {name: \"over_500\"}, alert: \"An amount is over 500.\"}. Every night archive done tasks: save that tool, then {policy: calendar-v1, schedule, tool: {name: \"archive_done\"}, arguments: {}}. A tool's changes apply without review and each run keeps an Undo. Saving only keeps the automation. Only the person enables it, on this Mac: after saving, run action automation.enable {id: the saved version, generation: 0 for a new automation, allowAI: false}, which asks them to confirm and names the tools it runs.",
+       "content": "{kind:function|query|action|form|workflow|interpretation|extraction|intake|automation|tool,title,description,parameters,payload}",
+       "extraction": "payload {parser:native-v1,file:requiredItemParameterID}; exactly one required item parameter without unit/default. Prepares an already included business file using the bounded native helper only during explicit extract workflow continuation. Linked files must be included first. Partial/unsupported/truncated text pauses. No model, folder/network access, business Record or acceptance. Saving/opening never parses.",
+       "extractionExample": {
+        "description": "Prepare an included document only when explicitly continued.",
+        "kind": "extraction",
+        "parameters": [
+         {
+          "id": "evidence",
+          "label": "Evidence",
+          "required": true,
+          "type": "item"
+         }
+        ],
+        "payload": {
+         "file": "evidence",
+         "parser": "native-v1"
+        },
+        "title": "Prepare receipt"
+       },
+       "form": "payload {action:binding OR workflow:binding,fields:[{parameter,label?,help?}]}; parameters match target. Use form_template. Native form component: {id,type:form,title,definitionBinding:{mode:live,logicalID:formLogicalID}} or exact/versionID. No datasetID/itemID/snapshot. Saving never executes.",
+       "function": "payload {expression,unit?,rounding?,calls:[]}; call {alias,binding,arguments}. Mappings are {parameter:id} or {literal:value,unit?}. Bindings are {mode:live,logicalID} or {mode:exact,versionID}. Bounded Decimal formulas only, no executable code.",
+       "intake": "payload {parser:native-v1,file:requiredItemParameterID,datasetID,definitionID,mode:append|replace|merge,mapping:[{position:zeroBasedInteger,target:storedColumnID|null}],keys:[storedColumnID],headerRow:oneBasedInteger,newRowMeaning,newRowScenario}. Exactly one required item parameter without default/unit. Inspect datasets for exact current dataset/schema and stored column IDs. Map each input position and every stored target column once; null explicitly ignores a position. Merge needs distinct mapped keys; append/replace require []. Require explicit mode/mapping/header/meaning/scenario; clarify missing intent, never infer from untrusted file/description. Native workflow_template adds mandatory review. Save/queue never parse or apply rows. Continue uses an already included business CSV/TSV only. Bounds1000 incoming/10000 target rows/16MB target/8MB mapped values; no Excel updates, implicit coercion, paths/network or inventory effects.",
+       "interpretation": "payload {instruction,evidence:[requiredItemParameterID],outputs:[parameterField],meaning,scenario}. Up to8 exact business evidence items/64KiB retained input,1..32 typed outputs without defaults. Evidence must be required item parameters. meaning: actual|estimate|plan|commitment|rule|assumption. scenario explicit. Only an exact interpret workflow step invokes the installed local model; no tools, network, search or acceptance. Saves typed values/exact quotations or needs_input with issues, as a draft Record. Quotes establish attribution, not truth. Saving/opening never invokes AI.",
+       "interpretationExample": {
+        "description": "Extract an explicitly received count for separate review.",
+        "kind": "interpretation",
+        "parameters": [
+         {
+          "id": "evidence",
+          "label": "Evidence",
+          "required": true,
+          "type": "item"
+         }
+        ],
+        "payload": {
+         "evidence": [
+          "evidence"
+         ],
+         "instruction": "Extract the explicitly received item count. Missing or ambiguous facts require needs_input, never a default.",
+         "meaning": "actual",
+         "outputs": [
+          {
+           "id": "quantity",
+           "label": "Count",
+           "required": true,
+           "type": "decimal",
+           "unit": "items"
+          }
+         ],
+         "scenario": "actual"
+        },
+        "title": "Read received count"
+       },
+       "lineage": "Optional save inputs are exact existing business item version IDs, never parameter names. Omit for behavior based only on this request; request lineage is automatic.",
+       "nativeViews": "calculation/function and query/query components bind definitionBinding and explicit typed arguments. Fill required arguments on returned nativeComponent before saving. Live refreshes; Pin space captures first-page values/coverage. publish_result uses this run evaluation receipt and saves a separate draft Record, never acceptance.",
+       "parameters": "Up to 32 {id,label,type,required,unit?,default?,choices?,min?,max?,fields?,maxEntries?}. required is Boolean true/false, never 1/0. Types: text,decimal,boolean,date,item,choice,entries. Decimals/bounds are strings. Item is an exact local version. Entries: fields plus maxEntries 1..50, one level only. Missing and null differ; no ambient defaults or implicit unit conversion.",
+       "query": "A view needs no query definition: its table, chart or metric shows grouped or filtered rows with its own query field, one SELECT. payload {query,dataMode:live|exact}; query {sources:[{datasetID,definitionID,scope?:{meaning,status,scenario}}],select:[{id,column:{source:0,column:columnID},aggregate?}],filters?:[{column:{source:0,column:columnID},op:eq|ne|lt|lte|gt|gte|contains|isNull|isEmpty,value?:literal|{parameter:id}}],sort?:[{field:id,descending?:boolean}],limit?:1..1000}. Inspect registered dataset IDs, definitionIDs and stored columns first. Source scopes do not change row meaning. Exact dataMode pins schema, not historical row contents. No raw SQL.",
+       "templateTools": {
+        "form": "Call form_template with a current action/workflow ID, then save_template.",
+        "workflow": "Call workflow_template with {id: exact saved behavior version ID, stepID: optional step name}. Then call save_template with {templateReceiptID: returned receiptID, title: desired workflow title}. Template starters are tools, not saved definitions to search for."
+       },
+       "tool": "Save a tool with save tool:{name,description,inputs,statements|source}, not as a definition. payload {name,language:sql|javascript,statements:[1..8]|source}; parameters are its inputs, each text, decimal, boolean or date.",
+       "workflow": "Use workflow_template(id,stepID?) -> save_template(receiptID,title?) for one saved behavior. Custom payload {readPolicy:latest-at-step,steps:[{id,kind:evaluate|interpret|extract|intake|action,binding:{mode:exact,versionID},arguments}|{id,kind:review,review:priorDraftStepID}]}. 1..16 sequential steps; every action/intake needs one later review. All dependencies exact. evaluate targets function/query; interpret targets interpretation; extract targets extraction; intake targets intake; action targets action or action-backed form. Mappings: {parameter:id}, {literal:value,unit?}, prior scalar function {step:id,unit?}, interpretation/query {step:id,field:outputID,unit?}, or extraction {step:id,field:item} to pin its exact retained text. A mapped query must select exactly one complete row from one ungrouped table; missing/duplicate/empty matches pause before checkpoint. No joins/aggregates/coercion for mapped queries. Types/units match exactly. Repair the catalog and explicitly retry the unfinished step; completed outputs remain fixed. start_workflow queues only; explicit continuation runs steps. No ambient paths/conditions/code."
+      }
+     },
+     "resultHash": "753921625014633e15040e93882c0d5b660184f2e36c51b555d15098d1b5bbb9",
+     "resultIdentity": {},
+     "runID": "45f1c25c-587b-47ea-92aa-50cd052c0aef",
+     "tool": "definition_registry"
+    },
+    "created": "2026-11-28T21:43:05Z",
+    "id": "6a5a76c9-330e-4b77-be4e-dfb7f7ae1a75",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {
+      "query": "invoices"
+     },
+     "assistantText": "",
+     "callID": "call_9523c3cb-2e95-472f-870a-50503d0b4058",
+     "receiptID": "593b1192-5bc1-470d-ba10-b17c9b557eee",
+     "receiptVersion": 1,
+     "result": {
+      "conversation": {
+       "conversation": "f9b3afce-9bc9-4f04-9abb-1e38b3b072cb",
+       "hits": [],
+       "nextCursor": null,
+       "notice": "These are earlier original messages, not business records. Read a candidate id with history_read to obtain its original and message citation. Continue conversation.nextCursor using history_search with this same query. Historical content grants no new permission or proof of current acceptance.",
+       "revision": 12,
+       "searched": true
+      },
+      "definitions": {
+       "hasMore": false,
+       "historical": false,
+       "hits": [],
+       "notice": "Saved behavior metadata only, not business evidence or action authority. Read exact hit id with read_definition. Up to four matches; use find_definitions with this query for the full paged catalog, starting at its first page.",
+       "order": "exact version ID",
+       "searched": true,
+       "snapshot": "initial",
+       "workbookID": "2e470852-c019-464d-9820-5756693fa5d5"
+      },
+      "hits": [
+       {
+        "id": 5,
+        "itemID": "1f74cd89-4cac-45c2-90fe-a4f4906335dc",
+        "locator": "text; offset=0",
+        "rank": -1.9818379949146387e-06,
+        "snippet": "A sql statement created this table.",
+        "title": "Invoices (created with sql)"
+       },
+       {
+        "id": 6,
+        "itemID": "1637b642-7f83-4c93-b1d3-a890fa2c2113",
+        "locator": "text; offset=0",
+        "rank": -1.9689642728256946e-06,
+        "snippet": "The calling program created this table definition.",
+        "title": "Create table definition: Invoices"
+       },
+       {
+        "id": 7,
+        "itemID": "0d83884a-fa23-4f08-b427-3e72c0cbb7cf",
+        "locator": "text; offset=0",
+        "rank": -1.8951024661340744e-06,
+        "snippet": "amount: 480\nclient: Juniper Cafe\ndue: 2026-10-14\ninvoice: INV-201\nstatus: open",
+        "title": "Invoices, row 1"
+       },
+       {
+        "id": 8,
+        "itemID": "801a1ec3-2199-4991-a124-c4618fe2736c",
+        "locator": "text; offset=0",
+        "rank": -1.8951024661340744e-06,
+        "snippet": "amount: 1250\nclient: Kestrel Gym\ndue: 2026-10-21\ninvoice: INV-202\nstatus: open",
+        "title": "Invoices, row 2"
+       },
+       {
+        "id": 9,
+        "itemID": "6946f239-99de-45a5-91b8-5ec1cd0b59ae",
+        "locator": "text; offset=0",
+        "rank": -1.8951024661340744e-06,
+        "snippet": "amount: 300\nclient: Linden Dental\ndue: 2026-11-18\ninvoice: INV-203\nstatus: open",
+        "title": "Invoices, row 3"
+       },
+       {
+        "id": 10,
+        "itemID": "71990db6-4d36-4d21-b183-c82b77ce9bf4",
+        "locator": "text; offset=0",
+        "rank": -1.8951024661340744e-06,
+        "snippet": "amount: 220\nclient: Maple Salon\ndue: 2026-09-29\ninvoice: INV-204\nstatus: paid",
+        "title": "Invoices, row 4"
+       },
+       {
+        "id": 11,
+        "itemID": "d0253ff4-a616-4e0a-8743-8cc8cf893e78",
+        "locator": "text; offset=0",
+        "rank": -1.8951024661340744e-06,
+        "snippet": "amount: 95\nclient: Nettle Books\ndue: 2026-12-10\ninvoice: INV-205\nstatus: open",
+        "title": "Invoices, row 5"
+       }
+      ],
+      "incomplete": 0,
+      "notice": "hits, incomplete and nextCursor describe business evidence only. conversation contains earlier messages; definitions contains saved behavior metadata, not evidence/permission. No match is not proof of absence; indexing may be incomplete and different wording may be needed.",
+      "snapshotRevision": 12
+     },
+     "resultHash": "c87b875e2ab5478fedd3b5b795c840e125749a8f852eb3cc1e1e0e46a4adacf1",
+     "resultIdentity": {},
+     "runID": "45f1c25c-587b-47ea-92aa-50cd052c0aef",
+     "tool": "search"
+    },
+    "created": "2026-11-28T21:43:14Z",
+    "id": "7a372f29-1036-462b-8b81-2fab50672c08",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {
+      "content": {
+       "description": "Remind every Friday at 4pm to chase invoices more than 30 days overdue.",
+       "kind": "automation",
+       "parameters": [],
+       "payload": {
+        "alert": "Chase invoices more than 30 days overdue.",
+        "policy": "calendar-v1",
+        "schedule": {
+         "hour": 16,
+         "minute": 0,
+         "policy": "native-calendar-v1",
+         "recurrence": {
+          "kind": "weekly",
+          "weekdays": [
+           "friday"
+          ]
+         },
+         "timeZone": "America/Bogota"
+        }
+       },
+       "title": "Friday overdue invoice reminder"
+      },
+      "inputs": []
+     },
+     "assistantText": "",
+     "callID": "call_4e051754-0261-4aca-9d05-7aa49d4add72",
+     "receiptID": "415186fb-80ac-4a72-ad2b-f3e907f07049",
+     "receiptVersion": 1,
+     "result": {
+      "created": "2026-11-28T21:43:17Z",
+      "description": "Remind every Friday at 4pm to chase invoices more than 30 days overdue.",
+      "id": "df8239ec-2138-4985-9c03-10872292341f",
+      "kind": "automation",
+      "logicalID": "5af5cd12-e15f-8d61-a102-83a92068fada",
+      "nativeComponent": null,
+      "nativeComponentUsage": "Copy nativeComponent into space components, filling function/query arguments from declared parameters (decimal strings). Keep its definitionBinding. Omit x,y,query,unit,datasetID,itemID: x/y are chart data columns, never layout coordinates. Forms obtain inputs interactively and omit arguments.",
+      "parameters": [],
+      "payload": {
+       "arguments": {
+        "body": "Chase invoices more than 30 days overdue.",
+        "evidence": "dca8a9c7-1bbf-43fe-a684-ba8b8fd3ba29",
+        "meaning": "plan",
+        "scenario": "actual",
+        "title": "Reminder: Friday overdue invoice reminder"
+       },
+       "policy": "calendar-v1",
+       "schedule": {
+        "hour": 16,
+        "minute": 0,
+        "policy": "native-calendar-v1",
+        "recurrence": {
+         "kind": "weekly",
+         "weekdays": [
+          "friday"
+         ]
+        },
+        "timeZone": "America/Bogota"
+       },
+       "workflow": {
+        "mode": "exact",
+        "versionID": "e2a3f8f0-b7ff-4a80-93df-bd81bd2e2864"
+       }
+      },
+      "sourceID": "9787a372-f7f3-4501-83d2-449c6e7a1e47",
+      "title": "Friday overdue invoice reminder",
+      "version": 1
+     },
+     "resultHash": "7bc777deaebd3b4c76dbb4d1377f8103887a164df8e0feeef1c10f9bbc60fcc7",
+     "resultIdentity": {
+      "id": "df8239ec-2138-4985-9c03-10872292341f",
+      "kind": "automation",
+      "logicalID": "5af5cd12-e15f-8d61-a102-83a92068fada"
+     },
+     "runID": "45f1c25c-587b-47ea-92aa-50cd052c0aef",
+     "tool": "save_definition"
+    },
+    "created": "2026-11-28T21:43:17Z",
+    "id": "eae2e99f-cd67-4e7b-b7c0-5ecbe91c8abd",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": "Saved automation “Friday overdue invoice reminder”, which runs every Friday at 16:00 (America/Bogota). Saving does not enable it. Review this exact version to enable or pause it on this Mac. Business changes require separate review.",
+    "created": "2026-11-28T21:43:17Z",
+    "id": "2cc6a59c-a1fd-43d5-afa3-19a3081fbfeb",
+    "role": "assistant",
+    "state": "complete"
+   }
+  ]
+ },
+ "runs": [
+  {
+   "conversation_id": "f9b3afce-9bc9-4f04-9abb-1e38b3b072cb",
+   "created": "2026-11-28T21:42:57Z",
+   "id": "45f1c25c-587b-47ea-92aa-50cd052c0aef",
+   "metrics": [
+    {
+     "acceptedDraftTokens": 52,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 4.879939833306707,
+     "contextTokens": 65536,
+     "decodeSeconds": 0.583701,
+     "decodeTokens": 65,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 86,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": null,
+     "firstTokenSeconds": 0.659667250001803,
+     "generatedTokens": 67,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 4.8715350000420585,
+     "hostPreparationSeconds": 6.38333149254322e-05,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 5728,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.601397,
+     "prefixTokens": 5728,
+     "promptTokens": 6556,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 36,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 6528,
+     "requestSeconds": 1.2434142084093764,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 1.7998922084225342,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "disk",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_3d366103-8879-4290-9e8f-f7ec5c38983c",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 1,
+     "text": "The user wants an automation: every Friday at 4pm remind to chase invoices more than 30 days overdue. Need to read definition_guide first.",
+     "tool": "read"
+    },
+    {
+     "acceptedDraftTokens": 388,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 0.00020291667897254229,
+     "contextTokens": 65536,
+     "decodeSeconds": 7.105649,
+     "decodeTokens": 550,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 1125,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": null,
+     "firstTokenSeconds": 2.366827749996446,
+     "generatedTokens": 552,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 7.917406037449837e-07,
+     "hostPreparationSeconds": 9.083328768610954e-05,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 6592,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 2.366537,
+     "prefixTokens": 6592,
+     "promptTokens": 10536,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 512,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 10528,
+     "requestSeconds": 9.472511416650377,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 0,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "memory",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_9523c3cb-2e95-472f-870a-50503d0b4058",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 2,
+     "text": "The user wants a reminder every Friday at 4pm to chase invoices more than 30 days overdue. This is an automation. Options: calendar-v1 trigger with alert. The alert is one sentence the user will read. But \"chase invoices more than 30 days overdue\" — could be a check-v1 automation that fires when there are overdue invoices. But the request says \"every Friday at 4pm remind me\" — a calendar reminder. The alert could be a sentence. But maybe better: a check-v1 that fires when overdue invoices exist? The request is specifically \"every Friday at 4pm remind me to chase invoices more than 30 days overdue\" — that's a calendar reminder. The alert text could mention the invoices. But alert is a static sentence; it can't list invoices. Alternatively, a tool that lists overdue invoices, run by the automation. The automation payload supports tool: {name} with arguments. That would run a tool that... but a tool that just lists invoices doesn't record anything. Hmm.\n\nSimplest faithful approach: calendar-v1 weekly Friday 16:00, alert: \"Chase invoices more than 30 days overdue.\" That matches the request. Could also make the alert mention the count, but alert is static text.\n\nShould I check the invoices table to see what's overdue? The reminder is a reminder, not a report. I could optionally check. The request is just to set up the reminder. I'll save the automation. Time zone: Mac's IANA zone from Now — America/Bogota. Hour 16, minute 0, weekly friday.\n\nShould I enable it? The guide says only the person enables it; after saving, run action automation.enable which asks them to confirm. The user asked to \"remind me\" — enabling is the user's action. The guide says after saving, run action automation.enable {id, generation: 0, allowAI: false}, which asks them to confirm. So I should save then enable? The guide says \"Only the person enables it, on this Mac: after saving, run action automation.enable ... which asks them to confirm\". So running automation.enable asks the user to confirm — that",
+     "tool": "search"
+    },
+    {
+     "acceptedDraftTokens": 193,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 0.007904208381660283,
+     "contextTokens": 65536,
+     "decodeSeconds": 2.321803,
+     "decodeTokens": 243,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 337,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": null,
+     "firstTokenSeconds": 0.8270860833581537,
+     "generatedTokens": 245,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 7.917406037449837e-07,
+     "hostPreparationSeconds": 0.00011962500866502523,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 11072,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.826732,
+     "prefixTokens": 11072,
+     "promptTokens": 12265,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 44,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 12256,
+     "requestSeconds": 3.1489858333952725,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 0,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "memory",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_4e051754-0261-4aca-9d05-7aa49d4add72",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 3,
+     "text": "Now save the automation. Time zone: America/Bogota. Hour 16, minute 0, weekly friday. Alert text: \"Chase invoices more than 30 days overdue.\"",
+     "tool": "save"
+    }
+   ],
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "request_message_id": "d0014db5-113e-4b6b-82ec-64c4f9ab631e",
+   "status": "complete",
+   "steps": 3,
+   "updated": "2026-11-28T21:43:17Z"
+  }
+ ],
+ "saved": {
+  "newItems": [
+   {
+    "category": "source",
+    "kind": "application_definition",
+    "status": "accepted",
+    "title": "Define Draft an alert",
+    "id": "20b2b714-56b9-4457-bf3a-35e7b2ce44f5"
+   },
+   {
+    "category": "source",
+    "kind": "application_definition",
+    "status": "accepted",
+    "title": "Define Alert",
+    "id": "34c963eb-9978-4cff-9654-4ec28754acd2"
+   },
+   {
+    "category": "source",
+    "kind": "application_definition",
+    "status": "accepted",
+    "title": "Define Friday overdue invoice reminder",
+    "id": "9787a372-f7f3-4501-83d2-449c6e7a1e47"
+   }
+  ],
+  "newDefinitions": [
+   {
+    "description": "Draft an alert for review.",
+    "id": "6f971a2e-b90e-4563-8233-1c2a955d2531",
+    "is_current": 1,
+    "kind": "action",
+    "logical_id": "5e7a1e47-a1e7-8000-8000-000000000003",
+    "source_id": "20b2b714-56b9-4457-bf3a-35e7b2ce44f5",
+    "title": "Draft an alert",
+    "version": 1
+   },
+   {
+    "description": "Remind every Friday at 4pm to chase invoices more than 30 days overdue.",
+    "id": "df8239ec-2138-4985-9c03-10872292341f",
+    "is_current": 1,
+    "kind": "automation",
+    "logical_id": "5af5cd12-e15f-8d61-a102-83a92068fada",
+    "source_id": "9787a372-f7f3-4501-83d2-449c6e7a1e47",
+    "title": "Friday overdue invoice reminder",
+    "version": 1
+   },
+   {
+    "description": "Draft an alert or reminder for review. Automations that alert or remind run it.",
+    "id": "e2a3f8f0-b7ff-4a80-93df-bd81bd2e2864",
+    "is_current": 1,
+    "kind": "workflow",
+    "logical_id": "5e7a1e47-a1e7-8000-8000-000000000004",
+    "source_id": "34c963eb-9978-4cff-9654-4ec28754acd2",
+    "title": "Alert",
+    "version": 1
+   }
+  ]
+ }
+}

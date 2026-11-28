@@ -9,20 +9,19 @@ import SevraSplashText
 func checkInterpretationGrammar(frontend: SplashTextFrontend, factory: SplashGrammarFactory) throws
 {
   var answerPromptTokens = 0
-  for thinking in [false, true] {
-    let answerPolicy = try NativeCitationPolicy.make(
-      [], toolScope: .workflowAnswer, thinking: thinking)
+  do {
+    let answerPolicy = try NativeCitationPolicy.make([], toolScope: .workflowAnswer)
     let parser = try SplashOutputParser(tools: answerPolicy.outputTools)
     // The answer is prepared by a run action. Its fields follow the grammar's order.
     let receipt = #""readReceiptID":"read-receipt","#
     func call(_ receipt: String) -> String {
-      "<tool_call>\n<function=run>\n<parameter=action>\n"
-        + #"{"name":"workflow.prepare_answer","arguments":{"# + receipt
-        + #""values":{"quantity":"5"},"quotes":{"quantity":"I counted 5 received bolts."},"reason":"Supplied in the current message."}}"#
-        + "\n</parameter>\n</function>\n</tool_call>"
+      ModelOutput.call(
+        "run",
+        #"{"action":{"name":"workflow.prepare_answer","arguments":{"# + receipt
+          + #""values":{"quantity":"5"},"quotes":{"quantity":"I counted 5 received bolts."},"reason":"Supplied in the current message."}}}"#)
     }
     let body = call(receipt)
-    let answer = (thinking ? "Inspect the current submission.</think>" : "") + body
+    let answer = ModelOutput.reasoned("Inspect the current submission.") + body
     let grammar = try factory.create(grammar: answerPolicy.grammar)
     try grammar.finish(committed: frontend.encode(answer), requireComplete: true)
     _ = try parser.append(body)
@@ -31,16 +30,16 @@ func checkInterpretationGrammar(frontend: SplashTextFrontend, factory: SplashGra
     let refused = try factory.create(grammar: answerPolicy.grammar)
     try expectThrows(
       try refused.finish(
-        committed: frontend.encode((thinking ? "Inspect.</think>" : "") + invalid),
+        committed: frontend.encode(ModelOutput.reasoned("Inspect.") + invalid),
         requireComplete: true))
     let prompt = try frontend.prepare(
       messages: [["role": "user", "content": "Prepare my answer."]],
-      tools: answerPolicy.promptTools(), thinking: thinking, contextLimit: 65536)
+      tools: answerPolicy.promptTools(), contextLimit: 65536)
     answerPromptTokens = max(answerPromptTokens, prompt.tokens.count)
     try expectEqual(prompt.tokens.count <= 8192, true)
   }
   print(
-    "PASS contextual workflow answer grammar/validation and missing-receipt refusal with reasoning on/off, largest tool prompt \(answerPromptTokens)/8192"
+    "PASS contextual workflow answer grammar/validation and missing-receipt refusal, largest tool prompt \(answerPromptTokens)/8192"
   )
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(
     "interpretation-grammar-" + identifier() + ".sevra")
@@ -117,12 +116,10 @@ func checkInterpretationGrammar(frontend: SplashTextFrontend, factory: SplashGra
     response("ready", values: .object([:])),
     response("ready", values: .object(["quantity": .null])),
   ]
-  for thinking in [false, true] {
-    let policy = try SplashToolPolicy.interpretationResult(
-      schemaJSON: Data(schema.json().utf8), thinking: thinking)
+  do {
+    let policy = try SplashToolPolicy.interpretationResult(schemaJSON: Data(schema.json().utf8))
     _ = try frontend.prepare(
-      messages: [["role": "user", "content": "Read the count."]],
-      tools: policy.promptTools(), thinking: thinking)
+      messages: [["role": "user", "content": "Read the count."]], tools: policy.promptTools())
     func call(_ value: Value) throws -> (String, SplashToolCandidate) {
       // Native JSON grammar orders required fields before optional fields.
       let values = try ["quantity", "confirmed"].compactMap { name -> String? in
@@ -133,13 +130,11 @@ func checkInterpretationGrammar(frontend: SplashTextFrontend, factory: SplashGra
         try "{\"state\":" + value["state"].json()
         + ",\"values\":{" + values + "},\"citations\":[],\"issues\":"
         + value["issues"].json() + "}"
-      let body =
-        "<tool_call>\n<function=interpretation_result>\n<parameter=result>\n"
-        + response + "\n</parameter>\n</function>\n</tool_call>"
+      let body = ModelOutput.call("interpretation_result", "{\"result\":" + response + "}")
       let parser = try SplashOutputParser(tools: policy.outputTools)
       _ = try parser.append(body)
       return (
-        (thinking ? "Check the evidence.</think>" : "") + body,
+        ModelOutput.reasoned("Check the evidence.") + body,
         try expectValue(parser.finish(.stop).0.calls.first)
       )
     }

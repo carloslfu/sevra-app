@@ -18,7 +18,7 @@ below. The product loop is in [[records/specs/product]] ("Product loop").
 
 A01. Adopt upstream Splash C++/Metal with the Python-free Swift adapter described
 in [[records/specs/splash-integration]]. It is the only inference engine. Pin and
-qualify upgrades. First model remains Qwen3.6-35B-A3B 4-bit with matching DFlash2. No universal 100–150 tok/s
+qualify upgrades. The model is Inkling 2 Mini 4-bit with matching DFlash2 (Qwen3.6-35B-A3B 4-bit until November 28, 2026). No universal 100–150 tok/s
 claim. Measure complete workbook jobs, tool success, context latency and memory.
 A02. Setup explains download size, disk, memory and hardware before starting.
 Native download is resumable/cancellable and digest verified. Reuse explicitly

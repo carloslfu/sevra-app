@@ -27,7 +27,8 @@ def main():
         if sha(runtime / name) != digest:
             raise RuntimeError("Engine differs from candidate pin")
     binary = ROOT / ".build/debug/sevra-splash-checks"
-    assembly = args.models_root.resolve() / "qwen36-35b-a3b-4bit"
+    pack = json.loads((ROOT / "Sources/SevraSplash/Resources/selected-model.json").read_text())
+    assembly = args.models_root.resolve() / pack["name"]
     files = [binary, Path(__file__), protocol_path, assembly / "model.json",
              ROOT / "integration/splash.json", *resource_files(binary)]
     files += [runtime / name for name in pin["runtime"]["files"]]

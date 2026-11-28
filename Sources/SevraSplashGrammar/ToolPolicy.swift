@@ -21,11 +21,24 @@ public final class SplashToolPolicy {
     "string", "integer", "number", "boolean", "object", "array", "null",
   ]
   private static let whitespace = #"[ \t\n\r]{0,64}"#
+  static let messageModel = "<[200001]>"
+  static let contentText = "<[200004]>"
+  static let invokeToolJSON = "<[200049]>"
+  static let endMessage = "<[200010]>"
+  /// Inkling 2 opens its reasoning itself, and may go straight to its answer. Sevra's grammar
+  /// has it reason first, always: the engine's reasoning budget counts from the reply's first
+  /// token and ends the reasoning at the first `<|end_message|>`, which must be the reasoning's
+  /// close. Upstream's rule is the same block, optional (`think?`).
+  package static let thinkRule = "think: <[200001]> <[200008]> TEXT <[200010]> WS"
+  /// The answer's text, in its frame (Splash's `_answer_text`).
+  package static let textsRule = "texts: (<[200001]> <[200004]> TEXT <[200010]>)*"
+  /// Text that spells neither a message's opening nor its close.
+  package static let textRule =
+    #"TEXT: /(?s:.*)/ & ~/(?s:.*)(<\|message_model\|>|<\|end_message\|>)(?s:.*)/"#
 
   /// Keep the entire response in one JSON parameter so its state-dependent
   /// alternatives remain constrained together by the native grammar.
-  public static func interpretationResult(schemaJSON: Data, thinking: Bool = false) throws
-    -> SplashToolPolicy
+  public static func interpretationResult(schemaJSON: Data) throws -> SplashToolPolicy
   {
     guard schemaJSON.count <= 256 * 1024,
       var schema = try JSONSerialization.jsonObject(with: schemaJSON) as? [String: Any]
@@ -47,10 +60,32 @@ public final class SplashToolPolicy {
         ],
       ]
     ]
-    return try SplashToolPolicy(toolsJSON: json(declaration), thinking: thinking)
+    return try SplashToolPolicy(toolsJSON: json(declaration))
   }
 
-  public init(toolsJSON: Data, choice: Choice = .required, thinking: Bool = false) throws {
+  /// The grammar of an answer that is one JSON value of `schema` and calls no tool, as Splash
+  /// 1.7.3's `json_grammar` for Inkling 2: the reasoning, then the JSON in the frame of the
+  /// answer's text. The reasoning comes first, always, as in every Sevra grammar (`thinkRule`).
+  /// `schema` is JSON text, whose property order the model follows.
+  public static func answerGrammar(schema: String) throws -> String {
+    guard schema.utf8.count <= 256 * 1024,
+      (try? JSONSerialization.jsonObject(with: Data(schema.utf8))) is [String: Any],
+      let open = schema.firstIndex(of: "{")
+    else { throw SplashError("Invalid answer schema") }
+    let guidance = "\"x-guidance\":" + String(
+      decoding: try json(["lenient": true, "whitespace_pattern": whitespace]), as: UTF8.self)
+    let rest = schema[schema.index(after: open)...]
+    let compatible = "{" + guidance
+      + (rest.trimmingCharacters(in: .whitespacesAndNewlines) == "}" ? "" : ",") + rest
+    return [
+      "%llguidance {}",
+      "start: think \(messageModel) \(contentText) %json \(compatible) \(endMessage)",
+      thinkRule, #"TEXT: /(?s:.*)/ & ~/(?s:.*)(<\|end_message\|>)(?s:.*)/"#,
+      "WS: /\(whitespace)/",
+    ].joined(separator: "\n") + "\n"
+  }
+
+  public init(toolsJSON: Data, choice: Choice = .required) throws {
     guard toolsJSON.count <= 2 * 1024 * 1024,
       let input = try JSONSerialization.jsonObject(with: toolsJSON) as? [[String: Any]],
       !input.isEmpty, input.count <= 128
@@ -107,26 +142,24 @@ public final class SplashToolPolicy {
       side.append([
         "name": "arguments_\(index)", "lark_grammar": try Self.arguments(schemas[name]!),
       ])
+      // As Splash 1.7.3's tool_grammar for Inkling 2: the model's message named for the
+      // function, then the template's object of the name and the arguments.
+      let prefix = try Self.quote("{\"name\":" + Self.quote(name) + ",\"args\":")
       calls.append(
-        "call_\(index): <tool_call> \(try Self.quote("\n<function=\(name)>\n")) @arguments_\(index) \(try Self.quote("</function>\n")) </tool_call>"
+        "call_\(index): \(Self.messageModel) \(try Self.quote(name)) \(Self.invokeToolJSON) \(prefix) @arguments_\(index) \"}\" \(Self.endMessage)"
       )
     }
     let alternatives = "(" + selected.indices.map { "call_\($0)" }.joined(separator: " | ") + ")"
     let body: String
     if case .auto = choice {
-      body = "TEXT (\(alternatives) WS)?"
+      body = "texts (\(alternatives) WS)?"
     } else {
-      // As Splash 1.6.2's tool_schema.py: a call comes first, at its first token. The
-      // whitespace that sets it apart from reasoning belongs to the thinking rule, so a reply
-      // without reasoning cannot spend its output on whitespace before the call.
+      // A call comes right after the reasoning, at its first token.
       body = "\(alternatives) WS"
     }
-    var main = ["%llguidance {}", "start: \(thinking ? "think " : "")\(body)"]
-    if thinking { main.append("think: TEXT <[248069]> WS") }
+    var main = ["%llguidance {}", "start: think \(body)", Self.thinkRule, Self.textsRule]
     main += calls
-    main += [
-      "WS: /\(Self.whitespace)/", #"TEXT: /(?s:.*)/ & ~/(?s:.*)(<tool_call>|<\/think>)(?s:.*)/"#,
-    ]
+    main += ["WS: /\(Self.whitespace)/", Self.textRule]
     side.insert(
       ["name": "tool_output", "lark_grammar": main.joined(separator: "\n") + "\n"], at: 0)
     let encoded = try Self.json(["grammars": side])
@@ -250,8 +283,9 @@ public final class SplashToolPolicy {
   /// Put identity/type fields before optional metadata so choosing `id` does
   /// not irreversibly exclude a later formula. The reference receives this same
   /// app-owned ordering; no grammar-library behavior is changed or weakened.
-  /// The order of a tool's own parameters in the grammar: by name, each one optional unless
-  /// required. Objects inside a parameter follow `propertyOrder` instead.
+  /// The order of a tool's own parameters in the grammar: by name, as the template writes a
+  /// call's arguments, each one optional unless required. Objects inside a parameter follow
+  /// `propertyOrder` instead.
   package static func parameterOrder(_ schema: [String: Any]) -> [String] {
     ((schema["properties"] as? [String: Any]) ?? [:]).keys.sorted()
   }
@@ -275,25 +309,29 @@ public final class SplashToolPolicy {
     let first = required + early + selectors
     return first + properties.keys.filter { !first.contains($0) }.sorted()
   }
-  private static func nestedSchemaJSON(_ value: Any) throws -> String {
+  /// A schema as the grammar compiler reads it, properties in the order the model writes them:
+  /// by name for the arguments object and its root alternatives, `propertyOrder` below.
+  private static func schemaJSON(_ value: Any, root: Bool = false) throws -> String {
     if let object = value as? [String: Any] {
       let fields = try object.keys.sorted().map { key -> String in
         let body: String
         if key == "properties", let properties = object[key] as? [String: Any] {
-          let names = propertyOrder(object)
+          let names = root ? parameterOrder(object) : propertyOrder(object)
           body =
             "{"
-            + (try names.map { try quote($0) + ":" + nestedSchemaJSON(properties[$0]!) }).joined(
+            + (try names.map { try quote($0) + ":" + schemaJSON(properties[$0]!) }).joined(
               separator: ",") + "}"
+        } else if key == "anyOf", root, let alternatives = object[key] as? [Any] {
+          body = "[" + (try alternatives.map { try schemaJSON($0, root: true) }).joined(separator: ",") + "]"
         } else {
-          body = try nestedSchemaJSON(object[key]!)
+          body = try schemaJSON(object[key]!)
         }
         return try quote(key) + ":" + body
       }
       return "{" + fields.joined(separator: ",") + "}"
     }
     if let array = value as? [Any] {
-      return "[" + (try array.map(nestedSchemaJSON)).joined(separator: ",") + "]"
+      return "[" + (try array.map { try schemaJSON($0) }).joined(separator: ",") + "]"
     }
     return String(decoding: try json(value), as: UTF8.self)
   }
@@ -422,79 +460,13 @@ public final class SplashToolPolicy {
     }
   }
 
+  /// A call's arguments: one JSON object of the tool's schema (Splash's `_json_arguments`), with
+  /// the whitespace between its tokens bounded. Its own fields come in name order, as the
+  /// template sorts them; objects inside follow `propertyOrder`.
   private static func arguments(_ schema: [String: Any]) throws -> String {
-    guard let alternatives = schema["anyOf"] as? [[String: Any]] else {
-      let (sequence, rules) = try fields(schema, rules: "parameter")
-      return "%llguidance {}\nstart:" + sequence + "\n" + rules.joined(separator: "\n") + "\n"
-    }
-    var branches: [String] = []
-    var rules: [String] = []
-    for (index, alternative) in alternatives.enumerated() {
-      let (sequence, own) = try fields(alternative, rules: "shape_\(index)_parameter")
-      branches.append("shape_\(index)")
-      rules.append("shape_\(index):" + (sequence.isEmpty ? "" : sequence))
-      rules += own
-    }
-    return "%llguidance {}\nstart: " + branches.joined(separator: " | ") + "\n"
-      + rules.joined(separator: "\n") + "\n"
-  }
-
-  /// The fields of one closed object in key order, each optional unless required.
-  private static func fields(_ schema: [String: Any], rules names: String) throws
-    -> (sequence: String, rules: [String])
-  {
-    let properties = schema["properties"] as! [String: Any]
-    let required = Set(schema["required"] as? [String] ?? [])
-    var sequence: [String] = []
-    var rules: [String] = []
-    for (index, name) in parameterOrder(schema).enumerated() {
-      guard let value = properties[name] as? [String: Any] else {
-        throw SplashError("Tool field schema needs explicit types")
-      }
-      let rule = "\(names)_\(index)"
-      let prefix = "\(try quote("<parameter=")) \(try quote(name)) \(try quote(">\n"))"
-      var literals: [Any]?
-      if let constant = value["const"] {
-        literals = [constant]
-      } else if let values = value["enum"] as? [Any] {
-        literals = values
-      } else if typeNames(value) == ["boolean"] {
-        literals = [true, false]
-      } else if typeNames(value) == ["null"] {
-        literals = [NSNull()]
-      }
-      if let literals {
-        var choices: [String] = []
-        for literal in literals {
-          let text = try literal as? String ?? String(decoding: json(literal), as: UTF8.self)
-          guard !text.contains("\n</parameter>\n") else {
-            throw SplashError("Tool enumeration conflicts with its XML framing")
-          }
-          if text.isEmpty {
-            let empty = "\(rule)_empty_\(choices.count)"
-            rules.append("\(empty):")
-            choices.append(empty)
-          } else {
-            choices.append(try quote(text))
-          }
-        }
-        rules.append(
-          "\(rule): \(prefix) (\(choices.joined(separator: " | "))) \(try quote("\n</parameter>\n"))"
-        )
-      } else if typeNames(value)?.contains("string") == true {
-        rules += [
-          "\(rule): \(prefix) \(rule)_value",
-          "\(rule)_value[suffix=\(try quote("\n</parameter>\n"))]: /(?s:.*)/",
-        ]
-      } else {
-        var compatible = value
-        compatible["x-guidance"] = ["lenient": true, "whitespace_pattern": whitespace]
-        let json = try nestedSchemaJSON(compatible)
-        rules.append("\(rule): \(prefix) (%json \(json)) \(try quote("\n</parameter>\n"))")
-      }
-      sequence.append(rule + (required.contains(name) ? "" : "?"))
-    }
-    return (sequence.map { " " + $0 }.joined(), rules)
+    var root = schema
+    root["x-guidance"] = ["lenient": true, "whitespace_pattern": whitespace]
+    return "%llguidance {}\nstart: %json " + (try schemaJSON(root, root: true)) + "\n"
   }
 
   private static func validate(_ value: Any, schema: Any, depth: Int, nodes: inout Int) throws {

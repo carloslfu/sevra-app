@@ -8,7 +8,7 @@ import SevraSplashGrammar
 /// from earlier conversations do not become evidence merely by looking valid.
 package enum NativeCitationPolicy {
   package static func make(
-    _ citationIDs: [String], toolScope: InferenceToolScope = .all, thinking: Bool = false,
+    _ citationIDs: [String], toolScope: InferenceToolScope = .all,
     itemReferenceIDs: [String] = [], historyReferenceIDs: [String]? = nil,
     documentCopyIDs: [String]? = [], nativeAppAuthoring: Bool = true, reviewContract: Value = .null, conversationInput: Bool = false,
     visualCaptureIDs: [String] = [], countReceiptIDs: [String]? = nil, display: Bool = false
@@ -28,7 +28,7 @@ package enum NativeCitationPolicy {
       reviewContract: reviewContract, conversationInput: conversationInput,
       visualCaptureIDs: visualCaptureIDs, display: display)
     if !toolScope.allows("finish") {
-      return try SplashToolPolicy(toolsJSON: serialized, choice: .required, thinking: thinking)
+      return try SplashToolPolicy(toolsJSON: serialized, choice: .required)
     }
     var tools =
       try JSONSerialization.jsonObject(
@@ -69,6 +69,6 @@ package enum NativeCitationPolicy {
     return try SplashToolPolicy(
       toolsJSON: JSONSerialization.data(
         withJSONObject: tools,
-        options: [.sortedKeys, .withoutEscapingSlashes]), choice: .required, thinking: thinking)
+        options: [.sortedKeys, .withoutEscapingSlashes]), choice: .required)
   }
 }

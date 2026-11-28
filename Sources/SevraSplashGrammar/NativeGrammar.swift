@@ -114,20 +114,18 @@ public final class SplashGrammarFactory {
     let strings = slices.map { strdup($0) }
     defer { strings.forEach { free($0) } }
     var pointers: [UnsafePointer<CChar>?] = strings.map { $0.map { UnsafePointer($0) } } + [nil]
-    var extra = SplashTextFrontend.stopTokens[1]
+    // Inkling 2 has one stop token, its EOS (Splash's `ConstraintFactory.table`).
     var error = [CChar](repeating: 0, count: 4096)
     let vocabulary = try frontend.grammarVocabulary()
     let created = vocabulary.bytes.withUnsafeBufferPointer { bytePointer in
       vocabulary.lengths.withUnsafeBufferPointer { lengthPointer in
         pointers.withUnsafeMutableBufferPointer { slicePointer in
-          withUnsafePointer(to: &extra) { eosPointer in
-            configuration.token_lens = lengthPointer.baseAddress
-            configuration.token_bytes = bytePointer.baseAddress
-            configuration.slices = UnsafePointer(slicePointer.baseAddress)
-            configuration.tok_eos_extra = eosPointer
-            configuration.tok_eos_extra_count = 1
-            return api.newTokenizer(&configuration, &error, error.count)
-          }
+          configuration.token_lens = lengthPointer.baseAddress
+          configuration.token_bytes = bytePointer.baseAddress
+          configuration.slices = UnsafePointer(slicePointer.baseAddress)
+          configuration.tok_eos_extra = nil
+          configuration.tok_eos_extra_count = 0
+          return api.newTokenizer(&configuration, &error, error.count)
         }
       }
     }

@@ -87,8 +87,11 @@ do {
       let maximum = body["max_tokens"] as? UInt32
     else { throw SplashError("Invalid request case") }
     let began = now()
-    let thinking =
-      (body["chat_template_kwargs"] as? [String: Any])?["enable_thinking"] as? Bool ?? false
+    // A case names its reasoning effort, or turns thinking on (medium) or leaves it off (none).
+    let effort =
+      (body["reasoning_effort"] as? String).flatMap(SplashReasoningEffort.init(rawValue:))
+      ?? ((body["chat_template_kwargs"] as? [String: Any])?["enable_thinking"] as? Bool == true
+        ? .medium : .none)
     var policy: SplashToolPolicy?
     if let tools = body["tools"] as? [[String: Any]] {
       let choice: SplashToolPolicy.Choice
@@ -100,12 +103,11 @@ do {
         choice = .required
       }
       policy = try SplashToolPolicy(
-        toolsJSON: JSONSerialization.data(withJSONObject: tools), choice: choice, thinking: thinking
-      )
+        toolsJSON: JSONSerialization.data(withJSONObject: tools), choice: choice)
     }
     let prompt = try frontend.prepare(
       messages: messages.map { try $0.mapValues(sendable) }, tools: policy?.promptTools(),
-      thinking: thinking, preserveThinking: false, contextLimit: context)
+      effort: effort, contextLimit: context)
     if let expected = cases[index]["expectedPrompt"] as? [UInt32] {
       guard prompt.tokens == expected,
         cases[index]["expectedGenerationTokens"] as? UInt32 == prompt.generationTokens
@@ -117,24 +119,19 @@ do {
     } else if let format = body["response_format"] as? [String: Any],
       var schema = (format["json_schema"] as? [String: Any])?["schema"] as? [String: Any]
     {
-      // This frozen schema uses only type/properties/required/const. Match the
-      // reference response_format wrapper, including its whitespace bound.
-      schema["x-guidance"] = ["lenient": true, "whitespace_pattern": #"[ \t\n\r]{0,64}"#]
+      // The answer in its frame after the reasoning, as the app's JSON requests ask for it.
       let encoded = String(
         decoding: try JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys]),
         as: UTF8.self)
       constraint = try factory.create(
-        grammar: "%llguidance {}\nstart: WS %json " + encoded + "\nWS: /[ \\t\\n\\r]{0,64}/\n",
-        type: "lark")
+        grammar: SplashToolPolicy.answerGrammar(schema: encoded), type: "lark")
     }
     var maskTrace: [[String: Any]] = []
     func hashWords(_ words: [UInt32]) -> String {
       let bytes = words.map(\.littleEndian).withUnsafeBytes { Data($0) }
       return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
     }
-    let output = try SplashOutputStream(
-      frontend: frontend, tools: policy?.outputTools ?? [], thinking: thinking,
-      structured: body["response_format"] != nil)
+    let output = try SplashOutputStream(frontend: frontend, tools: policy?.outputTools ?? [])
     requestID += 1
     var request = SplashWire.Request(
       id: requestID, prompt: prompt.tokens,
@@ -143,8 +140,11 @@ do {
     request.generationTokens = prompt.generationTokens
     request.maxOutput = maximum
     request.tokenMask = constraint != nil
-    if thinking, let budget = body["thinking_token_budget"] as? UInt32 {
-      request.thinking = .init(tokens: budget, end: [248069], alsoEnds: 248058)
+    // Every Sevra grammar reasons first, so a constrained request's budget ends that block.
+    if constraint != nil {
+      let close = SplashTextFrontend.Tag.endMessage
+      let budget = body["thinking_token_budget"] as? UInt32 ?? 64
+      request.thinking = .init(tokens: budget, end: [close], alsoEnds: close)
     }
     let prepared = now()
     var matchedPrompt = 0

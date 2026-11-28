@@ -77,8 +77,7 @@ func runNativeGrammar(
         ? [
           SplashOutputTool(
             name: "find_evidence", parameters: ["query": ["string"], "limit": ["integer"]])
-        ] : [],
-      structured: id != 3)
+        ] : [])
     var deltas: [SplashOutputDelta] = []
     let result = try helper.generate(
       request, cancelled: { id == 4 },
@@ -94,8 +93,9 @@ func runNativeGrammar(
     let cancelled = result.done.reason == .cancelled
     guard cancelled == (id == 4) else { throw SplashError("Native cancellation state differs") }
     try grammar.finish(committed: result.tokens, requireComplete: !cancelled)
-    let output = frontend.decode(result.tokens, skipSpecialTokens: true)
     let (parsedOutput, tail) = try outputStream.finish(result.done.reason)
+    // The answer's text, without Inkling's frames and reasoning.
+    let output = parsedOutput.text
     deltas += tail
     let displayed = deltas.compactMap {
       if case .text(let text) = $0 { return text }

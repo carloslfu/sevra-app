@@ -1,0 +1,348 @@
+{
+ "job": "conversation.greeting",
+ "language": "en",
+ "attempt": 1,
+ "prompt": "hey",
+ "expected": "A plain reply in one decision, with no citations. Nothing is saved.",
+ "failure": "a greeting took 3 decisions; expected a plain reply with no citations",
+ "result": {
+  "answer": "Hi! I'm ready. I took a quick look at the Supplier comparison table: Oak Supply is 10 units at 2.40 (total 24.00) and Cedar Tools is 10 units at 2.75 (total 27.50). If you'd like, I can compare them, build a chart of the totals, or change a unit cost — just let me know.\n\n[2 calculation inputs](sevra://item/8d40afb9-d71e-437b-a3b4-99c52e330356)",
+  "chat": "38b71f05-c164-457a-a7c7-a30160771c72",
+  "citations": [
+   "8d40afb9-d71e-437b-a3b4-99c52e330356",
+   "74b29d0a-a10a-4860-8c7a-9da1995f9a22"
+  ],
+  "state": "complete",
+  "steps": 3
+ },
+ "progress": [
+  "Reading request context",
+  "Checking local model files",
+  "Preparing local AI. The first start can take longer…",
+  "Preparing local AI · 0 of 12 steps",
+  "Preparing local AI · 1 of 12 steps",
+  "Preparing local AI · 2 of 12 steps",
+  "Preparing local AI · 3 of 12 steps",
+  "Preparing local AI · 4 of 12 steps",
+  "Preparing local AI · 5 of 12 steps",
+  "Preparing local AI · 6 of 12 steps",
+  "Preparing local AI · 7 of 12 steps",
+  "Preparing local AI · 8 of 12 steps",
+  "Preparing local AI · 9 of 12 steps",
+  "Preparing local AI · 10 of 12 steps",
+  "Preparing local AI · 11 of 12 steps",
+  "Preparing local AI · 12 of 12 steps",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response",
+  "Working with your tables…",
+  "Reviewing the saved result",
+  "Reading the working context",
+  "Working through the request",
+  "Preparing a response"
+ ],
+ "messages": {
+  "38b71f05-c164-457a-a7c7-a30160771c72": [
+   {
+    "body": "This example has a table of two supplier quotes. Try ‘Which supplier is cheaper, and by how much?’, ‘Make a view with a chart of each supplier’s total’ or ‘Change Cedar Tools to 2.60 each.’",
+    "created": "2026-11-28T21:39:26Z",
+    "id": "ab89d88b-9f8f-46a3-abcb-0206c9cb90f6",
+    "role": "assistant",
+    "state": "complete"
+   },
+   {
+    "body": "hey",
+    "created": "2026-11-28T21:39:27Z",
+    "id": "4adf5dc8-d188-45e5-9b9f-8e7f7e2ed355",
+    "role": "user",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {
+      "answer": "Hi! I'm ready to help with your workbook. If you'd like, I can look at the supplier comparison table — e.g., which supplier is cheaper, a chart of each supplier's total, or changing a unit cost.",
+      "basis": "general",
+      "citations": []
+     },
+     "assistantText": "",
+     "callID": "call_d655fd6e-642d-4fb7-8627-5b977114f4e9",
+     "receiptVersion": 1,
+     "runID": "a2ea9fcf-5c3d-43c1-baaf-c34242403a3b",
+     "tool": "finish",
+     "validation": "Run the comparison or arithmetic with sql before answering."
+    },
+    "created": "2026-11-28T21:39:39Z",
+    "id": "f07f71e4-cb62-4739-93b4-e39fbc090c22",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": {
+     "arguments": {
+      "statements": [
+       "SELECT supplier, quantity, unit_cost, total FROM supplier_comparison"
+      ]
+     },
+     "assistantText": "",
+     "callID": "call_187aa794-0667-468b-8f04-c58f74eec022",
+     "receiptID": "cffb917c-8f9f-48e3-a598-585c79f581bf",
+     "receiptVersion": 1,
+     "result": {
+      "inputs": [
+       "8d40afb9-d71e-437b-a3b4-99c52e330356",
+       "74b29d0a-a10a-4860-8c7a-9da1995f9a22"
+      ],
+      "read": [
+       {
+        "rows": 2,
+        "table": "supplier_comparison",
+        "title": "Supplier comparison"
+       }
+      ],
+      "results": [
+       {
+        "columns": [
+         "supplier",
+         "quantity",
+         "unit_cost",
+         "total"
+        ],
+        "rowCount": 2,
+        "rows": [
+         [
+          "Oak Supply",
+          "10",
+          "2.4",
+          "24"
+         ],
+         [
+          "Cedar Tools",
+          "10",
+          "2.75",
+          "27.5"
+         ]
+        ]
+       }
+      ]
+     },
+     "resultHash": "ee2b8f05e291149ef849d23a387e63734e97b1ad3e76c6c18f713eabb79ab120",
+     "resultIdentity": {},
+     "runID": "a2ea9fcf-5c3d-43c1-baaf-c34242403a3b",
+     "tool": "sql"
+    },
+    "created": "2026-11-28T21:39:43Z",
+    "id": "ae84d128-2963-414d-802f-5fcef791487f",
+    "role": "tool",
+    "state": "complete"
+   },
+   {
+    "body": "Hi! I'm ready. I took a quick look at the Supplier comparison table: Oak Supply is 10 units at 2.40 (total 24.00) and Cedar Tools is 10 units at 2.75 (total 27.50). If you'd like, I can compare them, build a chart of the totals, or change a unit cost — just let me know.\n\n[2 calculation inputs](sevra://item/8d40afb9-d71e-437b-a3b4-99c52e330356)",
+    "created": "2026-11-28T21:39:47Z",
+    "id": "91b7f2b4-1f9c-41b2-9a0c-40da618b72ff",
+    "role": "assistant",
+    "state": "complete"
+   }
+  ]
+ },
+ "runs": [
+  {
+   "conversation_id": "38b71f05-c164-457a-a7c7-a30160771c72",
+   "created": "2026-11-28T21:39:27Z",
+   "id": "a2ea9fcf-5c3d-43c1-baaf-c34242403a3b",
+   "metrics": [
+    {
+     "acceptedDraftTokens": 98,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 6.680198416579515,
+     "contextTokens": 65536,
+     "decodeSeconds": 2.321904,
+     "decodeTokens": 131,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 224,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": 8.681340374983847,
+     "firstTokenSeconds": 1.0557620832696557,
+     "generatedTokens": 133,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 6.671361249987967,
+     "hostPreparationSeconds": 6.57916534692049e-05,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 5728,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.976595,
+     "prefixTokens": 5728,
+     "promptTokens": 6516,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 37,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 6496,
+     "requestSeconds": 3.3778387083439156,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 2.070539625012316,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "disk",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_d655fd6e-642d-4fb7-8627-5b977114f4e9",
+     "draft": "Hi! I'm ready to help with your workbook. If you'd like, I can look at the supplier comparison table — e.g., which supplier is cheaper, a chart of each supplier's total, or changing a unit cost.",
+     "kind": "reasoning",
+     "note": "Run the comparison or arithmetic with sql before answering.",
+     "outcome": "answer_refused",
+     "step": 1,
+     "text": "The user just said \"hey\". This is a greeting, not a task. I should respond briefly. No workbook action needed. Use finish with basis general.",
+     "tool": "finish"
+    },
+    {
+     "acceptedDraftTokens": 180,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 0.00018120824825018644,
+     "contextTokens": 65536,
+     "decodeSeconds": 4.320112,
+     "decodeTokens": 246,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 463,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": null,
+     "firstTokenSeconds": 0.26429608336184174,
+     "generatedTokens": 248,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 7.083872333168983e-07,
+     "hostPreparationSeconds": 7.974996697157621e-05,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 6624,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.263967,
+     "prefixTokens": 6624,
+     "promptTokens": 6671,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 204,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 6656,
+     "requestSeconds": 4.584454458323307,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 0,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "memory",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_187aa794-0667-468b-8f04-c58f74eec022",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 2,
+     "text": "The finish was rejected because it seems the system wants me to run the comparison? Actually the error says \"Run the comparison or arithmetic with sql before answering.\" That seems to be a generic guard. But the user just said \"hey\" — there's no comparison requested. Hmm, the error suggests the finish was blocked. Maybe I should just answer conversationally without finish? The instructions say finish delivers the answer. The error says run the comparison or arithmetic with sql before answering. Perhaps the host expects me to do the comparison since the example mentions it? But the user only said \"hey\".\n\nLet me just run a quick sql to see the table, then answer. Actually the error message implies the finish tool requires sql before answering — maybe because the workbook has a supplier_comparison table and the example. But the user didn't ask for a comparison. Still, to be safe, I can run a quick SELECT to see the data, then finish.",
+     "tool": "sql"
+    },
+    {
+     "acceptedDraftTokens": 140,
+     "activations": "bf16",
+     "backend": "splash",
+     "beforeDispatchSeconds": 0.007769249961711466,
+     "contextTokens": 65536,
+     "decodeSeconds": 3.10579,
+     "decodeTokens": 189,
+     "deduplicatedKVTokens": 0,
+     "diagnosticRequestCacheIsolation": false,
+     "draftedTokens": 338,
+     "engineSHA256": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
+     "firstAnswerPreviewSeconds": 2.1046672499505803,
+     "firstTokenSeconds": 0.40800941665656865,
+     "generatedTokens": 191,
+     "grammarSHA256": "5b96c275e9c1a2e618a54a4814a6d9c0de116285e8ffd0814aea01a5c8eecdf1",
+     "headTokens": 0,
+     "headerInputs": "56b74fd3cf88a2f5c3366fc9e11d71466149c0f7ccc14d36e3b3095051ca850c",
+     "headerRestarts": 0,
+     "headerResumed": true,
+     "headerTokens": 5757,
+     "helperStartSeconds": 7.499475032091141e-07,
+     "hostPreparationSeconds": 7.879163604229689e-05,
+     "lostState": false,
+     "maintenanceRecommended": false,
+     "maintenanceThreshold": 49152,
+     "matchedPromptTokens": 6912,
+     "nextToolResultReserve": 4546,
+     "outputBudget": 1800,
+     "prefillSeconds": 0.407698,
+     "prefixTokens": 6912,
+     "promptTokens": 7081,
+     "reasoningBudget": 512,
+     "reasoningBudgetOverrun": 0,
+     "reasoningHistory": "within-request",
+     "reasoningTokens": 61,
+     "recoveryReserve": 256,
+     "replayBoundaryTokens": 7072,
+     "requestSeconds": 3.513890083413571,
+     "requestedContextTokens": 65536,
+     "requestedMemoryBytes": 21474836480,
+     "requestedOutputBudget": 1800,
+     "runtimeRelease": "1.7.3",
+     "scopePrefixTokens": 0,
+     "sessionSetupSeconds": 0,
+     "speculativeMethod": "DFlash2",
+     "stablePrefixTokens": 5757,
+     "stateSource": "memory",
+     "templateIdentity": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
+     "toolScope": "all"
+    },
+    {
+     "callID": "call_f7f4f3f6-0998-4d38-86ef-2715c8bea861",
+     "draft": null,
+     "kind": "reasoning",
+     "note": null,
+     "outcome": null,
+     "step": 3,
+     "text": "The user just said \"hey\". I ran the comparison data. Now I can finish with a greeting plus offer. The finish error earlier was because I answered without sql. Now I have sql results. Let me finish with a brief greeting and offer, maybe mention the data briefly.",
+     "tool": "finish"
+    }
+   ],
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "request_message_id": "4adf5dc8-d188-45e5-9b9f-8e7f7e2ed355",
+   "status": "complete",
+   "steps": 3,
+   "updated": "2026-11-28T21:39:47Z"
+  }
+ ],
+ "saved": {}
+}
