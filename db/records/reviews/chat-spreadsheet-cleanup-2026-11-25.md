@@ -114,3 +114,7 @@ Checked once each: sevra-checks 596, the grammar check with regenerated referenc
 
 Open: the PTO tracker kept Ben's days but not the month, and its reply listed what was saved without the remaining days. The model still sometimes writes NOT NULL first and recreates the table after the insert fails.
 
+
+## Failure modes saved as evals, November 28, 2026
+
+The failure modes above are now model jobs, `failure.*` in `scripts/check_chat_jobs.py`; see [[records/plans/general-chat-tools]]. Rechecking the saved PTO runs with the new check corrects the earlier reading. No PTO run kept Ben's month as given: three wrote made-up July dates, and two, the latest among them, lost the month.

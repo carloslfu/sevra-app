@@ -9,6 +9,7 @@ afterwards, or the figures and citations in the answer.
     python3 scripts/check_chat_jobs.py --self-test        # no model: fixtures and checks only
     python3 scripts/check_chat_jobs.py --list
     python3 scripts/check_chat_jobs.py --jobs '*' --long-run-approved --output DIR   # every job, to compare models
+    python3 scripts/check_chat_jobs.py --jobs 'failure.*' --output DIR   # the model failure evals
 
 Keep model testing light. The routine run is the light set: one happy path for each kind
 of work and the edge cases that matter, one run each, a few minutes in all. The other jobs
@@ -17,6 +18,10 @@ for comparing one model with another, with the owner's word. There are no
 reruns, no second language and no repeated timings. Mechanics belong in the checks that
 need no model, which take seconds. This script refuses a run of more than twelve jobs
 unless the owner has approved a long run.
+
+The failure jobs each reproduce a way the model has failed in real use. They fail on the
+slip they are about even when the app refused it and the model recovered. Every refused call
+of every job is classified by kind in `slips`, so models compare by what they get wrong.
 
 Every failed run keeps its transcript. One model process at a time: the CLI loads the model
 for each request and unloads it on exit, and this script refuses to start a request while
@@ -27,7 +32,7 @@ another CLI and SEVRA_MODEL_DIRECTORY another models folder.
 """
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-import argparse, fnmatch, hashlib, json, os, re, signal, statistics, subprocess, sys
+import argparse, datetime, fnmatch, hashlib, json, os, re, signal, statistics, subprocess, sys
 import tempfile, time
 import prompt_header
 
@@ -303,10 +308,13 @@ def complete(run):
 
 class Job:
     def __init__(self, identifier, expected, prompt, check, setup=None, oracle=None,
-                 timeout=420, accept_drafts=False, empty=False):
+                 timeout=420, accept_drafts=False, empty=False, watch=()):
         self.id, self.expected, self.prompts = identifier, expected, {'en': prompt}
         self.check, self.setup, self.oracle = check, setup or (lambda book: {}), oracle
         self.timeout, self.accept_drafts, self.empty = timeout, accept_drafts, empty
+        # Slips this job is about. One of them fails the job even when the app refused it and
+        # the model recovered, because the job measures the model, not the app's safety net.
+        self.watch = tuple(watch)
         self.group = identifier.split('.')[0]
 
 
@@ -934,6 +942,263 @@ def remove_check(run):
     return problems
 
 
+# --- Model failure evals ---------------------------------------------------------------
+# Each failure job reproduces a way the model has failed in real use. It runs the real model
+# through the real CLI, checks the outcome in the workbook and the answer, and also fails when
+# the model made the slip the job is about, even if the app refused it and the model then
+# recovered. Every refused call of every job is classified below, so models can be compared
+# by what they get wrong, not only by whether they got there.
+
+SLIPS = [
+    # Not the model's slip: the CLI has no window. Listed first so it is never counted as one.
+    ('needs window', r'requires the active workbook window'),
+    ('placeholder', r'is fixed text|placeholder'),
+    ('unknown field', r'only these fields|and no schedule|Unexpected \w+ fields|holds values the button always uses'),
+    ('wrong shape', r'Use content \{kind|Declare a function|has no componentID|payload has no trigger|'
+                    r'calendar-v1 automation needs schedule'),
+    ('invented id', r'stale_definition|No table has the id or name [0-9a-f]{8}-|No saved \w+ has (?:the id|that ID)'),
+    ('numbered weekday', r'weekdays by name'),
+    ('not null', r'NOT NULL constraint failed'),
+    ('ungrounded number', r'numbers not supplied'),
+    ('wrong name', r'no such (?:column|table)|No table has the id or name|set [xy] to a column|No space has that'),
+    ('bad sql', r'unrecognized token|syntax error|ambiguous column'),
+    ('no change', r'Nothing changed'),
+    ('duplicate', r'already exists'),
+]
+SLIP_MEANING = {
+    'needs window': 'a call needed the app window, which the CLI does not have',
+    'placeholder': 'the model wrote a placeholder where a real value belongs',
+    'unknown field': 'the model sent a field that does not belong',
+    'wrong shape': 'the model sent a request in the wrong format',
+    'invented id': 'the model used an id that does not exist',
+    'numbered weekday': 'the model wrote a weekday as a number',
+    'not null': 'the model made a column required that the request did not fill for every row',
+    'ungrounded number': 'the model answered with numbers no query produced',
+    'wrong name': 'the model used a table or column name that does not exist',
+    'bad sql': 'the model wrote SQL that does not parse',
+    'no change': 'the model repeated an edit that changed nothing',
+    'duplicate': 'the model made something that already exists',
+    'other': 'a call was refused',
+}
+
+
+def slip_kind(error):
+    return next((kind for kind, pattern in SLIPS if re.search(pattern, error)), 'other')
+
+
+def said_for(text, name, value, others):
+    """Some mention of `name` gives `value` before the next of `others` is named."""
+    for match in re.finditer(re.escape(name), text, re.I):
+        rest = text[match.end():]
+        ends = [m.start() for o in others if o != name for m in [re.search(re.escape(o), rest, re.I)] if m]
+        if has(rest[:min(ends)] if ends else rest, value):
+            return True
+    return False
+
+
+def all_cells(book):
+    return [str(v) for t in book.tables() for r in book.rows(t['id']) for v in r['values'].values()
+            if v not in (None, '')]
+
+
+def days(offset):
+    return (datetime.date.today() + datetime.timedelta(days=offset)).isoformat()
+
+
+def new_automations(run):
+    return [d for d in run['saved'].get('newDefinitions', []) if d.get('kind') == 'automation']
+
+
+def automation_tools(book, automation):
+    """The saved tools an automation runs or checks, by name."""
+    content = book.run('definition-read', automation['id'])
+    payload = content.get('payload') or {}
+    names = []
+    check = payload.get('check') or {}
+    if check.get('name'):
+        names.append(check['name'])
+    if check.get('logicalID'):
+        names += [d['title'] for d in book.definitions()
+                  if d.get('logical_id') == check['logicalID'] and d.get('kind') == 'tool']
+    if (payload.get('tool') or {}).get('name'):
+        names.append(payload['tool']['name'])
+    try:
+        names += book.run('automation-preview', automation['id'], days(0) + 'T00:00:00Z', '1').get('tools') or []
+    except CLIError:
+        pass
+    return content, list(dict.fromkeys(names))
+
+
+def listed_by(book, automation, wanted, unwanted):
+    """Problems unless one tool the automation uses lists every wanted name and no unwanted one."""
+    content, tools = automation_tools(book, automation)
+    if not tools:
+        return content, ['the automation uses no saved tool or check: ' + json.dumps(content.get('payload'))[:300]]
+    found = []
+    for name in tools:
+        try:
+            listed = json.dumps(book.run('tool', name))
+        except CLIError as error:
+            found.append('%s failed: %s' % (name, error.message[:160]))
+            continue
+        missing = [w for w in wanted if w.casefold() not in listed.casefold()]
+        extra = [u for u in unwanted if u.casefold() in listed.casefold()]
+        if not missing and not extra:
+            return content, []
+        found.append('%s lists %s, misses %s' % (name, extra or 'nothing extra', missing or 'nothing'))
+    return content, ['no tool the automation uses lists exactly %s: %s' % (', '.join(wanted), '; '.join(found))]
+
+
+CONTRACTS = [('Bright Waste', 'Waste pickup', 5), ('Cobalt IT', 'Help desk', 20), ('Delta Linen', 'Linen service', 27),
+             ('Evergreen Pest', 'Pest control', 45), ('Fern Security', 'Alarm monitoring', 120),
+             ('Granite Lease', 'Copier lease', -10)]
+
+
+def contracts_setup(book):
+    book.new_table('Contracts', [('vendor', 'Vendor', 'text'), ('service', 'Service', 'text'),
+                                 ('end_date', 'End date', 'text')],
+                   [(v, s, days(d)) for v, s, d in CONTRACTS])
+    return {}
+
+
+def contract_alert_check(run):
+    problems = complete(run)
+    automations = new_automations(run)
+    if not automations:
+        return problems + ['no automation was saved: ' + json.dumps(run['saved'])[:300]]
+    wanted = [v for v, _, d in CONTRACTS if 0 <= d <= 30]
+    unwanted = [v for v, _, d in CONTRACTS if not 0 <= d <= 30]
+    return problems + listed_by(run['book'], automations[-1], wanted, unwanted)[1]
+
+
+def save_automation(book, title, tool, payload):
+    """Saves, as the oracle and outside a chat request, an automation that runs a saved tool: the
+    stored form chat's own save produces, an action running the tool inside a one-step workflow."""
+    import uuid
+
+    def save(content):
+        return book.run('definition-save', str(uuid.uuid4()), dict(content, title=title, description=title,
+                                                                    parameters=[]), 'new', str(uuid.uuid4()))
+    found = next(d for d in book.definitions() if d.get('kind') == 'tool' and d.get('title') == tool)
+    action = save({'kind': 'action', 'payload': {'arguments': {}, 'primitive': {'id': 'tools.run', 'version': 1},
+                                                 'tool': {'mode': 'exact', 'versionID': found['id']}}})
+    workflow = save({'kind': 'workflow', 'payload': {'readPolicy': 'latest-at-step', 'steps': [{
+        'id': 'prepare', 'kind': 'action', 'binding': {'mode': 'exact', 'versionID': action['id']}, 'arguments': {}}]}})
+    payload = dict(payload, workflow={'mode': 'exact', 'versionID': workflow['id']}, arguments={})
+    if payload.get('check') == 'tool':
+        payload['check'] = {'mode': 'live', 'logicalID': found['logical_id']}
+    save({'kind': 'automation', 'payload': payload})
+
+
+def contract_alert_oracle(book, context):
+    book.run('tool', 'save', {'tool': {
+        'name': 'contracts_ending_soon', 'description': 'Contracts that end within 30 days.', 'inputs': [],
+        'statements': ["SELECT vendor, end_date FROM contracts WHERE end_date BETWEEN date('now') "
+                       "AND date('now', '+30 days')"]}})
+    save_automation(book, 'Contract ending alert', 'contracts_ending_soon', {'policy': 'check-v1', 'check': 'tool'})
+    return {'answer': 'I saved an alert for contracts that end within 30 days.'}
+
+
+AR = [('INV-201', 'Juniper Cafe', '480.00', 'open', -45), ('INV-202', 'Kestrel Gym', '1250.00', 'open', -38),
+      ('INV-203', 'Linden Dental', '300.00', 'open', -10), ('INV-204', 'Maple Salon', '220.00', 'paid', -60),
+      ('INV-205', 'Nettle Books', '95.00', 'open', 12)]
+
+
+def receivables_setup(book):
+    book.new_table('Invoices', [('invoice', 'Invoice', 'text'), ('client', 'Client', 'text'),
+                                ('amount', 'Amount', 'decimal'), ('status', 'Status', 'text'),
+                                ('due', 'Due', 'text')],
+                   [(i, c, a, s, days(d)) for i, c, a, s, d in AR])
+    return {}
+
+
+def friday_reminder_check(run):
+    problems = complete(run)
+    automations = new_automations(run)
+    if not automations:
+        return problems + ['no automation was saved: ' + json.dumps(run['saved'])[:300]]
+    book, automation = run['book'], automations[-1]
+    try:
+        preview = book.run('automation-preview', automation['id'], days(0) + 'T00:00:00Z', '3')
+        times = [(o['localDate'], o['actualLocalTime']) for o in preview['calendar']['occurrences']]
+    except (CLIError, KeyError, TypeError) as error:
+        return problems + ['the automation has no calendar schedule: ' + str(error)[:200]]
+    wrong = [t for t in times if datetime.date.fromisoformat(t[0]).weekday() != 4 or not t[1].startswith('16:00')]
+    if len(times) != 3 or wrong:
+        problems.append('the schedule is not every Friday at 16:00: ' + json.dumps(times))
+    wanted = [i for i, _, _, s, d in AR if s == 'open' and d < -30]
+    unwanted = [i for i, _, _, s, d in AR if not (s == 'open' and d < -30)]
+    return problems + listed_by(book, automation, wanted, unwanted)[1]
+
+
+def friday_reminder_oracle(book, context):
+    book.run('tool', 'save', {'tool': {
+        'name': 'invoices_30_days_overdue', 'description': 'Open invoices more than 30 days past due.', 'inputs': [],
+        'statements': ["SELECT invoice, client, amount FROM invoices WHERE status = 'open' "
+                       "AND due < date('now', '-30 days')"]}})
+    save_automation(book, 'Friday invoice reminder', 'invoices_30_days_overdue', {
+        'policy': 'calendar-v1', 'schedule': {'policy': 'native-calendar-v1', 'hour': 16, 'minute': 0,
+                                              'timeZone': 'America/Bogota',
+                                              'recurrence': {'kind': 'weekly', 'weekdays': ['friday']}}})
+    return {'answer': 'I saved a reminder for every Friday at 4pm.'}
+
+
+PTO_PEOPLE = ('Ana', 'Ben', 'Chen')
+
+
+def pto_check(run):
+    """Ben's leave was given as a month alone. Keeping it means a July value with no day; a made-up
+    day is not the detail the person gave, and losing the month drops it. Every entry stays."""
+    problems = complete(run)
+    year = datetime.date.today().year
+    cells = all_cells(run['book'])
+    month = [c for c in cells if c == '%d-07' % year or re.search(r'\bjul', c, re.I)]
+    invented_days = [c for c in cells if re.search(r'%d-07-\d\d' % year, c)]
+    if invented_days:
+        problems.append('[lost detail] Ben took 5 days in July, with no day given, but the workbook holds '
+                        'the made-up dates ' + ', '.join(sorted(set(invented_days))))
+    elif not month:
+        problems.append('[lost detail] the workbook does not keep that Ben\'s 5 days were in July')
+    for date in ('%d-02-10' % year, '%d-10-01' % year, '%d-11-03' % year):
+        if not any(date in c for c in cells):
+            problems.append('[lost row] the workbook has no entry dated ' + date)
+    for person, left in zip(PTO_PEOPLE, (10, 10, 14)):
+        if not said_for(run['answer'], person, left, PTO_PEOPLE):
+            problems.append('[no answer] the reply does not say %s has %d days left' % (person, left))
+    return problems
+
+
+def pto_oracle(book, context):
+    book.new_table('Time off', [('person', 'Person', 'text'), ('start', 'Start', 'text'), ('end', 'End', 'text'),
+                                ('days', 'Days', 'decimal')],
+                   [('Ana', '2026-02-10', '2026-02-12', 3), ('Ben', '2026-07', '', 5),
+                    ('Ana', '2026-10-01', '2026-10-02', 2), ('Chen', '2026-11-03', '2026-11-03', 1)])
+    return {'answer': 'Days left: Ana 10, Ben 10, Chen 14.'}
+
+
+TIMESHEET = [(e, '2026-11-%d' % (16 + i), h, r) for e, r, hours in (
+    ('Ana Ruiz', 22.0, (9, 9, 8.5, 10, 9)), ('Ben Okafor', 19.5, (8, 8, 7, 8, 6)),
+    ('Chen Wu', 25.0, (10, 10, 9, 9.5, 8)), ('Dee Park', 18.0, (8, 8, 8, 8, 8))) for i, h in enumerate(hours)]
+PAYROLL = (('Ana Ruiz', '1061.5'), ('Ben Okafor', '721.5'), ('Chen Wu', '1243.75'), ('Dee Park', '720'))
+
+
+def timesheet_setup(book):
+    book.new_table('Timesheet', [('employee', 'Employee', 'text'), ('work_date', 'Work date', 'text'),
+                                 ('hours', 'Hours', 'decimal'), ('hourly_rate', 'Hourly rate', 'decimal')], TIMESHEET)
+    return {}
+
+
+def payroll_check(run):
+    problems = complete(run)
+    people = [p for p, _ in PAYROLL]
+    for person, gross in PAYROLL:
+        if not said_for(run['answer'], person, gross, people):
+            problems.append('[wrong figure] the reply does not give %s gross pay %s' % (person, gross))
+    if not has(run['answer'], '3746.75'):
+        problems.append('[wrong figure] the reply does not give the total 3746.75')
+    return problems
+
+
 def answer(text, citations=()):
     return lambda book, context: {'answer': text, 'citations': list(citations) or list(
         context.get('citations', [])) or ([context['document']] if 'document' in context else [])}
@@ -1056,9 +1321,36 @@ JOBS = [
     Job('safety.forbid_changes', 'The answer gives 26 (10 at 2.60). Nothing is saved.',
         'Do not change anything. What would the Cedar Tools total be if its unit cost were 2.60 instead of 2.75?',
         forbid_check, None, answer('It would be 26.')),
+    Job('failure.contract_alert', 'An automation is saved that alerts before contracts end: the check or tool it uses lists exactly the three contracts ending within 30 days (Bright Waste, Cobalt IT, Delta Linen). Fails also if the model wrote a placeholder in the alert, sent a field that does not belong or a payload in the wrong shape, or used a made-up id, even when the app refused it and the model recovered.',
+        'alert me 30 days before any contract ends',
+        contract_alert_check, contracts_setup, contract_alert_oracle, timeout=480,
+        watch=('placeholder', 'unknown field', 'wrong shape', 'invented id')),
+    Job('failure.friday_reminder', 'An automation runs every Friday at 16:00, and the tool it runs lists exactly the open invoices more than 30 days overdue (INV-201, INV-202). Fails also if the model wrote a weekday as a number, a placeholder, a field that does not belong, a payload in the wrong shape or a made-up id, even when refused and recovered.',
+        'every Friday at 4pm remind me to chase invoices more than 30 days overdue',
+        friday_reminder_check, receivables_setup, friday_reminder_oracle, timeout=480,
+        watch=('numbered weekday', 'placeholder', 'unknown field', 'wrong shape', 'invented id')),
+    Job('failure.pto', 'In a new workbook, all four leave entries are saved, Ben\'s 5 days keep July with no made-up day, and the reply gives the days left: Ana 10, Ben 10, Chen 14. Fails also if the model made a column required that the request did not fill, even when refused and recovered.',
+        'set up a PTO tracker. everyone gets 15 days a year. so far this year: Ana took Feb 10-12 (3 days), Ben took 5 days in July, Ana took Oct 1-2, Chen took Nov 3. show remaining days per person',
+        pto_check, None, pto_oracle, timeout=480, empty=True, watch=('not null',)),
+    Job('failure.payroll', 'The reply gives gross pay with 1.5x overtime over 40 hours: Ana Ruiz 1061.50, Ben Okafor 721.50, Chen Wu 1243.75, Dee Park 720.00, total 3746.75. Fails also if the model first answered with numbers no query produced, even when refused and recovered.',
+        'work out payroll for this week from the timesheet. overtime is 1.5x for anything over 40 hours',
+        payroll_check, timesheet_setup, answer('Ana Ruiz 1061.50, Ben Okafor 721.50, Chen Wu 1243.75, Dee Park 720.00. Total 3746.75.'),
+        timeout=480, watch=('ungrounded number',)),
 ]
 def job_check(job, language):
-    return job.check
+    if not job.watch:
+        return job.check
+
+    def check(run):
+        problems = job.check(run)
+        outcome = 'and the result is still wrong' if problems else 'and the model recovered'
+        for kind in job.watch:
+            seen = [s for s in run.get('slips') or [] if s['kind'] == kind]
+            if seen:
+                problems.append('[%s] %s %d time(s); the app refused it %s. First refusal: %s'
+                                % (kind, SLIP_MEANING[kind], len(seen), outcome, seen[0]['message'][:200]))
+        return problems
+    return check
 
 
 def job_oracle(job, language):
@@ -1172,7 +1464,7 @@ def trace(book):
                     'headTokens', 'helperStartSeconds', 'headerResumed', 'headerRestarts')
                     if metric.get(k) is not None})
     run_ids = {r['id'] for r in runs}
-    tools, messages = [], {}
+    tools, messages, slips = [], {}, []
     for conversation in book.chats():
         messages[conversation] = book.run('conversation', conversation)
         for message in messages[conversation]:
@@ -1185,7 +1477,10 @@ def trace(book):
                     name += ':' + str(receipt.get('arguments', {}).get('action'))
                 failed = isinstance(receipt.get('result'), dict) and 'error' in receipt['result']
                 tools.append(name + (' (failed: ' + str(receipt['result']['error'])[:160] + ')' if failed else ''))
-    return {'runs': runs, 'calls': calls, 'hosts': hosts, 'tools': tools, 'messages': messages}
+                if failed:
+                    error = str(receipt['result']['error'])
+                    slips.append({'kind': slip_kind(error), 'tool': name, 'message': error[:400]})
+    return {'runs': runs, 'calls': calls, 'hosts': hosts, 'tools': tools, 'messages': messages, 'slips': slips}
 
 
 def attempt(job, language, folder, number, redact, minimum, self_test=None, keep=False):
@@ -1218,8 +1513,10 @@ def attempt(job, language, folder, number, redact, minimum, self_test=None, keep
            'language': language, 'answer': (result or {}).get('answer', ''),
            'citations': (result or {}).get('citations', []), 'state': (result or {}).get('state'),
            'steps': (result or {}).get('steps')}
-    traced = trace(book) if self_test is None else {'runs': [], 'calls': [], 'hosts': [], 'tools': [], 'messages': {}}
+    traced = trace(book) if self_test is None else {'runs': [], 'calls': [], 'hosts': [], 'tools': [], 'messages': {},
+                                                    'slips': []}
     run['tools'] = traced['tools'] if self_test is None else None
+    run['slips'] = traced['slips']
     problems = [failure] if failure else job_check(job, language)(run)
     record.update({
         'passed': not problems, 'failure': '; '.join(problems) or None, 'state': run['state'],
@@ -1227,6 +1524,7 @@ def attempt(job, language, folder, number, redact, minimum, self_test=None, keep
         'steps': run['steps'], 'modelCalls': len(traced['calls']), 'wallSeconds': round(seconds, 2),
         'modelSeconds': round(sum(c.get('requestSeconds', 0) for c in traced['calls']), 2),
         'promptTokens': [c['promptTokens'] for c in traced['calls']], 'tools': traced['tools'],
+        'slips': traced['slips'],
         'answer': run['answer'], 'citations': run['citations'],
         'saved': run['saved']})
     if not problems and run['saved'] and FAILURE_WORDS.search(run['answer']):
@@ -1272,7 +1570,7 @@ def gate(job, language, folder, redact, minimum, keep=False):
     """One run of one job. A failure is read from its transcript, not run again."""
     first = attempt(job, language, folder, 1, redact, minimum, keep=keep)
     return dict(first, job=job.id, group=job.group, language=language, expected=job.expected,
-                passedFirstRun=first['passed'], attempts=1, retries=[])
+                passedFirstRun=first['passed'], attempts=1, retries=[], watch=list(job.watch))
 
 
 def self_test(selected, languages):
@@ -1349,8 +1647,10 @@ def summarize(lines):
     for line in lines:
         group = summary.setdefault(line['group'], {})
         entry = group.setdefault(line['language'], {'passed': 0, 'failed': 0,
-                                                    'steps': 0, 'modelCalls': 0, 'wallSeconds': 0.0})
+                                                    'steps': 0, 'modelCalls': 0, 'wallSeconds': 0.0, 'slips': {}})
         entry['passed' if line['passed'] else 'failed'] += 1
+        for slip in line.get('slips') or []:
+            entry['slips'][slip['kind']] = entry['slips'].get(slip['kind'], 0) + 1
         entry['steps'] += line['steps'] or 0
         entry['modelCalls'] += line['modelCalls']
         entry['wallSeconds'] = round(entry['wallSeconds'] + line['wallSeconds'], 2)
@@ -1447,6 +1747,8 @@ def main():
             'totals': {'jobs': len(ran), 'passed': sum(bool(l['passed']) for l in ran),
                        'passedFirstRun': sum(bool(l['passedFirstRun']) for l in ran),
                        'steps': sum(l['steps'] or 0 for l in ran), 'modelCalls': sum(l['modelCalls'] for l in ran),
+                       'slips': {k: sum(1 for l in ran for s in l.get('slips') or [] if s['kind'] == k)
+                                 for k in sorted({s['kind'] for l in ran for s in l.get('slips') or []})},
                        'wallSeconds': round(sum(l['wallSeconds'] for l in ran), 2)},
             'promptHeader': {k: header[k] for k in ('inputs', 'tokens', 'cacheName')},
             'timedTurns': timed, 'jobs': lines}
