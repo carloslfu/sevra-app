@@ -1,0 +1,172 @@
+{
+ "date": "2026-11-29T23:57:32Z",
+ "commit": "642a9f0952617bcb458a7e2408fc16e8a589a18f",
+ "workingTreeChanges": [
+  " M Sources/SevraAI/GeneralTools.swift"
+ ],
+ "cliSHA256": "42aa8707e1b2bd82131552ef94c1b8dcfd72f4c4dcb01a60c57a751ab887e873",
+ "cliVersion": {
+  "engine": "splash-1.7.3",
+  "version": "0.1.0-dev"
+ },
+ "method": "scripts/check_chat_jobs.py: one `ask` per turn, in English, through the native preview CLI on each job's own temporary synthetic workbook, run once. A job of two turns asks both in one chat. Each CLI request loads the model and unloads it on exit, so wallSeconds includes a model start; modelSeconds is the engine time of the decisions alone. The CLI has no window, so it cannot ask a structured question or open a view. Class totals use each job's first run.",
+ "models": [
+  "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained"
+ ],
+ "languages": [
+  "en"
+ ],
+ "summary": {
+  "build": {
+   "en": {
+    "passed": 2,
+    "failed": 0,
+    "steps": 8,
+    "modelCalls": 8,
+    "wallSeconds": 28.97,
+    "slips": {
+     "other": 1
+    }
+   }
+  }
+ },
+ "totals": {
+  "jobs": 2,
+  "passed": 2,
+  "passedFirstRun": 2,
+  "steps": 8,
+  "modelCalls": 8,
+  "slips": {
+   "other": 1
+  },
+  "wallSeconds": 28.97
+ },
+ "promptHeader": {
+  "inputs": "66292e47b9b2fb0227397672d0813799973dd33d5736efb91a7d69987445c425",
+  "tokens": 5967,
+  "cacheName": "4d0b019adf779952f6acbf93d8a106f5"
+ },
+ "timedTurns": null,
+ "jobs": [
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 3,
+   "modelCalls": 3,
+   "wallSeconds": 13.89,
+   "modelSeconds": 5.43,
+   "promptTokens": [
+    6750,
+    7061,
+    7434
+   ],
+   "tools": [
+    "sql",
+    "save"
+   ],
+   "slips": [],
+   "answer": "Saved the form \"New reorder level\" (tool new_reorder_level) with fields Part (text) and Level (number). When run, it inserts a row into the Reorder levels table. It was not run, so no row was added yet.\n\nSaved tool “new_reorder_level”.",
+   "citations": [],
+   "saved": {
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define new_reorder_level",
+      "id": "4fc14c31-fd39-41a3-9655-8a2dd1e60156"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Adds a row to the Reorder levels table.",
+      "id": "487d1e23-7e18-420e-821b-6fd69de7a567",
+      "is_current": 1,
+      "kind": "tool",
+      "logical_id": "b01b01ff-5ff1-544c-8ed4-cffabd50f202",
+      "source_id": "4fc14c31-fd39-41a3-9655-8a2dd1e60156",
+      "title": "new_reorder_level",
+      "version": 1
+     }
+    ]
+   },
+   "job": "build.form",
+   "group": "build",
+   "language": "en",
+   "expected": "A form (or an app that is one) named New reorder level is saved for the Reorder levels table, and the table itself is unchanged. Submitting the form is not exercised by this harness.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 5,
+   "modelCalls": 5,
+   "wallSeconds": 15.08,
+   "modelSeconds": 7.85,
+   "promptTokens": [
+    6769,
+    7080,
+    7408,
+    7724,
+    7996
+   ],
+   "tools": [
+    "sql",
+    "save (failed: Choose a kind for save: tool, document, view, app, record, definition, template or result.)",
+    "save",
+    "sql"
+   ],
+   "slips": [
+    {
+     "kind": "other",
+     "tool": "save",
+     "message": "Choose a kind for save: tool, document, view, app, record, definition, template or result."
+    }
+   ],
+   "answer": "Saved the low_stock tool, which lists parts with stock below their reorder level. Running it now shows: Hex nuts (Fasteners, 9 on hand vs 25 reorder level) and Hex key set (Tools, 0 on hand vs 2 reorder level).\n\nSaved tool “low_stock”.",
+   "citations": [],
+   "saved": {
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define low_stock",
+      "id": "f2e90a59-7a7b-4ad7-a83d-c957a4145f6c"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Lists parts whose stock is below their reorder level.",
+      "id": "a182e99d-032f-442b-8a82-ec28b25ef28c",
+      "is_current": 1,
+      "kind": "tool",
+      "logical_id": "822f6d57-a531-5967-baaf-d4489969482b",
+      "source_id": "f2e90a59-7a7b-4ad7-a83d-c957a4145f6c",
+      "title": "low_stock",
+      "version": 1
+     }
+    ]
+   },
+   "job": "build.saved_tool",
+   "group": "build",
+   "language": "en",
+   "expected": "A workbook tool named low_stock is saved, and calling it lists exactly Hex nuts and Hex key set.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  }
+ ]
+}

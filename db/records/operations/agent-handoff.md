@@ -47,7 +47,7 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 ## Known limits
 
 - A release claims only the chips its header tests passed on, so far an Apple M5 Pro.
-- The app job is the least reliable model job and is not in the light set.
+- The app job is the least reliable model job and is not in the light set. On Inkling it has run only through the CLI, where saving an app needs the app window, so it has not been checked to the end. The other 16 jobs outside the light set passed once on November 29.
 - On Inkling 2 Mini, after tuning the instructions and checks for it, the light set passed 11 of 11 in one run on November 29. The failure evals passed 3 of 4 before the last month rule and were not run again: in that run failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
 - A `sevra` installed before November 26, 2026 has no `sevra agent` or `sevra mcp`; install the app again to get them.
 - UI and VoiceOver accessibility are not qualified. The workbook menu's Remove view, Remove table and Removed items were not checked live in the installed app.
