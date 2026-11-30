@@ -1538,6 +1538,22 @@ def trace(book):
     return {'runs': runs, 'calls': calls, 'hosts': hosts, 'tools': tools, 'messages': messages, 'slips': slips}
 
 
+def paging():
+    """The Mac's own counts of memory it compressed, swapped or read back, so a request that ran
+    slowly can be set against what the Mac was doing with memory while it ran."""
+    try:
+        text = subprocess.run(['vm_stat'], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    found = {}
+    for key, label in (('compressions', 'Compressions'), ('decompressions', 'Decompressions'),
+                       ('swapouts', 'Swapouts'), ('swapins', 'Swapins'), ('pageins', 'Pageins')):
+        match = re.search(label + r':\s+(\d+)', text)
+        if match:
+            found[key] = int(match.group(1))
+    return found
+
+
 def attempt(job, language, folder, number, redact, minimum, self_test=None, keep=False):
     """One request on a fresh workbook. `self_test` replaces the model with the job's oracle."""
     book = Book(Path(folder) / ('%s.%s.%d.sevra' % (job.id, language, number)), empty=job.empty)
@@ -1548,6 +1564,7 @@ def attempt(job, language, folder, number, redact, minimum, self_test=None, keep
         # A job of several turns asks each in order, in the same chat, and is checked after the last.
         prompts = job.prompts[language]
         seconds, progress, steps = 0.0, '', 0
+        memory_before = paging()
         for prompt in [prompts] if isinstance(prompts, str) else prompts:
             admit(minimum)
             result, failure, taken, said = ask(book, prompt, job.timeout)
@@ -1557,6 +1574,9 @@ def attempt(job, language, folder, number, redact, minimum, self_test=None, keep
                 break
         if result:
             result['steps'] = steps
+        memory_after = paging()
+        record['paging'] = {key: memory_after[key] - memory_before[key]
+                            for key in memory_before if key in memory_after}
     else:
         seconds, progress, failure = 0.0, '', None
         result = {'state': 'complete', 'steps': 1, 'citations': [], 'answer': ''}
