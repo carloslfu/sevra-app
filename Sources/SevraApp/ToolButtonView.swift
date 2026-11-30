@@ -25,6 +25,7 @@ struct ToolButtonView: View {
   @State private var failure: String?
 
   private var button: ViewButton? { try? ViewButton(component) }
+  private var undoKey: String { (state.workbook?.id ?? "") + "\n" + (owner?.id ?? "") + "\n" + identity }
   /// What the button is: its tool and the values it sets. A change to either is a new button.
   private var identity: String {
     component.id + "\n" + ((try? component.definitionBinding?.json()) ?? "") + "\n"
@@ -138,6 +139,10 @@ struct ToolButtonView: View {
       }
       tool = try? await Task.detached { try book.savedTools().first { $0.name == name } }.value
       loaded = true
+      if lastUndo == nil, let kept = state.buttonUndo[undoKey] {
+        lastUndo = kept.token
+        undoLeavesActions = kept.leavesActions
+      }
     }
     .onChange(of: identity) {
       text = [:]
@@ -185,6 +190,7 @@ struct ToolButtonView: View {
         if let undo = result["undo"].string {
           lastUndo = undo
           undoLeavesActions = !result["actions"].array.isEmpty
+          state.buttonUndo[undoKey] = (undo, undoLeavesActions)
         }
         output = result
         // Clear what was used, and keep anything typed while the press ran.
@@ -222,6 +228,7 @@ struct ToolButtonView: View {
           undoLeavesActions
           ? "Table changes undone. The script's other actions are not undone." : "Change undone."
         lastUndo = nil
+        state.buttonUndo[undoKey] = nil
         output = nil
         failure = nil
       } catch {

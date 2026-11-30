@@ -12,6 +12,9 @@ import SevraCore
   public let registry: AutomationDeviceRegistry
   @Published public private(set) var grants: [AutomationDeviceGrant] = []
   @Published public private(set) var statuses: [String: String] = [:]
+  /// Automations that could not run when last tried, in words for the person. A run that
+  /// never started leaves no saved run to show, so Home reads this.
+  @Published public private(set) var problems: [String: String] = [:]
   @Published public private(set) var failure: String?
   /// Other schedules keep running while this shows. `failure` stops all of them.
   @Published public private(set) var notice: String?
@@ -53,7 +56,30 @@ import SevraCore
       let ids = Set(grants.map(\.id))
       nextChecks = nextChecks.filter { ids.contains($0.key) }
       statuses = statuses.filter { ids.contains($0.key) }
+      problems = problems.filter { ids.contains($0.key) }
     } catch { failure = error.localizedDescription }
+  }
+
+  /// A failure in words for the person: advice written for the model is left out.
+  nonisolated static func personMessage(_ error: any Error) -> String {
+    var text = error.localizedDescription
+    for hint in [" SELECT * FROM columns lists", " SELECT name FROM tables lists"] {
+      if let cut = text.range(of: hint) { text = String(text[..<cut.lowerBound]) }
+    }
+    text = text.replacingOccurrences(
+      of: #"^(?:sql|automation_check|tool_disabled|stale_tool): "#, with: "",
+      options: .regularExpression
+    ).replacingOccurrences(of: #"^Statement \d+: "#, with: "", options: .regularExpression)
+    if text.hasPrefix("no such table: ") {
+      text = "Its table “" + text.dropFirst(15).trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        + "” is no longer in the workbook."
+    }
+    return text
+  }
+  /// A busy workbook or a file that is away for a moment is retried and is not a problem yet.
+  nonisolated static func passing(_ error: any Error) -> Bool {
+    guard let failure = error as? SevraError else { return false }
+    return ["busy", "locked", "cancelled", "automation_file", "workbook_busy"].contains(failure.code)
   }
 
   public func deferWork(_ reason: String) {
@@ -104,6 +130,7 @@ import SevraCore
           try control.check()
           nextChecks[grant.id] = result.nextCheck
           statuses[grant.id] = result.detail
+          problems[grant.id] = nil
           if let mark = result.check { lastChecks[grant.id] = mark }
           if let runID = result.runID {
             let book = result.book
@@ -119,7 +146,10 @@ import SevraCore
           statuses[grant.id] =
             control.isCancelled
             ? "Deferred. Completed work is preserved."
-            : error.localizedDescription
+            : Self.personMessage(error)
+          if !control.isCancelled, !Self.passing(error) {
+            problems[grant.id] = Self.personMessage(error)
+          }
           // Busy leases and inaccessible files retry at a bounded rate, without
           // reviving a generation or consuming another occurrence.
           nextChecks[grant.id] = now.addingTimeInterval(30)

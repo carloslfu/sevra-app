@@ -1,5 +1,6 @@
 import SevraAppUI
 import SevraCore
+import SevraAutomationUI
 import SwiftUI
 
 extension WorkspaceState {
@@ -112,6 +113,24 @@ struct HomeContinueView: View {
   }
 }
 
+/// Automations of this workbook that could not run when last tried. Such a failure saves no
+/// run, so without this row only the automation's own page would say so.
+struct HomeAutomationProblems: View {
+  @ObservedObject var state: WorkspaceState
+  @ObservedObject var owner: NativeAutomationController
+  var body: some View {
+    let book = state.workbook?.id
+    ForEach(owner.grants.filter { $0.workbookID == book && owner.problems[$0.id] != nil }) { grant in
+      HomeWorkRow(
+        title: grant.title, detail: "Could not run. " + (owner.problems[grant.id] ?? ""),
+        symbol: "exclamationmark.triangle"
+      ) {
+        state.navigate(.automations)
+      }
+    }
+  }
+}
+
 struct HomeAttentionView: View {
   @ObservedObject var state: WorkspaceState
   var body: some View {
@@ -130,6 +149,7 @@ struct HomeAttentionView: View {
           state.navigate(.reviews)
         }
       }
+      HomeAutomationProblems(state: state, owner: state.automation.controller)
       ForEach(state.pendingWorkflows, id: \.text) { run in
         HomeWorkRow(
           title: run["title"].text,

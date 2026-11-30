@@ -288,7 +288,7 @@ struct AutomationScheduleDetail: View {
           Text(
             startsWithCheck
               ? "The check runs while Sevra is active, after each change and every minute. When Sevra opens again or you resume it, the check runs at once, so rows that appeared meanwhile start it once. No background helper is installed."
-              : "Runs while Sevra is active. Times missed while Sevra was closed catch up when eligible. No background helper is installed."
+              : "Runs while Sevra is active. A time missed while Sevra was closed runs when Sevra is next active, if that is within 24 hours. A time missed by more than that is skipped. No background helper is installed."
           )
           .readingFont(.caption).foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)

@@ -308,6 +308,9 @@ struct FolderReview {
   @Published var tableSorts: [String: String] = [:]
   @Published var tableDescending: [String: Bool] = [:]
   @Published var tableUndo: [String: String] = [:]
+  /// The last press of each view button that can still be undone, kept while the workbook is
+  /// open so Undo is still there after looking at another view.
+  var buttonUndo: [String: (token: String, leavesActions: Bool)] = [:]
   @Published var tableRedo: [String: String] = [:]
   @Published var spaceScroll: [String: String] = [:]
   private let operations = WorkspaceOperationScope()

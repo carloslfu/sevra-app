@@ -279,6 +279,13 @@ extension Workbook {
         requestSourceID: requestSourceID, cancellation: cancellation)
     }
     if !arrived { try enableTool(saved.id) }
+    // An automation runs the exact version it was saved with. After a change it stops until
+    // it is saved again, so the save says so rather than leave that to be found later.
+    let pinned =
+      saved.version > 1
+      && (try? synchronized {
+        try applicationDefinition(Self.derivedIdentity("tool-automation-workflow:" + saved.logicalID))
+      }) != nil
     let signature =
       name + "("
       + inputs.map {
@@ -301,6 +308,9 @@ extension Workbook {
           + ", and not run. This tool is complete: its inputs are the fields a form would have, so do not build a form, an app or a definition for it. A view's button can run it."
           + (arrived
             ? " It is not enabled on this Mac: the tool came with this workbook, so the user enables it under Tools in the workbook's menu before it runs. Tell them so."
+            : "")
+          + (pinned
+            ? " An automation runs the earlier version of this tool and will not run this one until the automation is saved again with tool: {name: \"\(name)\"} and the user enables it. Tell them so."
             : "")
       ),
     ])
