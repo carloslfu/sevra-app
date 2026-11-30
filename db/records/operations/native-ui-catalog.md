@@ -36,6 +36,9 @@ stories do not need model files. Ordinary builds exclude `Sources/SevraApp/Catal
 Search by name, stable ID, source or capability. The left outline separates
 Compositions, Main app, Home & spaces, Mini apps, Chat and Shared visuals.
 
+- Home & spaces includes `home.automation-problem`: an automation enabled in the
+  synthetic device registry whose tool was then changed. The real controller checks it
+  once and Home shows its "Could not run" row with the reason.
 - Select a declared State, compact/standard/wide canvas, appearance and reading
   size. Inputs bounds labels and rows, with mini-app gap/grid/split controls; Apply reconstructs the fixture.
 - Inputs describes the fixture and copies/loads a bounded JSON configuration.

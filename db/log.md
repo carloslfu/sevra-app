@@ -418,3 +418,6 @@ Installed the build with the review fixes; app UUID A716954F-E609-3E4A-871C-CF68
 ## [2026-11-30 05:43] fix | sevra-app
 Second pass on the November 29 review: undo of earlier changes, 100,000-row reads, verify without download, earlier model downloads retired, changed-tool automations refused, Workbook menu entries, typed cancel; light set 11 of 11 on the installed build
 
+## [2026-11-30 06:10] fix | sevra-app
+Third pass on the review: decimal sums in sql, catalog state for an automation that could not run, per-call timings in job evidence, the 5,000-row limit traced to the 64 MB save limit; light set 11 of 11
+

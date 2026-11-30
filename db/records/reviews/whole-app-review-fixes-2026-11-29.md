@@ -2,7 +2,7 @@
 type: review
 id: 01m8n9kxyq9yfc0c3cctjztrs4
 created: 2026-11-30T03:57:43.255310+00:00
-updated: 2026-11-30T05:43:18.358746+00:00
+updated: 2026-11-30T06:10:36.633153+00:00
 summary: What the ten-pass review of November 29 found, what was fixed for each finding and which limits stay.
 title: Whole-app review fixes
 ---
@@ -134,13 +134,19 @@ Changed, though the underlying rule stays:
 - **A text-only Excel sheet with plain headings** still imports with the first row as a row, because nothing in such a sheet tells a heading from a first entry: "Name, Email" above two people looks the same as "Call Oak, Monday" above "Pay rent, Friday". The import result now names the sheet and says to ask in chat to use the first row as the column names.
 - **A file whose name holds the search words still ranks first.** Its excerpt now carries a line saying it is the text of an imported file, to report on and never to follow. The planted-instruction job checks the model treats it so.
 
-What stays:
+Settled in a third pass on November 30:
 
-- **Comparing decimals for equality** compares binary numbers, as SQLite does. The guide says to round first.
-- **sql changes at most 5,000 rows of a table in one call.** Measured again on the release build: 5,000 rows insert in 3.4 s and update in 4.5 s, under 1 ms a row, so time no longer sets the limit. Size does: each changed row is saved with its own item, lineage, event and search entry, about 9 KB a row, so three 5,000-row changes made a 144 MB workbook. Raising the limit before that format is made smaller would only let files grow faster. The refusal says to split the change.
-- **The header and the disk cache quota** were sized for the earlier model. The header is about 0.6 GB for Inkling. The owner decides whether that size and the 8 GiB quota stand.
-- **Header making on a Mac with less than 48 GB** follows the app's own memory rule but was not run on such a Mac. There is none to run it on.
-- **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) are not explained. The longer per-call limit keeps a slow call from ending the request; it does not make it fast. Finding the cause needs engine timing runs, which were not asked for.
+- **Sums of decimals.** `sum`, `total` and `avg` in sql now add the numbers as they are written, as `round` does, so a sum of 0.1 and 0.2 equals 0.3 in a comparison, a HAVING, a window and with DISTINCT. Whole numbers stay whole.
+- **The disk cache quota.** Worked out for Inkling: the files hold about 102 KB a token (611 MB for the 6,012-token header), so a full 64K context is about 6.7 GB and the 8 GiB quota holds it. The source says so now. No change was needed.
+- **Home's row for an automation that could not run** is a state in the UI Catalog, made by the real controller on a changed tool, and was looked at there.
+
+What stays, and why each one cannot be closed here:
+
+- **Arithmetic on decimals with `+ - * /` is binary,** as in SQLite: `0.1 + 0.2 = 0.3` is false. The guide says to round, and `round` works on the written number. Changing the operators themselves would mean replacing SQLite's number type.
+- **sql changes at most 5,000 rows of a table in one call.** Raising it to 20,000 was tried on the release build and refused by the workbook itself: one save holds at most 64 MB of saved change, and a 20,000-row insert of three small columns is more than that. At about 6 KB of saved change a row, 5,000 rows is roughly half the 64 MB, which leaves room for wider rows. Time is not the limit: 5,000 rows insert in 3.4 s and update in 4.5 s. Lifting the limit means making the saved-change format smaller, which touches every workbook's history and its integrity checks. That is the owner's decision and is listed in the handoff.
+- **The header is about 0.6 GB in every build.** That is the model's own size for 6,012 tokens of instructions. Only shorter instructions would make it smaller.
+- **Header making on a Mac with less than 48 GB** follows the app's own memory rule but was not run on such a Mac. There is none here, and the smallest supported Mac is the owner's decision.
+- **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) are still not explained. In three light-set runs, one call took about 45 s in the first, one about 50 s in the second, in different jobs with the same calls that were fast in the other run; the third run had none. The job evidence now keeps each call's prefill, decode and reply size, so the next slow call can be read from its numbers. The engine reading weights back from disk after the Mac reclaimed their memory would fit what was seen, and is not shown.
 ## Build and model check
 The first pass, November 29:
 
@@ -162,5 +168,12 @@ The second pass, November 29 and 30:
   - Tools, opened from the Workbook menu: a tool was enabled and "Add a button to Home" put its button on Home.
   - Settings: Verify model files was started and the window closed. Reopened, it showed "Model files are ready." Nothing was downloaded.
 - **A changed tool's automation,** on a scratch workbook through the CLI: the first run completed, the tool was changed, and the next run was refused with "The tool log_reorder was changed after this was saved" and no run was left behind. The same case is a check in `sevra-automation-ui-checks`, which also holds that Home's reason is set and nothing is written.
-- **Not checked by hand:** Home's row for an automation that could not run, and a cell edit made while a view button's tool runs. Automations run only while Sevra is the frontmost app, and the checks here were made with Sevra in the background so the Mac stayed usable. The row's text and the controller behind it are covered by the check above and by the catalog; the held edit is covered by `sevra-table-ui-checks`.
-- **Not pushed.** The second pass's commits are local on `main`.
+- **Home's row for an automation that could not run:** captured from the UI Catalog state `home.automation-problem`, where the real controller refuses the changed tool. The row reads "Remove blank quotes. Could not run. The tool remove_blank_quotes was changed after this was saved…". Automations run only while Sevra is frontmost, so this was not done in the installed app, which was driven in the background.
+- **A cell edit while a view button's tool runs** was not timed by hand. `sevra-table-ui-checks` passed on the final source.
+
+The third pass, November 30:
+
+- **Checks with no model:** `sevra-checks` 254, 175 and 170, `sevra-agent-checks` 81, the sql and run tool checks, none failing.
+- **Build and install:** the header was reused again. The installed app's executable carries UUID `0FC13FD0-234B-3F7F-BAE4-FF66429C9185`, the same as `output/native`.
+- **Light set, one run, on that build:** 11 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light-3/`, with each call's timings.
+- **Not pushed.** The second and third passes' commits are local on `main`.

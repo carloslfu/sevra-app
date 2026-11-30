@@ -487,7 +487,7 @@ Built on November 18, 2026 under the `general` profile. Evidence: [the evals](..
 
 Each changed row version adds about 8 KB to the workbook file, which is what the recorded write path costs today. The limit is 5,000 changed rows of a table in one call, with a 60 s deadline.
 
-Measured again on November 30, 2026 on the release build: 5,000 rows insert in 3.4 s and update in 4.5 s. Three 5,000-row changes made a 144 MB workbook, about 9 KB a changed row, most of it the change record's copies of each row's item, lineage, event and search entry. Size, not time, is what the limit now protects.
+Measured again on November 30, 2026 on the release build: 5,000 rows insert in 3.4 s and update in 4.5 s. Three 5,000-row changes made a 144 MB workbook, about 9 KB a changed row, most of it the change record's copies of each row's item, lineage, event and search entry. Size, not time, is what the limit now protects: one save holds at most 64 MB of saved change, about 6 KB a changed row, and a 20,000-row insert was refused by that rule when the limit was raised to try it. `sum`, `total` and `avg` add numbers as written since November 30.
 
 **What `run` is** ([ChatRun.swift](../../../Sources/SevraCore/ChatRun.swift), [ChatScriptRuntime.swift](../../../Sources/SevraExtractionWorker/ChatScriptRuntime.swift)):
 
