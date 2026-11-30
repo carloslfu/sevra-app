@@ -38,9 +38,26 @@ package enum EngineMemory {
   package static func grows(loaded: UInt64, chosen: UInt64) -> Bool {
     loaded <= fixed && chosen >= loaded / gibibyte * gibibyte + step
   }
-  @Sendable static func now() -> UInt64 { choose(reclaimable: ProductAI.reclaimableBytes()) }
+  /// The size for an engine starting now. An engine that just stopped, in this process or in
+  /// another `sevra`, gives its memory back over about a second. A start that read the memory
+  /// in that second chose a small, slow engine, which then ran a whole request many times
+  /// slower. So while the reading is below the largest size and still rising, wait for it, for
+  /// at most two seconds.
+  @Sendable static func now() -> UInt64 {
+    var reading = ProductAI.reclaimableBytes()
+    for _ in 0..<8 where choose(reclaimable: reading) < cap {
+      Thread.sleep(forTimeInterval: 0.25)
+      let next = ProductAI.reclaimableBytes()
+      let rose = (next ?? 0) > (reading ?? 0) + 256 * 1024 * 1024
+      reading = next
+      if !rose { break }
+    }
+    return choose(reclaimable: reading)
+  }
   /// The loaded engine's memory is not free, so this reading is conservative.
-  @Sendable static func growsNow(loaded: UInt64) -> Bool { grows(loaded: loaded, chosen: now()) }
+  @Sendable static func growsNow(loaded: UInt64) -> Bool {
+    grows(loaded: loaded, chosen: choose(reclaimable: ProductAI.reclaimableBytes()))
+  }
 }
 
 enum NativeProductResources {

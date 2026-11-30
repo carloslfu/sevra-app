@@ -1510,7 +1510,8 @@ def trace(book):
                     'toolScope', 'phase', 'promptTokens', 'matchedPromptTokens', 'stablePrefixTokens',
                     'scopePrefixTokens', 'generatedTokens',
                     'reasoningTokens', 'requestSeconds', 'prefillSeconds', 'decodeSeconds',
-                    'headTokens', 'helperStartSeconds', 'headerResumed', 'headerRestarts')
+                    'headTokens', 'helperStartSeconds', 'headerResumed', 'headerRestarts',
+                    'requestedMemoryBytes')
                     if metric.get(k) is not None})
     run_ids = {r['id'] for r in runs}
     tools, messages, slips = [], {}, []
@@ -1582,7 +1583,8 @@ def attempt(job, language, folder, number, redact, minimum, self_test=None, keep
         # from its own numbers: tokens matched from the cache, prefill, decode and reply size.
         'calls': [{k: (round(c[k], 2) if isinstance(c[k], float) else c[k]) for k in (
             'promptTokens', 'matchedPromptTokens', 'generatedTokens', 'reasoningTokens',
-            'requestSeconds', 'prefillSeconds', 'decodeSeconds', 'headerResumed', 'headerRestarts')
+            'requestSeconds', 'prefillSeconds', 'decodeSeconds', 'headerResumed', 'headerRestarts',
+            'requestedMemoryBytes')
             if k in c} for c in traced['calls']],
         'slips': traced['slips'],
         'answer': run['answer'], 'citations': run['citations'],
