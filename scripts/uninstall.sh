@@ -18,4 +18,18 @@ if [ -e "$APP" ]; then
   echo "Moved app to $DEST"
 fi
 if [ -L "$LINK" ] && [ "$(readlink "$LINK")" = "$APP/Contents/CLI/sevra" ]; then rm "$LINK"; fi
+# Until November 19, 2026 the app was installed as Sevra Native Preview.
+OLD_APP="$APP_TARGET/Sevra Native Preview.app"
+OLD_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$OLD_APP/Contents/Info.plist" 2>/dev/null || true)
+if [ ! -L "$OLD_APP" ] && [ "$OLD_ID" = com.sevra.workbooks.native-preview ]; then
+  mkdir -p "$TRASH"
+  mv "$OLD_APP" "$TRASH/Sevra Native Preview-$(date +%Y%m%d-%H%M%S)-$$.app"
+  echo 'Moved the old Sevra Native Preview app to the Trash.'
+fi
 echo 'Your workbooks, preferences and downloaded model remain.'
+echo 'Also left in place, for you to remove if you want them gone:'
+echo '  ~/Library/Application Support/Sevra  (model files, tool permissions, schedules)'
+for SKILL in "$HOME/.claude/skills/sevra" "$HOME/.codex/skills/sevra" "$HOME/.agents/skills/sevra"; do
+  if [ -e "$SKILL" ]; then echo "  $SKILL  (the agent skill)"; fi
+done
+echo '  any MCP server entry in an agent that runs "sevra mcp", which no longer starts'
