@@ -168,8 +168,6 @@ The second pass, November 29 and 30:
   - Tools, opened from the Workbook menu: a tool was enabled and "Add a button to Home" put its button on Home.
   - Settings: Verify model files was started and the window closed. Reopened, it showed "Model files are ready." Nothing was downloaded.
 - **A changed tool's automation,** on a scratch workbook through the CLI: the first run completed, the tool was changed, and the next run was refused with "The tool log_reorder was changed after this was saved" and no run was left behind. The same case is a check in `sevra-automation-ui-checks`, which also holds that Home's reason is set and nothing is written.
-- **Home's row for an automation that could not run:** captured from the UI Catalog state `home.automation-problem`, where the real controller refuses the changed tool. The row reads "Remove blank quotes. Could not run. The tool remove_blank_quotes was changed after this was saved…". Automations run only while Sevra is frontmost, so this was not done in the installed app, which was driven in the background.
-- **A cell edit while a view button's tool runs:** tried in the installed app with a tool made to take five seconds behind a Home button. The button ran and reported its row, but a cell's editor does not open from input sent to a background window, so the edit itself could not be made. A second try in the full table view, with no tool running, showed the same: no cell editor opens while Sevra is in the background, so no table edit can be made that way at all. It needs Sevra frontmost, like the automation row. `sevra-table-ui-checks` passed on the final source.
 
 The third pass, November 30:
 
@@ -182,4 +180,9 @@ The fourth pass, November 30:
 - **Two jobs back to back with free memory sampled:** both engines were 20 GiB, and the samples showed the second of release described under the slow calls.
 - **Build and install** with the engine-start wait: UUID `90680769-434B-33B3-9969-9F3028349D20`, the same in `output/native` and the installed app.
 - **Light set, one run:** 11 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light-4/`. The jobs took about twice as long as in the run before, in every job and before the first engine start as well, right after a release build; that is the Mac, not one slow call.
-- **Not pushed.** The second, third and fourth passes' commits are local on `main`.
+The fifth pass, November 30, with Sevra opened as the active app on the scratch workbook:
+
+- **A cell edit while a view button's tool runs.** A tool made to take five seconds was put behind a Home button. The button was pressed, the table opened and a cell changed at once. The tool added its row and the cell kept the new value; nothing was lost.
+- **Home's row for an automation that could not run** found a fault. An automation was enabled, ran once, and then its tool was changed. The Automations page gave the reason, but Home showed nothing: its attention section stayed hidden unless a draft, a run or an import also needed attention. That is why the catalog state, which also has drafts to review, had looked right. An automation that could not run now counts as attention and Home refreshes when it changes. On the rebuilt and installed app (UUID `2AC75CC9-E68B-3FCA-90C8-64D2A980DA0E`) Home shows "Reorder low stock. Could not run. The tool log_reorder was changed after this was saved…".
+- **How it was done:** input to a cell needs real keystrokes and automations need Sevra active, so the app was opened in front rather than in the background. `sevra-automation-ui-checks` passes its 22 checks on the final source.
+- **Not pushed.** The second to fifth passes' commits are local on `main`.

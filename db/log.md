@@ -424,3 +424,6 @@ Third pass on the review: decimal sums in sql, catalog state for an automation t
 ## [2026-11-30 06:21] fix | sevra-app
 Fourth pass: engine start waits for a stopped engine's memory, the likely cause of the slow calls; light set 11 of 11
 
+## [2026-11-30 06:29] fix | sevra-app
+Fifth pass: both remaining in-app checks done; Home now shows a failed automation when nothing else needs attention
+
