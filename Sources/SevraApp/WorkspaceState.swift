@@ -1298,8 +1298,10 @@ struct FolderReview {
     clarificationDrafts.invalidateConversationPreviews()
     // With a question open, a word such as "cancel" or "back" typed in the box is the answer
     // to it, not a command.
+    // The same holds for a change waiting to be confirmed while nothing is running.
     if !(fromComposer && composerReplyTarget != nil),
-      let command = WorkspaceControlCommand.parse(input), command != .openCopy
+      let command = WorkspaceControlCommand.parse(input), command != .openCopy,
+      !(command == .stop && fromComposer && chatApproval != nil && !busy)
     {
       clearComposer()
       error = nil
