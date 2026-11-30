@@ -258,14 +258,84 @@ extension Workbook {
     }
   }
   /// Whether every nonempty value at a position is a number. 0012 and 12 are different codes:
-  /// as decimals they would compare, group and sort as one.
+  /// as decimals they would compare, group and sort as one. A run of 16 or more digits is an
+  /// identifier such as a card or tracking number: a decimal column reads back only 15 digits
+  /// in sql, where two of them would then match as one.
   static func numericColumn(_ rows: ArraySlice<[String]>, at i: Int) -> Bool {
     let samples = rows.compactMap { i < $0.count ? $0[i] : nil }.filter { !$0.isEmpty }
-    return !samples.isEmpty
-      && samples.allSatisfy {
-        (try? Numbers.decimal($0)) != nil
-          && $0.range(of: "^[+-]?0[0-9]", options: .regularExpression) == nil
+    return !samples.isEmpty && samples.allSatisfy(plainNumber)
+  }
+  private static func plainNumber(_ text: String) -> Bool {
+    (try? Numbers.decimal(text)) != nil
+      && text.range(of: "^[+-]?0[0-9]", options: .regularExpression) == nil
+      && text.range(of: "^[+-]?[0-9]{16,}\\z", options: .regularExpression) == nil
+  }
+  /// How a delimited file writes the numbers of one column, when every nonempty value under
+  /// the heading is a number written the same way: 1,250.00, $980.50, (120.00) or 1.234,56.
+  /// Nil when the column is text or already plain. A file's own grouping and currency marks
+  /// would otherwise leave the column as text, where a total adds only the leading digits.
+  static func writtenNumbers(_ rows: ArraySlice<[String]>, at i: Int) -> ((String) -> String)? {
+    let samples = rows.compactMap { i < $0.count ? $0[i] : nil }.filter { !$0.isEmpty }
+    // Values that are all plain already are a decimal column, or codes that stay text.
+    guard !samples.isEmpty, !samples.allSatisfy({ (try? Numbers.decimal($0)) != nil }) else {
+      return nil
+    }
+    // One mark, a sign or accounting parentheses, around digits with grouping.
+    func bare(_ text: String) -> (negative: Bool, digits: String)? {
+      var value = text.trimmingCharacters(in: .whitespaces)
+      var negative = false
+      if value.hasPrefix("("), value.hasSuffix(")") {
+        negative = true
+        value = String(value.dropFirst().dropLast())
       }
+      if value.hasPrefix("-") || value.hasPrefix("+") {
+        guard !negative else { return nil }
+        negative = value.hasPrefix("-")
+        value.removeFirst()
+      }
+      for mark in ["$", "€", "£"] {
+        if value.hasPrefix(mark) {
+          value.removeFirst()
+          break
+        }
+        if value.hasSuffix(mark) {
+          value.removeLast()
+          break
+        }
+      }
+      value = value.trimmingCharacters(in: .whitespaces)
+      if value.hasPrefix("-"), !negative {
+        negative = true
+        value.removeFirst()
+      }
+      return value.isEmpty ? nil : (negative, value)
+    }
+    func matches(_ text: String, _ pattern: String) -> Bool {
+      text.range(of: "^(?:" + pattern + ")\\z", options: .regularExpression) != nil
+    }
+    let period = "[0-9]+(?:\\.[0-9]+)?|[0-9]{1,3}(?:,[0-9]{3})+(?:\\.[0-9]+)?"
+    let comma = "[0-9]+(?:,[0-9]+)?|[0-9]{1,3}(?:\\.[0-9]{3})+(?:,[0-9]+)?"
+    let parts = samples.map(bare)
+    guard parts.allSatisfy({ $0 != nil }) else { return nil }
+    let digits = parts.map { $0!.digits }
+    // A leading zero before another digit is a code, as in a plain column.
+    guard digits.allSatisfy({ !matches($0, "0[0-9].*|[0-9]{16,}") }) else { return nil }
+    let decimalComma: Bool
+    if digits.allSatisfy({ matches($0, period) }) {
+      decimalComma = false
+    } else if digits.allSatisfy({ matches($0, comma) }) {
+      decimalComma = true
+    } else {
+      return nil
+    }
+    return { text in
+      guard !text.isEmpty, let (negative, written) = bare(text) else { return text }
+      let plain =
+        decimalComma
+        ? written.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+        : written.replacingOccurrences(of: ",", with: "")
+      return (negative ? "-" : "") + plain
+    }
   }
   @discardableResult public func importCSV(
     _ sourceID: String, cancellation: Cancellation = .init(), worker: ExtractionWorker = .init(),
@@ -294,13 +364,18 @@ extension Workbook {
       rows.dropFirst().allSatisfy { $0.count <= header.count }, "csv_columns",
       "A data row has more values than the header. Correct the original header before importing.")
     try cancellation.check()
-    let columns = Self.headedColumns(header, rows: rows.dropFirst())
+    var columns = Self.headedColumns(header, rows: rows.dropFirst())
+    // A column of numbers the file wrote with grouping, a currency mark or a decimal comma
+    // is a decimal column holding the plain numbers. The original keeps the file's own text.
+    let written = columns.indices.map { Self.writtenNumbers(rows.dropFirst(), at: $0) }
+    for (i, plain) in written.enumerated() where plain != nil { columns[i].type = "decimal" }
     return try importDataset(
       title: source.title, columns: columns,
       rows: rows.dropFirst().map { values in
         Dictionary(
           uniqueKeysWithValues: columns.enumerated().map { i, c in
-            (c.id, i < values.count && !values[i].isEmpty ? .string(values[i]) : Value.null)
+            guard i < values.count, !values[i].isEmpty else { return (c.id, Value.null) }
+            return (c.id, .string(written[i]?(values[i]) ?? values[i]))
           })
       }, sourceID: sourceID, cancellation: cancellation, progress: progress)
   }

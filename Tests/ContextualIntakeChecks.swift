@@ -73,6 +73,37 @@ func checkContextualIntake(at root: URL) {
     try refuses("intake_role") { _ = try reopened.chooseIntakeRole(job.id, role: .values) }
     try expect(try reopened.search("0012").hits.contains { $0.itemID == source.id })
   }
+  check("written numbers import as plain decimals; codes and long digit runs stay text") {
+    let book = try Workbook.create(
+      at: root.appendingPathComponent("Written.sevra"), title: "Written")
+    let file = root.appendingPathComponent("written.csv")
+    try Data(
+      """
+      item,total,price,loss,zip,track,mixed
+      A,"1,000",$980.50,(120.00),02134,9400111899223197428491,"1,000"
+      B,"2,500.25",€45.10,200,90210,9400111899223197428492,abc
+      C,12,"$1,250.00",-3.5,10001,9400111899223197428493,7
+
+      """.utf8
+    ).write(to: file)
+    let table = try book.importCSV(try book.importFile(file).id)
+    try expect(
+      table.columns.map(\.type) == [
+        "text", "decimal", "decimal", "decimal", "text", "text", "text",
+      ])
+    let rows = try book.rows(table.id).map(\.data)
+    try expect(rows.map { $0["total"].text } == ["1000", "2500.25", "12"])
+    try expect(rows.map { $0["price"].text } == ["980.50", "45.10", "1250.00"])
+    try expect(rows.map { $0["loss"].text } == ["-120.00", "200", "-3.5"])
+    try expect(rows[0]["zip"].text == "02134" && rows[0]["mixed"].text == "1,000")
+    try expect(rows[1]["track"].text == "9400111899223197428492")
+    // A decimal comma is read as one only when the whole column is written that way.
+    let comma = root.appendingPathComponent("comma.csv")
+    try Data("item;price\nA;1,50\nB;2,75\nC;1.234,56\n".utf8).write(to: comma)
+    let european = try book.importCSV(try book.importFile(comma).id)
+    try expect(
+      try book.rows(european.id).map { $0.data["price"].text } == ["1.50", "2.75", "1234.56"])
+  }
   check("analysis and explicit values share original identity with resumable conversion") {
     let book = try Workbook.create(
       at: root.appendingPathComponent("RoleReuse.sevra"), title: "Reuse")
