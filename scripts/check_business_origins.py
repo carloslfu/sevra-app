@@ -59,7 +59,7 @@ def run(cli, worker, output):
 
         # An automatically authored definition is configuration. Its origin
         # remains inspectable in the broad graph but cannot taint unrelated data.
-        primitive = call("action-registry", book)[0]
+        primitive = next(p for p in call("action-registry", book) if p["id"] == "records.draftDocument")
         template = {
             "kind": "action", "title": "Draft a note", "description": "Automatic configuration",
             "parameters": primitive["parameters"],

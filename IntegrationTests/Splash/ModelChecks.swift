@@ -6,9 +6,9 @@ func checkModelPreparation() {
   test("selected model has immutable target and matching draft pins") {
     let pack = try SplashModelPack.selected()
     try pack.validate()
-    try expect(pack.target.files.count == 16 && pack.draft.files.count == 4)
-    try expect(pack.target.revision == "38740b847e4cb78f352aba30aa41c76e08e6eb46")
-    try expect(pack.draft.revision == "51ef7b6923ad6c14cb1bb41c37a9041446496ab6")
+    try expect(pack.target.files.count == 11 && pack.draft.files.count == 3)
+    try expect(pack.target.revision == "9c0e2960609ba7cb40daf92c6f7bf8ed56e1dd62")
+    try expect(pack.draft.revision == "4f9088ea66c21f2b99ed657d1941c306b03e84d2")
   }
   test("native assembly verifies, publishes atomically and reuses original bytes") {
     let f = try ModelFixture()

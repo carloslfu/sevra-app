@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix='sevra-document-cli-') as directory:
             assert result.returncode == 0 and value['ok'] is True, (result, value)
             return value['result']
 
-    assert 'edit-document' in run('help')
+    assert 'edit-document' in run('help', 'all')
     run('create', book)
     source = run('add', book, json.dumps({'category': 'source', 'kind': 'assumption', 'title': 'Packing', 'text': '0.10 kg per sample', 'meaning': 'estimate'}))
     original = run('tool', book, 'draft', json.dumps({'title': 'Packing plan', 'text': 'Original 0.10 kg', 'inputs': [source['id']]}))

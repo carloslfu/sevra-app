@@ -222,7 +222,7 @@ The agent loop in [WorkbookAgent.swift](../../../Sources/SevraAI/WorkbookAgent.s
 | Count receipts re-verified at `finish` | `WorkbookAgent.swift` 792 to 813 | A cited result receipt records the fingerprint of each table it read. A catalog table has one of the same shape, its row count and newest entry. If one changed since, the receipt is stale and the answer is refused until the query runs again. |
 | Read-only tool list drives `attemptedEffect`, `completedAction` and Core refusal | `WorkbookTools.readOnlyTools`, [Tools.swift](../../../Sources/SevraCore/Tools.swift) 21 to 29 and 151 | The recorded effect of each call. `sql` is a read when it changed nothing. `run` is a read when it changed nothing and requested nothing. A read-only request denies changes inside the SQL and code layers. |
 | Empty-search limit and discovery budget | [SearchCoverage.swift](../../../Sources/SevraAI/SearchCoverage.swift), [DiscoveryBudget.swift](../../../Sources/SevraAI/DiscoveryBudget.swift), `WorkbookAgent.swift` 1796 to 1880 | Unchanged for `search`. Searches made from inside `run` count too. |
-| Direction review before an inventory movement or saved action | [MovementDirectionReview.swift](../../../Sources/SevraAI/MovementDirectionReview.swift), [ActionDirectionReview.swift](../../../Sources/SevraAI/ActionDirectionReview.swift) | Unchanged, in front of the primitive and of saved actions, however they are called. |
+| Direction review before an inventory movement or saved action | `MovementDirectionReview.swift`, `ActionDirectionReview.swift` | Removed November 25, 2026 with the stock ledger ([[records/reviews/chat-spreadsheet-cleanup-2026-11-25]]). |
 | Isolated check and independent review before saving an app | `WorkbookAgent.swift` 1245 to 1313, [NativeAppReview.swift](../../../Sources/SevraAI/NativeAppReview.swift) | Unchanged, run by `save` for apps. |
 | Duplicate draft and view refusals, retry keys by tool | `Tools.swift` 524 to 546, [ActionConfirmations.swift](../../../Sources/SevraAI/ActionConfirmations.swift) | Keyed on the saved thing's kind and name. `sql` and `run` have no duplicate refusal, only the replay of a resent decision. |
 | Host-written closing receipts and focus per tool | `WorkbookAgent.swift` 1710 to 1727 and 1841 to 1971 | Per kind of saved thing, and one generic receipt for a data change. |
@@ -787,7 +787,7 @@ Exit:
 Depends on phase 5.
 
 1. Add the remaining requests and functions, with their guides: threads, navigation, pins, files, imports, charts, Excel, apps, workflows, undo, and the prepared confirmations. Replace `request_input` with `ask`. Apply the export rule.
-2. Rewrite the stable instructions for seven tools. Remove the inventory, receiving and supplier paragraphs and the supplier wording in [CostQualification.swift](../../../Sources/SevraAI/CostQualification.swift).
+2. Rewrite the stable instructions for seven tools. Remove the inventory, receiving and supplier paragraphs and the supplier wording in `CostQualification.swift`, removed November 25, 2026.
 3. Reduce handoff work kinds to answer and change. Rekey action confirmations, closing receipts, progress labels and activity titles by kind.
 4. Rewrite or retire the check groups that name old tools, keeping every invariant they assert. Update the Native UI Catalog registry and fixtures in the same change.
 5. Point the command line's `tool` command at the seven tools and workbook tools.

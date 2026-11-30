@@ -32,7 +32,7 @@ def ident():
     return str(uuid.uuid4())
 
 def note_action(registry, title='Draft a supplier note', description='Draft a note from a quote'):
-    primitive = registry[0]
+    primitive = next(x for x in registry if x['id'] == 'records.draftDocument')
     return {'kind': 'action', 'title': title, 'description': description,
             'parameters': primitive['parameters'],
             'payload': {'primitive': {'id': primitive['id'], 'version': primitive['version']},
@@ -44,7 +44,7 @@ def qualify(root):
     source = call('add', book, j({'category': 'source', 'kind': 'observation', 'title': 'Supplier quote',
                                   'text': 'Oak Supply quotes 2.40 each for ten bolts.', 'status': 'accepted'}))
     registry = call('action-registry', book)
-    assert {x['id'] for x in registry} == {'records.draftDocument'}
+    assert {x['id'] for x in registry} == {'tools.run', 'records.draftDocument'}
     template = note_action(registry)
     action = call('definition-save', book, ident(), j(template), 'new', 'define-action')
     form_content = call('form-template', book, action['id'])
@@ -70,7 +70,7 @@ def qualify(root):
     winner = race[0][1]['result']
     token = 'note-one'
     assert winner['proposals'] != race[1][1]['result']['proposals']
-    schema = registry[0]['resultSchema']
+    schema = next(x for x in registry if x['id'] == 'records.draftDocument')['resultSchema']
     assert schema['type'] == 'object' and not schema['additionalProperties']
     assert set(schema['required']) == set(schema['properties']) == set(winner)
     assert winner['state'] == 'draft'
