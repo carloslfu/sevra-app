@@ -427,3 +427,6 @@ Fourth pass: engine start waits for a stopped engine's memory, the likely cause 
 ## [2026-11-30 06:29] fix | sevra-app
 Fifth pass: both remaining in-app checks done; Home now shows a failed automation when nothing else needs attention
 
+## [2026-11-30 06:36] fix | sevra-app
+Sixth pass: engine-start wait checked without a model; header making and chat tried at 24 GB and 16 GB Mac sizes; header compression measured
+

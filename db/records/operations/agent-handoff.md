@@ -44,7 +44,7 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 
 - Whether submitting a form from chat keeps its confirmation now that SQL writes directly. The plan keeps it.
 - Whether to remove the lower-level CLI commands that the tools now cover. They are listed under `sevra help all`, and tests and scripts use them.
-- Whether the prepared prompt's size, about 0.6 GB in every build, is acceptable. The 8 GiB disk cache quota holds a full context on Inkling, about 6.7 GB, and needs no decision.
+- Whether the prepared prompt's size, about 0.6 GB in every build, is acceptable. It does not compress (607 MB to 534 MB), so only shorter instructions would shrink it. The 8 GiB disk cache quota holds a full context on Inkling and needs no decision.
 - The smallest Mac Sevra supports. The installer now needs about 12 GiB free or reclaimable to make the prepared prompt, and no Mac under 48 GB has been tried.
 - Whether to make the saved-change format smaller. A changed row costs about 6 KB of saved change and about 9 KB in the file, and one save holds 64 MB, which is what holds sql to 5,000 changed rows a call.
 
@@ -57,7 +57,7 @@ The limits the November 29 review left in place are listed with their reasons in
 - The light set passed 11 of 11 in each of its two runs on the installed builds of November 30. The evidence now keeps each call's timings.
 - On Inkling 2 Mini the failure evals passed 3 of 4 before the last month rule and were not run again: failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
 - One call in a batch sometimes took 10 to 25 times longer on Inkling. The likely cause is an engine started while the one before was still giving back its memory, which chose a small engine; a start now waits up to two seconds for that. Not yet confirmed by a caught instance: the job evidence keeps each engine's size (`requestedMemoryBytes`) and each call's timings, so read those if it happens again.
-- Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. This was not run on a Mac with less than 48 GB.
+- Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. No Mac under 48 GB was used, but this Mac acted as a 24 GB and a 16 GB one (`SEVRA_ACT_AS_MEMORY_GIB`, `SEVRA_ACT_AS_FREE_GIB`, which only lower the readings): the header was made and chat jobs passed at 32K of context on 9 and 10 GiB engines, three to five times slower.
 - Undo reaches an earlier change while the rows it touched are unchanged. sql reads tables of up to 100,000 rows in all and changes at most 5,000 rows of a table in one call: one save holds at most 64 MB of saved change, about 6 KB a changed row.
 - In sql, `sum`, `total`, `avg` and `round` work on numbers as written. Arithmetic with `+ - * /` is binary.
 - An automation whose tool was changed does not run until it is saved again; Home says why. Automations run only while Sevra is the frontmost app.
