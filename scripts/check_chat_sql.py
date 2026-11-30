@@ -60,6 +60,25 @@ with tempfile.TemporaryDirectory() as folder:
     import time as _time
     clock = sql(extra, "SELECT unixepoch('now'), datetime(unixepoch('now'), 'unixepoch') = datetime('now')")
     expect('epoch seconds are the real count', abs(int(rows(clock)[0][0]) - _time.time()) < 120 and rows(clock)[0][1] == '1', rows(clock))
+    # Undo of an earlier change while later ones touched other rows, and numbers never reused.
+    def undo(target, token):
+        return target.run('tool', 'run', {'action': {'name': 'table.undo_sql', 'arguments': {'token': token}}})
+    sql(extra, "CREATE TABLE inv (id INTEGER PRIMARY KEY, name TEXT, amt REAL)", "INSERT INTO inv (name, amt) VALUES ('a', 1), ('b', 2)")
+    first = sql(extra, "INSERT INTO inv (name, amt) VALUES ('c', 3)")['undo']
+    second = sql(extra, "UPDATE inv SET amt = 9 WHERE name = 'a'")['undo']
+    third = sql(extra, "UPDATE inv SET amt = 7 WHERE name = 'c'")['undo']
+    expect('an earlier change undoes when its rows are untouched', undo(extra, second).get('undone') is True)
+    try:
+        undo(extra, first)
+        expect('a change whose row changed later is not undone', False)
+    except CLIError as error:
+        expect('the refusal says why', 'same rows' in error.message, error.message)
+    undo(extra, third)
+    expect('it undoes once the later change is undone', undo(extra, first).get('undone') is True)
+    left = sql(extra, "SELECT name, amt FROM inv ORDER BY id")
+    expect('the table is back where it began', rows(left) == [['a', '1'], ['b', '2']], rows(left))
+    again = sql(extra, "INSERT INTO inv (name, amt) VALUES ('d', 4)", "SELECT id FROM inv WHERE name = 'd'")
+    expect('an undone row number is not reused', rows(again, 1) == [['4']], rows(again, 1))
     parts(book)
     levels(book)
     start = book.values(SUPPLIERS)

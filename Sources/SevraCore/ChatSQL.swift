@@ -707,15 +707,43 @@ extension Workbook {
         case .shape: if table.definitionID != step.after { return "fixed" }
         case .rows:
           if table.archived { return "fixed" }
-          let access = try NativeAppAccess(
-            workbook: self, table: table, requestSourceID: nil, cancellation: .init())
-          defer { access.revoke() }
-          guard let now = try nativeAppReversal(access, original: step.operation), !now.redo
-          else { return "fixed" }
+          // A change can be undone while every row it left is still as it left it, whatever
+          // was saved to other rows of the table since.
+          guard try rowsStepHolds(step.operation) else { return "fixed" }
         }
       }
       return "saved"
     }
+  }
+
+  /// Whether a saved row change can still be taken back: nothing has reversed it, and each row
+  /// its reversal would touch is still the version the change left.
+  func rowsStepHolds(_ operation: String) throws -> Bool {
+    guard
+      let original = try db.execute(
+        "SELECT result FROM operations WHERE id=? AND kind='native_app_transaction'",
+        [.string(operation)]
+      ).first
+    else { return false }
+    let reversed =
+      try db.scalar(
+        "SELECT count(*) FROM operations WHERE kind='native_app_transaction' AND json_extract(request,'$.arguments.undo')=?",
+        [.string(operation)]
+      ).int ?? 0
+    guard reversed == 0 else { return false }
+    for inverse in try Value.parse(original["result"]!.text)["inverse"].array {
+      guard let id = inverse["id"].string else { continue }
+      guard try currentVersion(matching: id) != nil else { return false }
+    }
+    return true
+  }
+  /// The current version of the row an undo names, when that row is still as the change left
+  /// it: the same version, or a later one with the same cells and state, as after a later
+  /// change to it was itself undone.
+  func currentVersion(matching id: String) throws -> String? {
+    guard let left = try? item(id), let now = try? item(left.logicalID) else { return nil }
+    if now.id == left.id { return now.id }
+    return now.data == left.data && now.status == left.status ? now.id : nil
   }
 
   /// One Undo for everything a sql call saved: rows, new tables and table shapes.
@@ -735,7 +763,7 @@ extension Workbook {
       try require(state != "undone", "sql_undo", "That change is already undone.")
       try require(
         state == "saved", "sql_undo",
-        "Undo reaches the latest change to each table, and a later change to one of this call's tables was saved or undone since, so this change can no longer be undone as a whole. Put the values back with sql instead, and say so.")
+        "A later change touched the same rows or the table's shape, so this change can no longer be undone as a whole. Put the values back with sql instead, and say so.")
       let steps = try chatSQLSteps(token)
       try withChatChangeActor(needed: true, cancellation: cancellation) {
         try undoChatSQLSteps(steps, token: token + "~undo", cancellation: cancellation)

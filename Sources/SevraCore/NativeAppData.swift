@@ -274,7 +274,15 @@ extension Workbook {
                 && priorRequest["digest"] == .string(access.package.digest),
               "app_undo", "This receipt belongs to another app version.")
             let priorResult = try Value.parse(original["result"]!.text)
-            requested = priorResult["inverse"].array
+            // A row that a later change touched and its own undo put back holds the same
+            // cells under a newer version. The reversal is aimed at that version.
+            requested = try priorResult["inverse"].array.map { inverse in
+              guard case .object(var fields) = inverse, let id = fields["id"]?.string,
+                let now = try currentVersion(matching: id), now != id
+              else { return inverse }
+              fields["id"] = .string(now)
+              return .object(fields)
+            }
             behaviorCommand = priorResult["excelAction"] == .bool(true)
           } else if operations.contains(where: { $0["op"] == .string("excel_action") }) {
             try require(
