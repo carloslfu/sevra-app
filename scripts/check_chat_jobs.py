@@ -329,7 +329,7 @@ def supplier_claims(text):
     the claim is the whole sentence, less what a comparison word gives the other side: the
     text before the name back to the last comparison word, and after it up to the next one.
     In a sentence that names both, each name's claim runs to the next name or comparison word
-    and stops at a comma, unless the commas only set off an aside right after the name, as in
+    and stops at a comma, colon or dash, unless the commas only set off an aside right after the name, as in
     "Cedar Tools, at 24, is cheaper". The first name also takes the text before it."""
     for sentence in re.split(r'(?<!\d)[.;!?\n](?!\d)', text):
         parts = SUPPLIER.split(sentence)
@@ -338,7 +338,7 @@ def supplier_claims(text):
             before = COMPARED.split(parts[index - 1])[-1] if index == 1 else ''
             after = COMPARED.split(parts[index + 1])[0]
             if len(named) > 1:
-                pieces = after.split(',')
+                pieces = re.split(r'[,:\u2014\u2013]', after)
                 bare = re.fullmatch(r"\s*(?:Supply|Tools)?(?:'s?)?\s*", pieces[0])
                 after = ','.join(pieces[:3]) if bare and len(pieces) >= 3 else pieces[0]
             yield parts[index], before + parts[index] + after
@@ -365,6 +365,7 @@ def swapped_self_test():
         'The cheaper supplier is Oak Supply: 24 against 27.5 for Cedar Tools, a difference of 3.50 or 12.73% lower.',
         'Oak Supply (24) is cheaper than Cedar Tools (27.5) by 3.50, which is 12.73% lower.',
         'That is 12.73% lower than Cedar Tools. Oak Supply is cheaper at 24 versus 27.5.',
+        "Oak Supply has the lower total: 24.00 vs Cedar Tools' 27.50 \u2014 3.50 lower, which is 12.73% lower than Cedar Tools' total.",
     ]
     wrong = [
         "Cedar Tools has the lower total at 24, compared to Oak Supply's 27.5.",
