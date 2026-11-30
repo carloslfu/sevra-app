@@ -113,6 +113,40 @@ import SevraCore
       await ws.automation.controller.reload()
       events.append("Synthetic device registry only. No scheduler timer is running.")
     }
+    if id == "home.automation-problem" {
+      // An automation enabled on this Mac whose tool was changed afterwards. The real
+      // controller checks it once, refuses to start it and gives Home the reason.
+      _ = try b.chatSaveTool(
+        name: "blank_quotes", description: "Quotes with no cost.", inputs: [],
+        statements: ["SELECT supplier FROM supplier_comparison WHERE cost IS NULL"],
+        source: nil, token: "catalog-problem-check", requestSourceID: nil)
+      _ = try b.chatSaveTool(
+        name: "remove_blank_quotes", description: "Removes quotes with no cost.", inputs: [],
+        statements: ["DELETE FROM supplier_comparison WHERE cost IS NULL"],
+        source: nil, token: "catalog-problem-tool", requestSourceID: nil)
+      let content = try b.boundAutomation(
+        .object([
+          "kind": .string("automation"), "title": .string("Remove blank quotes"),
+          "description": .string("Removes quotes with no cost when one appears."),
+          "payload": .object([
+            "policy": .string("check-v1"), "check": .object(["name": .string("blank_quotes")]),
+            "tool": .object(["name": .string("remove_blank_quotes")]),
+          ]),
+        ]), token: "catalog-problem-automation", requestRunID: nil, requestSourceID: nil,
+        cancellation: .init())
+      let saved = try b.saveApplicationDefinition(logicalID: identifier(), content: content)
+      try await ws.automation.controller.enable(
+        b, exactID: saved.id, expectedGeneration: 0, allowAI: false,
+        actor: .human("Catalog.synthetic"))
+      _ = try b.chatSaveTool(
+        name: "remove_blank_quotes", description: "Removes quotes with no cost or supplier.",
+        inputs: [],
+        statements: ["DELETE FROM supplier_comparison WHERE cost IS NULL OR supplier IS NULL"],
+        source: nil, token: "catalog-problem-tool-2", requestSourceID: nil)
+      ws.automation.controller.poll(now: Date().addingTimeInterval(120))
+      await ws.automation.controller.waitForCurrentPoll()
+      events.append("Synthetic device registry. The controller checked the automation once.")
+    }
     if ["visual.image", "home.component.image"].contains(id),
       ["Failure", "Missing", "Corrupt"].contains(variant)
     {

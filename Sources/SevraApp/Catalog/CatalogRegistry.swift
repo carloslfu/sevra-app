@@ -158,6 +158,7 @@ enum CatalogRegistry {
       ("embedded", "Embedded mini app"), ("layout", "Layout and history"),
       ("comparison", "Responsive comparison"), ("limits", "Composition limits"),
       ("counter", "Count with a button"),
+      ("automation-problem", "Automation could not run"),
     ] {
       add(
         "home." + id, title, "Home & spaces", "Sources/SevraApp/HomeViews.swift",
