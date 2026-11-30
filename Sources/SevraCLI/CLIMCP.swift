@@ -78,7 +78,7 @@ enum MCPServer {
         .object([
           "protocolVersion": .string(versions.contains(asked) ? asked : versions[0]),
           "capabilities": .object(["tools": .object(["listChanged": .bool(false)])]),
-          "serverInfo": .object(["name": .string("sevra"), "version": .string("0.1.0-preview.2")]),
+          "serverInfo": .object(["name": .string("sevra"), "version": .string("0.1.0-preview.3")]),
           "instructions": .string(AgentGuide.guide),
         ]))
     case "ping":

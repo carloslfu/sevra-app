@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from package_app_worker import package
+import prompt_header
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -56,6 +57,11 @@ def main():
             'CFBundleIdentifier': 'com.sevra.native-app-authoring-checks.' + suffix,
             'CFBundleExecutable': 'checks', 'CFBundleName': 'Authoring Checks', 'CFBundlePackageType': 'APPL'}))
         package(app, binary)
+        if live:
+            # Inside an app the engine reads the header only from the app's own resources, so a
+            # live run needs one placed there. The packaged command line of the same source makes
+            # it: a debug build has no engine to make one with.
+            prompt_header.place(ROOT / 'output/native/bin/sevra', app, required=True)
         subprocess.run(['codesign', '--force', '--sign', '-', str(app / 'Contents/MacOS/sevra-extract')], check=True)
         subprocess.run(['codesign', '--force', '--sign', '-', str(app)], check=True)
         subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)

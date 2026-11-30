@@ -293,6 +293,44 @@ actor ReadGate {
     print(
       "PASS deterministic out-of-order reads, stale errors and cancellation cannot replace the latest page"
     )
+    // A cell open in the editor keeps what was typed when the table reloads. The reload finds
+    // the open cell through the field editor's delegate, so this needs a real, offscreen window.
+    let editWindow = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 640, height: 320), styleMask: [.titled],
+      backing: .buffered, defer: false)
+    editWindow.isReleasedWhenClosed = false
+    let editScroll = NSScrollView(frame: editWindow.contentLayoutRect)
+    let editTable = GridTable()
+    let editCoordinator = view(try book.tablePage(id)).makeCoordinator()
+    editTable.delegate = editCoordinator
+    editTable.dataSource = editCoordinator
+    editScroll.documentView = editTable
+    editWindow.contentView = editScroll
+    let beforeTyping = try book.tablePage(id)
+    view(beforeTyping).update(editTable, coordinator: editCoordinator)
+    editTable.layoutSubtreeIfNeeded()
+    editTable.focusCell(row: 0, column: 1)
+    editTable.beginCellEditing()
+    guard let typing = editWindow.firstResponder as? NSTextView, typing.isFieldEditor else {
+      throw SevraError("test", "The cell editor did not open")
+    }
+    typing.string = "77"
+    var neighbor = beforeTyping.rows[1].data.object
+    neighbor["supplier"] = .string("Reload Supply")
+    _ = try other.editRow(beforeTyping.rows[1].id, values: neighbor)
+    view(try book.tablePage(id)).update(editTable, coordinator: editCoordinator)
+    for _ in 0..<5 { try await Task.sleep(nanoseconds: 50_000_000) }
+    guard let reopened = editWindow.firstResponder as? NSTextView, reopened.isFieldEditor else {
+      throw SevraError("test", "The reload closed the cell editor")
+    }
+    try expect(reopened.string == "77", "The reload lost what was typed: \(reopened.string)")
+    let typedColumn = editTable.tableColumns[1].identifier.rawValue
+    try expect(
+      try book.item(beforeTyping.rows[0].logicalID).data[typedColumn]
+        == beforeTyping.rows[0].data[typedColumn],
+      "Text still being typed was saved by the reload")
+    editWindow.close()
+    print("PASS a cell open in the editor keeps what was typed through a reload, unsaved")
     try expect(try book.verify()["ok"] == .bool(true), "Workbook integrity failed")
     try await checkTableUpdateSession()
     try checkTableClipboard()

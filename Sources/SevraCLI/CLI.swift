@@ -80,7 +80,7 @@ import SevraProduct
       return .string(args.dropFirst().first == "all" ? help : start)
     }
     if command == "version" || command == "--version" {
-      return .object(["version": .string("0.1.0-preview.2"), "engine": .string(ProductAI.revision)])
+      return .object(["version": .string("0.1.0-preview.3"), "engine": .string(ProductAI.revision)])
     }
     if command == "schedule-preview" {
       return try runSchedulePreview(args, cancellation: cancellation)
@@ -989,7 +989,7 @@ import SevraProduct
 
   /// The front page: the tools Sevra's chat model uses, then the commands for whole workbooks.
   static let start = """
-    Sevra 0.1.0 development CLI. Every result is JSON; errors exit nonzero.
+    Sevra command line; sevra version names this build. Every result is JSON; errors exit nonzero.
     Agents: run sevra agent first. It prints how to use these tools in this version, as plain text.
     MCP: sevra mcp [WORKBOOK] serves search, read, sql, run and save over stdio.
     Work in a workbook with the tools Sevra's chat model uses:
@@ -1008,7 +1008,7 @@ import SevraProduct
     help all lists every command, including lower-level inspection and repair.
     """
   static let help = """
-    Sevra 0.1.0 development CLI. Every result is JSON; errors exit nonzero.
+    Sevra command line; sevra version names this build. Every result is JSON; errors exit nonzero.
     agent (the agent guide as plain text) | mcp [WORKBOOK] (the chat tools over MCP on stdio)
     header make DIRECTORY [MODEL_DIRECTORY] | header status [DIRECTORY]
     tools WORKBOOK | tool-enable WORKBOOK NAME | tool-disable WORKBOOK NAME | tool-remove WORKBOOK NAME
