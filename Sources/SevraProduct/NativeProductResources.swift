@@ -103,7 +103,6 @@ enum NativeProductResources {
   /// the installed model and this build's engine and launch values.
   static func makeHeader(output: URL, modelsRoot: URL, progress: (String) -> Void) throws -> Value {
     let identity = try headerIdentity()
-    let configuration = try Self.configuration(modelsRoot: modelsRoot)
     let pack = try SplashModelPack.selected()
     guard
       FileManager.default.fileExists(
@@ -117,6 +116,8 @@ enum NativeProductResources {
         "The local model is not installed, so no prompt header can be made. Download it in Sevra's Model Settings or with sevra model-setup, then run this again."
       )
     }
+    // After the model check, so a Mac without the model, such as hosted CI, packages without one.
+    let configuration = try Self.configuration(modelsRoot: modelsRoot)
     let assembly = try SplashModelPreparation.installed(pack: pack, modelsRoot: modelsRoot)
     if case .present(let folder, let manifest) = PromptHeader.state(at: output, identity: identity),
       manifest.assemblyKey == PromptHeader.assemblyKey(assembly)
