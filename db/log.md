@@ -409,3 +409,9 @@ A reply stating a percentage fall is no longer refused: the percentage check com
 ## [2026-11-30 01:44] install | sevra-app
 Installed the build with the percentage fix; UUID 3F368AE9-89DD-3D13-8463-EB1C0A6329C9 matches output/native, header inputs 66292e47 reused, 5,967 tokens present
 
+## [2026-11-30 04:32] fix | sevra-app
+Fixed the findings of the November 29 whole-app review, group by group: sql and tables, answer checks, views, saved tools and automations, import and search, the app window, mini apps, the command line and MCP, the installer and the eval graders. No-model suites pass (core 254/174/170, agent 81). Limits that stay are listed in records/reviews/whole-app-review-fixes-2026-11-29
+
+## [2026-11-30 04:32] install | sevra-app
+Installed the build with the review fixes; app UUID A716954F-E609-3E4A-871C-CF68F0814546 matches output/native, header inputs e815467b made again, 6,012 tokens present; light set 10 of 11 once (draft.change: the model's draft slip, refused safely, refusal reworded, not rerun)
+

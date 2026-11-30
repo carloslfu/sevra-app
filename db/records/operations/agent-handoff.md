@@ -54,6 +54,7 @@ The limits the November 29 review left in place are listed with their reasons in
 
 - A release claims only the chips its header tests passed on, so far an Apple M5 Pro. The eight header tests were last run on the earlier model, not on Inkling.
 - There are 36 model jobs: 11 in the light set, 4 failure evals and 21 others. Of the 21, 17 ran once on Inkling on November 29 and 16 passed; the app job cannot finish through the CLI, where saving an app needs the app window. The four `defaults.*` jobs have never run on Inkling.
+- The light set passed 10 of 11 in its one run on the build with the review fixes, November 29. `draft.change` failed on a known slip: the model sent the UPDATE without `draft`, was refused twice and nothing was applied. The refusal now says how to send a draft; the job was not run again.
 - On Inkling 2 Mini the failure evals passed 3 of 4 before the last month rule and were not run again: failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
 - One call in a batch sometimes takes 10 to 25 times longer than usual on Inkling, unexplained. A call now has time for its whole reply, so a slow one does not end the request.
 - Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. This was not run on a Mac with less than 48 GB.

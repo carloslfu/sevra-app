@@ -2,7 +2,7 @@
 type: review
 id: 01m8n9kxyq9yfc0c3cctjztrs4
 created: 2026-11-30T03:57:43.255310+00:00
-updated: 2026-11-30T03:57:43.277330+00:00
+updated: 2026-11-30T04:32:02.059010+00:00
 summary: What the ten-pass review of November 29 found, what was fixed for each finding and which limits stay.
 title: Whole-app review fixes
 ---
@@ -126,3 +126,11 @@ These were found and are not changed. Each is a design choice, needs the owner, 
 - **Header making on a Mac with less than 48 GB** follows the app's own memory rule now but was not run on such a Mac.
 - **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) are not explained. The longer per-call limit keeps a slow call from ending the request; it does not make it fast.
 - **Four model jobs have never run on Inkling**: `defaults.home_counter`, `defaults.log_visit`, `defaults.mark_paid` and `defaults.stock_overview`. There are 36 jobs: 11 in the light set, 4 failure evals and 21 others, of which 17 ran once on November 29.
+
+## Build and model check
+- **Build:** `scripts/build_native.sh` on the fixed source. The instructions changed, so the prompt header was made again: inputs `e815467b`, 6,012 tokens, 611 MB. The first try was refused by the memory check, 7.4 GB reclaimable against the 17 GB a load needs, and the build ran once memory was free. Nothing was overridden.
+- **Install:** `scripts/install.sh --no-build`. The installed app's executables carry the same UUIDs as `output/native` (`A716954F-E609-3E4A-871C-CF68F0814546` for the app), and `sevra header status` reports the header present. `scripts/check_install.py` passed.
+- **Light set, one run, on the build before the last wording change:** 10 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light/`. `draft.change` failed: asked for a draft, the model sent the UPDATE without `draft` and with a stray `tool` field, twice, and the host closed the request. Nothing was applied, and the reply said so and ended as interrupted. This is the slip the eval audit had already seen on Inkling: a call's fields are written in name order, so a model that starts with `statements` can no longer add `draft`. The refusal now says to start the call with `draft: true` and leave `tool` out. The job was not run again, under the one-run rule, so whether the new wording is enough is not known.
+- **In the installed app, once, on a scratch workbook:** a cell was changed, Tab pressed and the next cell typed into at once. The second editor stayed open through the first cell's save and both values were saved. The other interface changes (queue, Settings download, rename, Home's automation row, the Tools list button) were built and compiled into the catalog but not exercised by hand.
+- **A real kill:** a two-table move of 1,500 rows was killed with SIGKILL between its steps, leaving 500 rows in one table and none in the other. After the mark aged, the next sql call found 2,000 and 0 again, and `verify` passed.
+- **Not pushed.** The commits are local on `main`.
