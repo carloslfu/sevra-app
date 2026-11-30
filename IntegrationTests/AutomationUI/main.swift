@@ -498,6 +498,58 @@ if ProcessInfo.processInfo.environment["SEVRA_TOOL_GRANTS"] == nil {
     try expect(try book.workflowRuns().count == 2)
     _ = try book.verify()
   }
+  await check("an automation whose tool was changed starts nothing and says why") {
+    let (book, _) = try fixture(root, "ChangedTool")
+    let source = try book.addItem(
+      category: "source", kind: "observation", title: "Stock count", status: "accepted")
+    _ = try book.createDataset(
+      title: "Parts",
+      columns: [
+        .init(id: "name", title: "Name"), .init(id: "qty", title: "Qty", type: "decimal"),
+      ], rows: [["name": .string("bolts"), "qty": .string("20")]], sourceID: source.id)
+    _ = try book.chatSaveTool(
+      name: "low_stock", description: "Parts below ten.", inputs: [],
+      statements: ["SELECT name FROM parts WHERE qty < 10"], source: nil, token: "low",
+      requestSourceID: nil)
+    _ = try book.chatSaveTool(
+      name: "top_up", description: "Refill low parts.", inputs: [],
+      statements: ["UPDATE parts SET qty = 50 WHERE qty < 10"], source: nil, token: "top",
+      requestSourceID: nil)
+    let content = try book.boundAutomation(
+      .object([
+        "kind": .string("automation"), "title": .string("Refill"),
+        "description": .string("Refill parts that run low"),
+        "payload": .object([
+          "policy": .string("check-v1"), "check": .object(["name": .string("low_stock")]),
+          "tool": .object(["name": .string("top_up")]),
+        ]),
+      ]), token: "refill", requestRunID: nil, requestSourceID: nil, cancellation: .init())
+    let definition = try book.saveApplicationDefinition(logicalID: identifier(), content: content)
+    let owner = NativeAutomationController(registry: registry("Registry-Tool"), runner: runner)
+    try await owner.enable(
+      book, exactID: definition.id, expectedGeneration: 0, allowAI: false, now: start)
+    let grant = owner.grants[0].id
+    owner.poll(now: due)
+    await owner.waitForCurrentPoll()
+    try expect(owner.problems[grant] == nil, owner.problems[grant] ?? "")
+    _ = try book.chatSaveTool(
+      name: "top_up", description: "Refill low parts to sixty.", inputs: [],
+      statements: ["UPDATE parts SET qty = 60 WHERE qty < 10"], source: nil, token: "top-2",
+      requestSourceID: nil)
+    _ = try book.chatSQL(
+      statements: ["UPDATE parts SET qty = 4"], readOnly: false, token: "low-now",
+      requestSourceID: nil)
+    let revision = try book.revision()
+    owner.poll(now: due.addingTimeInterval(20))
+    await owner.waitForCurrentPoll()
+    let problem = owner.problems[grant] ?? ""
+    try expect(
+      problem.contains("top_up was changed after") && problem.contains("save this automation again"),
+      problem)
+    // No run was started and nothing was written, so the low row still counts as new later.
+    try expect(try book.workflowRuns().isEmpty && book.revision() == revision)
+    _ = try book.verify()
+  }
   await check("driver defers while inactive, stays write-free while idle and completes one due run")
   {
     let (book, definition) = try fixture(root, "Driver")
