@@ -156,6 +156,24 @@ extension Workbook {
 
   /// No workbook lock is held during file extraction/inspection. Attempt fencing prevents a
   /// cancelled or superseded worker from replacing a newer result. Table batches are resumable.
+  /// Names the tables whose first row stayed a row. Nothing in an all-text sheet with plain
+  /// headings tells a heading from a first entry, so the person is told and can say which.
+  private func lettered(_ tables: [String]) -> String {
+    let kept = tables.compactMap { try? dataset($0) }.filter { table in
+      guard table.rowCount >= 2,
+        table.columns.enumerated().allSatisfy({ $1.title == Self.spreadsheetColumn($0) }),
+        let first = try? rows(table.id).first
+      else { return false }
+      // A first row with a blank or a number in it cannot be a row of headings.
+      return table.columns.allSatisfy {
+        let text = first.data[$0.id].text
+        return !text.isEmpty && (try? Numbers.decimal(text)) == nil
+      }
+    }.map(\.title)
+    guard !kept.isEmpty else { return "" }
+    return " The first row of " + kept.joined(separator: " and ")
+      + " was kept as a row, with columns named A, B, C, because nothing in the sheet marks it as headings. If it names the columns, ask in chat to use the first row as the column names."
+  }
   private static func savedValueDetail(_ formulas: (recalculating: Int, saved: Int)?) -> String {
     let created = "Saved-value tables created."
     guard let formulas else { return created }
@@ -318,7 +336,7 @@ extension Workbook {
           tables.isEmpty
             ? "Original saved. No nonempty tables were found. Excel continuity is not implemented."
             : format == .xlsx
-              ? Self.savedValueDetail(formulas)
+              ? Self.savedValueDetail(formulas) + (formulas == nil ? lettered(tables) : "")
               : "Working tables created from delimited values. The first row supplies the headings."
         )
       }

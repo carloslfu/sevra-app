@@ -1034,6 +1034,13 @@ check("an XLSX sheet without formulas takes its header row as column names and t
   try expect(tables[0].rowCount == 2)
   try expect(try book.rows(tables[0].id).first?.data[tables[0].columns[0].id].text == "Rent")
   try expect(tables[1].columns.map(\.title) == ["A", "B"] && tables[1].rowCount == 2)
+  // Brought in through the app's intake, the result says which first row stayed a row.
+  let again = temp.appendingPathComponent("Budget again.xlsx")
+  try FileManager.default.copyItem(at: path, to: again)
+  let job = try book.captureIntake(again, role: .values)
+  let done = try book.runIntake(job.id)
+  try expect(done.state == "ready" && done.detail.contains("Notes was kept as a row"))
+  try expect(!done.detail.contains("Budget and"))
 }
 check("multi-sheet XLSX import reports rows across every sheet") {
   let path = temp.appendingPathComponent("Two sheets.xlsx")
