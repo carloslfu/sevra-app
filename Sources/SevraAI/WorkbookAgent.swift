@@ -389,6 +389,7 @@ public enum WorkbookAgent {
       // A chat change that empties, removes or mostly rewrites a table waits for the person.
       tools.confirmsLargeChanges = excelConversion == nil
       tools.requestNow = requestNow
+      tools.requestText = submittedText
       // Storage and progress metadata are host context, not more user text.
       // Keep the submitted request intact and expose its Source for provenance,
       // without making that Source sound like a document the user asked to find.

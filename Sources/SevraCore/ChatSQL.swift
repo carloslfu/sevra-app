@@ -63,6 +63,18 @@ extension Workbook {
           changes.map { tally.total($0.table.id, $0.table.title, $0.table.rowCount, $0.deleted, $0.updated) }
             + reshapes.filter(\.archived).map {
               .init(title: $0.table.title, rows: $0.table.rowCount, deleted: -1, updated: 0)
+            }
+            + reshapes.filter { !$0.archived }.compactMap { reshape -> LargeChange? in
+              // A removed column that held values goes with them, so the person is asked.
+              let kept = Set((reshape.columns ?? reshape.table.columns).map(\.id))
+              let gone = reshape.table.columns.filter {
+                !kept.contains($0.id) && $0.formula == nil
+              }
+              guard !gone.isEmpty else { return nil }
+              var change = LargeChange(
+                title: reshape.table.title, rows: reshape.table.rowCount, deleted: 0, updated: 0)
+              change.columns = gone.map(\.title)
+              return change
             })
       {
         return .object([
@@ -94,14 +106,29 @@ extension Workbook {
       var shaped: [Value] = []
       var current: [String: Dataset] = [:]
       var applied = 0
+      var late: [(key: String, columns: [Column])] = []
       do {
         try withChatChangeActor(needed: !draft && changing, cancellation: cancellation) {
           for reshape in reshapes {
             let before = reshape.table
+            // A required column added with a default has no values until this call's row
+            // changes fill it, so it turns required after them.
+            let known = Set(before.columns.map(\.id))
+            var columns = reshape.columns
+            if let all = columns, !reshape.archived,
+              all.contains(where: { $0.required == true && !known.contains($0.id) })
+            {
+              columns = all.map {
+                var column = $0
+                if !known.contains(column.id) { column.required = nil }
+                return column
+              }
+              late.append((reshape.key, all))
+            }
             try updateDatasetDefinition(
               before.id, expectedVersion: before.version,
               expectedDefinitionID: before.definitionID, title: reshape.title,
-              columns: reshape.columns, archived: reshape.archived ? true : nil,
+              columns: columns, archived: reshape.archived ? true : nil,
               token: token + "-shape-" + reshape.key, cancellation: cancellation)
             applied += 1
             let after = try dataset(before.id)
@@ -146,6 +173,15 @@ extension Workbook {
                 "updated": .number(Double(change.updated)),
                 "deleted": .number(Double(change.deleted)),
               ]))
+          }
+          for (key, columns) in late {
+            guard let shapedTable = current[key] else { continue }
+            let table = try dataset(shapedTable.id)
+            try updateDatasetDefinition(
+              table.id, expectedVersion: table.version,
+              expectedDefinitionID: table.definitionID, title: nil, columns: columns,
+              archived: nil, token: token + "-shape-" + key + "-required",
+              cancellation: cancellation)
           }
         }
       } catch let failure as SevraError where applied > 0 {
@@ -310,6 +346,8 @@ extension Workbook {
     public var deleted: Int
     public var updated: Int
     public var earlier = false
+    /// Columns this change removes from the table, by title.
+    public var columns: [String] = []
     public init(title: String, rows: Int, deleted: Int, updated: Int, earlier: Bool = false) {
       self.title = title
       self.rows = rows
@@ -323,9 +361,18 @@ extension Workbook {
   public static func largeChangePreview(_ tables: [LargeChange]) -> String? {
     func rows(_ n: Int) -> String { n == 1 ? "1 row" : "\(n) rows" }
     let lines = tables.filter {
-      needsConfirmation(rows: $0.rows, deleted: $0.deleted, updated: $0.updated)
+      $0.columns.isEmpty
+        ? needsConfirmation(rows: $0.rows, deleted: $0.deleted, updated: $0.updated)
+        : $0.rows > 0
     }.map { table -> String in
       let title = "“" + table.title + "”"
+      if !table.columns.isEmpty {
+        return "This removes "
+          + (table.columns.count == 1
+            ? "the column “" + table.columns[0] + "”"
+            : "the columns " + table.columns.map { "“" + $0 + "”" }.joined(separator: ", "))
+          + " from " + title + ", with its values in " + rows(table.rows) + "."
+      }
       if table.deleted < 0 {
         return "This removes the table " + title + " and its " + rows(table.rows) + "."
       }
@@ -862,6 +909,7 @@ final class SQLScratch {
       throw SevraError("sql", "The query workspace could not be opened.")
     }
     try installClock()
+    try installRound()
     try execute("PRAGMA trusted_schema=OFF")
     try execute("PRAGMA recursive_triggers=ON")
     // 4 KiB pages: 128 MiB for the copy and everything a statement builds.
@@ -957,6 +1005,38 @@ final class SQLScratch {
     }
   }
 
+  /// SQLite rounds the binary number, so round(2.675, 2) is 2.67 there. Here round works on
+  /// the number as it is written, the way a computed column does, so the two agree to the cent.
+  private func installRound() throws {
+    guard
+      sqlite3_create_function_v2(
+        handle, "round", -1, SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS, nil,
+        { context, count, values in
+          guard count == 1 || count == 2, let values, let first = values[0] else {
+            sqlite3_result_error(context, "round takes one or two values.", -1)
+            return
+          }
+          if sqlite3_value_type(first) == SQLITE_NULL
+            || (count == 2 && sqlite3_value_type(values[1]) == SQLITE_NULL)
+          {
+            sqlite3_result_null(context)
+            return
+          }
+          let number = sqlite3_value_double(first)
+          let places = count == 2 ? max(0, min(15, Int(sqlite3_value_int64(values[1])))) : 0
+          guard number.isFinite, abs(number) < 1e15,
+            var written = Decimal(string: String(format: "%.15g", number))
+          else {
+            sqlite3_result_double(context, number)
+            return
+          }
+          var rounded = Decimal()
+          NSDecimalRound(&rounded, &written, places, .plain)
+          sqlite3_result_double(context, NSDecimalNumber(decimal: rounded).doubleValue)
+        }, nil, nil, nil) == SQLITE_OK
+    else { throw SevraError("sql", "The query workspace could not be opened.") }
+  }
+
   /// SQLite's date functions read 'now' as UTC. Here they read the Mac's local time, fixed
   /// for the call: each one replaces 'now' with that time and asks a plain copy of SQLite.
   private func installClock() throws {
@@ -1004,7 +1084,28 @@ final class SQLScratch {
       }
     }
     // With no time value the functions mean now.
-    if count <= at { binds.append((clockText, -1)) }
+    if count <= at {
+      binds.append((clockText, -1))
+      local = true
+    }
+    // Written times are this Mac's local time, and seconds since 1970 are the real count:
+    // a local time is turned to UTC on its way to seconds, and seconds are shown as local time.
+    let modifiers = Set((0..<count).filter { $0 > at }.compactMap(text))
+    let toSeconds = name == "unixepoch" || (name == "strftime" && (text(0) ?? "").contains("%s"))
+    let zoned = modifiers.contains("utc") || modifiers.contains("unixepoch")
+    if toSeconds, !zoned {
+      let written = count > at ? text(at) : nil
+      let plain =
+        written.map {
+          $0.range(of: #"^\d{4}-\d{2}-\d{2}([ t]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?$"#, options: .regularExpression)
+            != nil
+        } ?? false
+      if local || (plain && !modifiers.contains("localtime")) { binds.append(("utc", -1)) }
+    } else if !toSeconds, modifiers.contains("unixepoch"), !modifiers.contains("utc"),
+      !modifiers.contains("localtime")
+    {
+      binds.append(("localtime", -1))
+    }
     var statement: OpaquePointer?
     let sql = "SELECT \(name)(" + Array(repeating: "?", count: binds.count).joined(separator: ",") + ")"
     guard sqlite3_prepare_v2(clockHandle, sql, -1, &statement, nil) == SQLITE_OK else {
@@ -1273,7 +1374,7 @@ final class SQLScratch {
             : "\(table) keeps " + names.joined(separator: ", ") + " distinct together")
           + ", and this row repeats one already there. To skip such rows use INSERT OR IGNORE; to change them use ON CONFLICT("
           + names.joined(separator: ", ")
-          + ") DO UPDATE SET. Nothing was changed.")
+          + ") DO UPDATE SET. To swap two values, move one to a spare value first. Nothing was changed.")
     }
     return SevraError(
       "sql",

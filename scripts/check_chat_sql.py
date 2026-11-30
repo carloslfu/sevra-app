@@ -45,6 +45,21 @@ def rows(result, index=0):
 
 with tempfile.TemporaryDirectory() as folder:
     book = Book(Path(folder) / 'check.sevra')
+    # A required column added with a default, written-number rounding, real epoch seconds.
+    extra = Book(Path(folder) / 'extra.sevra')
+    sql(extra, "CREATE TABLE notes (id INTEGER PRIMARY KEY, name TEXT)", "INSERT INTO notes (name) VALUES ('a'), ('b')")
+    added = sql(extra, "ALTER TABLE notes ADD COLUMN status TEXT NOT NULL DEFAULT 'open'", "SELECT status FROM notes")
+    expect('a required column with a default fills the rows there', rows(added, 1) == [['open'], ['open']], added)
+    try:
+        sql(extra, "INSERT INTO notes (name, status) VALUES ('c', NULL)")
+        expect('the added column is required afterwards', False)
+    except CLIError:
+        pass
+    rounded = sql(extra, "SELECT round(2.675, 2), round(1.005 * 100) / 100, round(-2.5), round(NULL)")
+    expect('round works on the written number', rows(rounded) == [['2.68', '1.01', '-3', None]], rows(rounded))
+    import time as _time
+    clock = sql(extra, "SELECT unixepoch('now'), datetime(unixepoch('now'), 'unixepoch') = datetime('now')")
+    expect('epoch seconds are the real count', abs(int(rows(clock)[0][0]) - _time.time()) < 120 and rows(clock)[0][1] == '1', rows(clock))
     parts(book)
     levels(book)
     start = book.values(SUPPLIERS)

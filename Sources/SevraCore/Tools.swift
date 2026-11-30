@@ -26,6 +26,9 @@ public struct WorkbookTools {
   /// in its place, matched against this moment and the save's own.
   public var requestNow: Date?
   private var nowMoments: [Date] { [requestNow, Date()].compactMap { $0 } }
+  /// The person's own message. A date or time they wrote out themselves is the fixed value
+  /// they asked for, and stays as written.
+  public var requestText = ""
   package static let guides: [String: String] = [
     "view": """
       A view is a saved page of up to 16 components. save with view: {title, definition: {version: 1, components}}. Every component has a short id of its own, a type and a visible title, and the fields its type uses. Saving a view does not open it.
@@ -355,7 +358,7 @@ public struct WorkbookTools {
       // today written out would stop matching tomorrow.
       var written: [String] = []
       for index in statements.indices {
-        let rewritten = CurrentDateLiterals.rewrite(statements[index], now: nowMoments)
+        let rewritten = CurrentDateLiterals.rewrite(statements[index], now: nowMoments, personWrote: requestText)
         statements[index] = rewritten.text
         written += rewritten.written
       }
@@ -629,7 +632,7 @@ public struct WorkbookTools {
       for index in edits.indices {
         guard var component = edits[index].component else { continue }
         var list = [component]
-        let rewritten = CurrentDateLiterals.rewrite(&list, now: nowMoments)
+        let rewritten = CurrentDateLiterals.rewrite(&list, now: nowMoments, personWrote: requestText)
         if !rewritten.isEmpty {
           component = list[0]
           edits[index].component = component
@@ -665,7 +668,7 @@ public struct WorkbookTools {
       var definition = try decodeDescriptor(
         SpaceDefinition.self, from: a["definition"], named: "definition")
       // A query that compares with today written out would go stale tomorrow.
-      let written = CurrentDateLiterals.rewrite(&definition.components, now: nowMoments)
+      let written = CurrentDateLiterals.rewrite(&definition.components, now: nowMoments, personWrote: requestText)
       try require(
         definition.app == nil, "app_check",
         "Use save_native_app to check and save programmable source.")

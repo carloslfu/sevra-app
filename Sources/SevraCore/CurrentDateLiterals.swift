@@ -23,7 +23,7 @@ public enum CurrentDateLiterals {
   /// `now` is the moments that count as now: the request's start and the save, so a value
   /// copied from the request's Now line still matches minutes later.
   public static func rewrite(
-    _ sql: String, now: [Date], timeZone: TimeZone = .current
+    _ sql: String, now: [Date], timeZone: TimeZone = .current, personWrote: String = ""
   ) -> (text: String, written: [String]) {
     guard !now.isEmpty, sql.contains("'") else { return (sql, []) }
     let format = DateFormatter()
@@ -63,6 +63,11 @@ public enum CurrentDateLiterals {
         continue
       }
       let value = String(piece.text.dropFirst().dropLast())
+      // A value the person wrote out in their message is the fixed one they asked for.
+      if value.count >= 5, personWrote.contains(value) {
+        output += piece.text
+        continue
+      }
       let before = masked[..<index].joined()
       let after = masked[(index + 1)...].joined()
       // A value a SET writes is data even though an = comes before it.
@@ -131,18 +136,20 @@ public enum CurrentDateLiterals {
   }
 
   /// A view definition's component queries, children included, rewritten. What was written.
-  public static func rewrite(_ components: inout [Component], now: [Date]) -> [String] {
+  public static func rewrite(
+    _ components: inout [Component], now: [Date], personWrote: String = ""
+  ) -> [String] {
     var written: [String] = []
     for index in components.indices {
       if let query = components[index].query {
-        let rewritten = rewrite(query, now: now)
+        let rewritten = rewrite(query, now: now, personWrote: personWrote)
         if !rewritten.written.isEmpty {
           components[index].query = rewritten.text
           written += rewritten.written
         }
       }
       if var children = components[index].children {
-        let inner = rewrite(&children, now: now)
+        let inner = rewrite(&children, now: now, personWrote: personWrote)
         if !inner.isEmpty {
           components[index].children = children
           written += inner
