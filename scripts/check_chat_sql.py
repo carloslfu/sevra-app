@@ -57,6 +57,18 @@ with tempfile.TemporaryDirectory() as folder:
         pass
     rounded = sql(extra, "SELECT round(2.675, 2), round(1.005 * 100) / 100, round(-2.5), round(NULL)")
     expect('round works on the written number', rows(rounded) == [['2.68', '1.01', '-3', None]], rows(rounded))
+    # Sums add the numbers as written, so a total equals the same total written out.
+    sql(extra, "CREATE TABLE cents (grp TEXT, amount NUMERIC, units INTEGER)")
+    sql(extra, "INSERT INTO cents (grp, amount, units) VALUES ('a', 0.1, 1), ('a', 0.2, 2), ('b', 0.7, 3), ('b', 0.1, 4), ('b', NULL, NULL)")
+    sums = sql(extra, "SELECT sum(amount) = 0.3, sum(amount), avg(units), total(amount) FROM cents WHERE grp = 'a'",
+               "SELECT grp FROM cents GROUP BY grp HAVING sum(amount) = 0.8",
+               "SELECT sum(amount), total(amount), avg(amount) FROM cents WHERE grp = 'none'",
+               "SELECT sum(amount) OVER (ORDER BY units ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM cents WHERE units IS NOT NULL ORDER BY units",
+               "SELECT sum(units), avg(amount) FROM cents")
+    got = [r.get('rows') for r in sums['results']]
+    expect('sum, total and avg add the written numbers', got == [
+        [['1', '0.3', '1.5', '0.3']], [['b']], [[None, '0', None]],
+        [['0.1'], ['0.3'], ['0.9'], ['0.8']], [['10', '0.275']]], got)
     import time as _time
     clock = sql(extra, "SELECT unixepoch('now'), datetime(unixepoch('now'), 'unixepoch') = datetime('now')")
     expect('epoch seconds are the real count', abs(int(rows(clock)[0][0]) - _time.time()) < 120 and rows(clock)[0][1] == '1', rows(clock))

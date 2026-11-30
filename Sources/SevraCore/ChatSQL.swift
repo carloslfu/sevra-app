@@ -1017,6 +1017,7 @@ final class SQLScratch {
     }
     try installClock()
     try installRound()
+    try installDecimalSums()
     try execute("PRAGMA trusted_schema=OFF")
     try execute("PRAGMA recursive_triggers=ON")
     // 4 KiB pages: 128 MiB for the copy and everything a statement builds.
@@ -1142,6 +1143,105 @@ final class SQLScratch {
           sqlite3_result_double(context, NSDecimalNumber(decimal: rounded).doubleValue)
         }, nil, nil, nil) == SQLITE_OK
     else { throw SevraError("sql", "The query workspace could not be opened.") }
+  }
+
+  /// The running state of one sum, total or avg.
+  final class DecimalSum {
+    var count = 0
+    var fractions = 0  // values that were not whole numbers
+    var loose = 0  // values too large or not finite, which only the binary sum holds
+    var whole: Int64 = 0
+    var overflowed = false
+    var exact = Decimal()
+    var binary = 0.0
+    func add(_ value: OpaquePointer?, sign: Int) {
+      guard let value, sqlite3_value_type(value) != SQLITE_NULL else { return }
+      count += sign
+      if sqlite3_value_type(value) == SQLITE_INTEGER {
+        let number = sqlite3_value_int64(value)
+        let (sum, over) =
+          sign > 0 ? whole.addingReportingOverflow(number) : whole.subtractingReportingOverflow(number)
+        whole = sum
+        if over { overflowed = true }
+        exact += Decimal(number) * Decimal(sign)
+        binary += Double(number) * Double(sign)
+        return
+      }
+      let number = sqlite3_value_double(value)
+      fractions += sign
+      binary += number * Double(sign)
+      if number.isFinite, abs(number) < 1e15,
+        let written = Decimal(string: String(format: "%.15g", number))
+      {
+        exact += written * Decimal(sign)
+      } else {
+        loose += sign
+      }
+    }
+    var number: Double { loose > 0 ? binary : NSDecimalNumber(decimal: exact).doubleValue }
+  }
+
+  /// SQLite adds binary numbers, so sum over 0.1 and 0.2 is 0.30000000000000004 and is not
+  /// equal to 0.3. Here sum, total and avg add the numbers as they are written, the way round
+  /// does, so a total compares equal to the same total written out. Whole numbers stay whole.
+  private func installDecimalSums() throws {
+    for (kind, name) in ["sum", "total", "avg"].enumerated() {
+      guard
+        sqlite3_create_window_function(
+          handle, name, 1, SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS,
+          UnsafeMutableRawPointer(bitPattern: kind + 1),
+          { context, _, values in
+            let slot = sqlite3_aggregate_context(
+              context, Int32(MemoryLayout<Unmanaged<SQLScratch.DecimalSum>?>.size))?
+              .assumingMemoryBound(to: Unmanaged<SQLScratch.DecimalSum>?.self)
+            guard let slot else { return }
+            if slot.pointee == nil { slot.pointee = Unmanaged.passRetained(SQLScratch.DecimalSum()) }
+            slot.pointee!.takeUnretainedValue().add(values?[0], sign: 1)
+          },
+          { context in
+            let kind = Int(bitPattern: sqlite3_user_data(context)) - 1
+            let slot = sqlite3_aggregate_context(context, 0)?
+              .assumingMemoryBound(to: Unmanaged<SQLScratch.DecimalSum>?.self)
+            let held = slot?.pointee
+            SQLScratch.decimalSumResult(context, kind, held?.takeUnretainedValue())
+            held?.release()
+            slot?.pointee = nil
+          },
+          { context in
+            let kind = Int(bitPattern: sqlite3_user_data(context)) - 1
+            let slot = sqlite3_aggregate_context(context, 0)?
+              .assumingMemoryBound(to: Unmanaged<SQLScratch.DecimalSum>?.self)
+            SQLScratch.decimalSumResult(context, kind, slot?.pointee?.takeUnretainedValue())
+          },
+          { context, _, values in
+            let slot = sqlite3_aggregate_context(context, 0)?
+              .assumingMemoryBound(to: Unmanaged<SQLScratch.DecimalSum>?.self)
+            slot?.pointee?.takeUnretainedValue().add(values?[0], sign: -1)
+          }, nil) == SQLITE_OK
+      else { throw SevraError("sql", "The query workspace could not be opened.") }
+    }
+  }
+
+  static func decimalSumResult(_ context: OpaquePointer?, _ kind: Int, _ sum: DecimalSum?) {
+    guard let sum, sum.count > 0 else {
+      if kind == 1 { sqlite3_result_double(context, 0) } else { sqlite3_result_null(context) }
+      return
+    }
+    switch kind {
+    case 0 where sum.fractions == 0 && sum.loose == 0:
+      if sum.overflowed {
+        sqlite3_result_error(context, "integer overflow", -1)
+      } else {
+        sqlite3_result_int64(context, sum.whole)
+      }
+    case 2:
+      let mean =
+        sum.loose > 0
+        ? sum.binary / Double(sum.count)
+        : NSDecimalNumber(decimal: sum.exact / Decimal(sum.count)).doubleValue
+      sqlite3_result_double(context, mean)
+    default: sqlite3_result_double(context, sum.number)
+    }
   }
 
   /// SQLite's date functions read 'now' as UTC. Here they read the Mac's local time, fixed

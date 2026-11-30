@@ -112,8 +112,9 @@ enum AgentGuide {
       out is saved with `date('now')` (or the matching `'now'` form) in its place.
     - Decimals come back as text with their exact digits. Do arithmetic in SQL, not in
       your head, and use `round(x, 2)` for money. `round` works on the number as
-      written, so `round(2.675, 2)` is 2.68. Compare decimals after rounding:
-      `0.1 + 0.2 = 0.3` is false, `round(0.1 + 0.2, 2) = 0.3` is true.
+      written, so `round(2.675, 2)` is 2.68. `sum`, `total` and `avg` add the numbers
+      as written too, so a sum of 0.1 and 0.2 equals 0.3. Arithmetic with `+ - * /` is
+      still binary: `0.1 + 0.2 = 0.3` is false, `round(0.1 + 0.2, 2) = 0.3` is true.
     - `"draft": true` saves UPDATEs as a proposal for the person to review instead.
     - A saved SQL tool runs with `{"tool":"NAME","values":{...}}`.
 
