@@ -2,11 +2,12 @@
 type: index
 scope: type-folder
 folder: sources/notes
-updated: 2026-11-30T03:57:43.233688Z
+updated: 2026-11-30T14:21:51.638603Z
 ---
 
 # sources/notes
 
+- [[sources/notes/2026/11/review-limits-decided]] — Carlos settles the four limits the November 29 review left open: keep 5,000 rows, 16 GB minimum, keep the header, close the slow calls.
 - [[sources/notes/2026/11/fix-everything-from-the-review]] — Carlos asks whether every finding of the whole-app review was fixed, then sets the goal to fix each one.
 - [[sources/notes/2026/11/whole-app-review-and-percentage-fix]] — Carlos asks for an adversarial review of the whole app on Inkling, then for the fix to the refused percentage falls it found.
 - [[sources/notes/2026/11/inkling-2-mini-replaces-qwen]] — Carlos asks to replace Qwen3.6 with Inkling 2 Mini in every place, after the failure-eval screen.

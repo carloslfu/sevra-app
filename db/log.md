@@ -433,3 +433,6 @@ Sixth pass: engine-start wait checked without a model; header making and chat tr
 ## [2026-11-30 06:39] fix | sevra-app
 The proposed cause of the slow calls was tested and ruled out; records corrected
 
+## [2026-11-30 14:21] update | sevra-app
+Owner settled the review's four open limits: 5,000 rows kept, 16 GB minimum, header kept, slow calls closed as not reproduced
+

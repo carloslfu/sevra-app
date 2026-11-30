@@ -1,13 +1,13 @@
 ---
 type: index
 scope: root
-updated: 2026-11-30T06:10:36.633153Z
+updated: 2026-11-30T14:21:51.638603Z
 ---
 
 # Knowledge base index
 
-## Sources (99)
-- [[sources/notes/index|Notes]] (99)
+## Sources (100)
+- [[sources/notes/index|Notes]] (100)
 
 ## Records (100)
 - [[records/operations/index|Operations]] (8)

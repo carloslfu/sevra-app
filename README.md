@@ -64,8 +64,12 @@ answers it makes, especially before acting on them.
 - Network access for the initial build, dependencies and model download.
 - **18.32 GB for model weights**, plus build and runtime working space.
 
-The current test Mac has **48 GB of unified memory**. Other memory
-configurations have not been validated. The second install pass, described under
+- **16 GB of unified memory or more.** Sevra sizes the model to the memory that
+  is free, so a smaller Mac runs a smaller context and answers more slowly.
+
+The test Mac has 48 GB. The 16 GB minimum comes from that Mac acting as a 16 GB
+and a 24 GB one, where chat worked and calls took 8 to 15 seconds instead of
+about 3. No real 16 GB Mac has been used yet. The second install pass, described under
 [Set up local AI](#set-up-local-ai), loads the model once and needs about 12 GiB
 of memory free or reclaimable at that moment. It stops and says so when there is
 less. Python is used for the build, not for running the installed model.

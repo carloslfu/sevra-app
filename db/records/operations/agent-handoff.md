@@ -44,9 +44,15 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 
 - Whether submitting a form from chat keeps its confirmation now that SQL writes directly. The plan keeps it.
 - Whether to remove the lower-level CLI commands that the tools now cover. They are listed under `sevra help all`, and tests and scripts use them.
-- Whether the prepared prompt's size, about 0.6 GB in every build, is acceptable. It does not compress (607 MB to 534 MB), so only shorter instructions would shrink it. The 8 GiB disk cache quota holds a full context on Inkling and needs no decision.
-- The smallest Mac Sevra supports. The installer now needs about 12 GiB free or reclaimable to make the prepared prompt, and no Mac under 48 GB has been tried.
-- Whether to make the saved-change format smaller. A changed row costs about 6 KB of saved change and about 9 KB in the file, and one save holds 64 MB, which is what holds sql to 5,000 changed rows a call.
+
+## Decided by the owner on November 30, 2026
+
+From [[sources/notes/2026/11/review-limits-decided]]:
+
+- sql stays at 5,000 changed rows a call. Larger changes go in batches, each with its own undo. The saved-change format is not being redesigned.
+- The smallest supported Mac is 16 GB. The README says so, with the note that it is slower and that no real 16 GB Mac has been used.
+- The 0.6 GB prepared prompt stays in every build.
+- The slow Inkling calls are closed as not reproduced. No more runs are owed for them.
 
 ## Known limits
 
@@ -56,7 +62,7 @@ The limits the November 29 review left in place are listed with their reasons in
 - There are 36 model jobs: 11 in the light set, 4 failure evals and 21 others. Of the 21, all ran once on Inkling on November 29: the four `defaults.*` jobs passed, 16 of the other 17 passed, and the app job cannot finish through the CLI, where saving an app needs the app window.
 - The light set passed 11 of 11 in each of its two runs on the installed builds of November 30. The evidence now keeps each call's timings.
 - On Inkling 2 Mini the failure evals passed 3 of 4 before the last month rule and were not run again: failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
-- One call in a batch sometimes takes 10 to 25 times longer on Inkling, unexplained: seen once in each of two light-set runs and not in the two after. An engine starting before the last one's memory was back was tested and ruled out: the memory is back before the process ends. The job evidence keeps each engine's size (`requestedMemoryBytes`), each call's timings and the Mac's paging counts during the job (`paging`), so read those when it happens again. A 20 GiB engine leaves about 6 GiB reclaimable on this Mac, so paging is the next thing to check.
+- One call in a batch took 10 to 25 times longer on Inkling once in each of two light-set runs and in none of the three after. The owner closed it as not reproduced. An engine starting before the last one's memory was back was tested and ruled out: the memory is back before the process ends. The job evidence keeps each engine's size (`requestedMemoryBytes`), each call's timings and the Mac's paging counts during the job (`paging`), so read those when it happens again. A 20 GiB engine leaves about 6 GiB reclaimable on this Mac, so paging is the next thing to check.
 - Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. No Mac under 48 GB was used, but this Mac acted as a 24 GB and a 16 GB one (`SEVRA_ACT_AS_MEMORY_GIB`, `SEVRA_ACT_AS_FREE_GIB`, which only lower the readings): the header was made and chat jobs passed at 32K of context on 9 and 10 GiB engines, three to five times slower.
 - Undo reaches an earlier change while the rows it touched are unchanged. sql reads tables of up to 100,000 rows in all and changes at most 5,000 rows of a table in one call: one save holds at most 64 MB of saved change, about 6 KB a changed row.
 - In sql, `sum`, `total`, `avg` and `round` work on numbers as written. Arithmetic with `+ - * /` is binary.
