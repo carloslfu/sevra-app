@@ -23,7 +23,7 @@ Another agent may be working in the same checkout. Commit only the files your ch
 
 ## What Sevra is
 
-A spreadsheet you run by talking to it, with a local model: chat is the input, the workbook keeps the database in typed tables with history and Undo, and spaces (Home and saved views) are the output ([[sources/notes/2026/11/chat-and-spaces-product]]). It is a free source preview for Apple silicon Macs, not a signed or notarized release.
+A spreadsheet you run by talking to it, with a local model: chat is the input, the workbook keeps the database in typed tables with history and Undo, and spaces (Home and saved views) are the output ([[sources/notes/2026/11/chat-and-spaces-product]]). It is a free source preview for Apple silicon Macs, not a signed or notarized release. The first tagged source preview, `v0.1.0-preview.1`, is a GitHub prerelease with notes and no installer, published November 29, 2026 at commit `142429f` after `scripts/check.sh` passed once. A DMG still waits for Developer ID and notarization ([[records/plans/macos-installer-and-updates]]).
 
 ## What is built, as of November 26, 2026
 
