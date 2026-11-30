@@ -217,7 +217,9 @@ public struct NativeTable: NSViewRepresentable {
     // A cell open in the editor. A reload would close it and lose what was typed.
     let editing: (cell: BoundTableCell, editor: NSTextView)? = {
       guard let editor = table.window?.firstResponder as? NSTextView, editor.isFieldEditor,
-        let cell = editor.delegate as? BoundTableCell,
+        // The field editor's delegate is the cell. Its declared type is a protocol the cell
+        // does not adopt in Swift, so the cast goes through AnyObject to be checked at run time.
+        let cell = (editor.delegate as AnyObject?) as? BoundTableCell,
         cell.enclosingScrollView?.documentView === table
       else { return nil }
       return (cell, editor)
@@ -316,7 +318,7 @@ public struct NativeTable: NSViewRepresentable {
       table.focusCell(row: row, column: column)
       table.beginCellEditing()
       guard let text = open.text, let editor = window.firstResponder as? NSTextView,
-        editor.isFieldEditor, editor.delegate is BoundTableCell
+        editor.isFieldEditor, (editor.delegate as AnyObject?) is BoundTableCell
       else { return }
       editor.string = text
       let length = (text as NSString).length

@@ -100,7 +100,7 @@ func checkFoldersAndTemplates(at root: URL) {
     let stopped = DispatchSemaphore(value: 0)
     Task {
       do {
-        try await FileTranscriber.waiting(within: stop) { Thread.sleep(forTimeInterval: 4) }
+        try await FileTranscriber.waiting(within: stop) { usleep(4_000_000) }
       } catch { if (error as? SevraError)?.code == "cancelled" { stopped.signal() } }
     }
     DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { stop.cancel() }
