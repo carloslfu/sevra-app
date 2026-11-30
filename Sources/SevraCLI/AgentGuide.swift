@@ -103,7 +103,7 @@ enum AgentGuide {
       `DEFAULT`, `NOT NULL` and `UNIQUE` for every later row, whoever adds it. A new
       row gets one more than the highest number the table has ever held, so a
       deleted row's number is not used again.
-    - One call changes at most 5,000 rows of a table, and reads tables of up to 20,000
+    - One call changes at most 5,000 rows of a table, and reads tables of up to 100,000
       rows in all. Large changes are slow: about 3 ms a row.
     - `unixepoch` and `strftime('%s', ...)` give real seconds since 1970; written
       dates and times are local.

@@ -30,6 +30,8 @@ Every change was checked with the suites that need no model after its group: the
 - **Stale Excel formulas:** when one call changes a table and reads it, and the table's Excel formulas recalculate on save, the result says the values read were from before the change.
 - **A date or time the person wrote out** in their own message is kept as the fixed value when a view or tool is saved. Only a date the model wrote for "today" becomes `date('now')`.
 - **The refusal of a repeated unique value** says how to swap two values.
+- **A deleted row's number is never given to a new row.** The workbook keeps the highest number each numbering column has held, and a new row gets one more, from sql, a saved tool, a form or an app. Deleting the last row and adding one in the same call is recorded as a delete and an insert.
+- **sql reads tables of up to 100,000 rows in all**, the size an import takes, up from 20,000. A table with nothing computed is read from its typed copy in one pass: 99,998 rows of six columns in about 3 seconds on the debug build, where 19,000 rows took 2.8 seconds before.
 
 ## What an answer may claim
 
@@ -110,9 +112,8 @@ Every change was checked with the suites that need no model after its group: the
 
 These were found and are not changed. Each is a design choice, needs the owner, or could not be fixed safely without the model or another Mac.
 
-- **A new row's number** is the largest in the table plus one, so the number of a deleted last row is used again, and deleting the last row and adding one in the same call is recorded as a change to that row. The guide says so.
 - **Comparing decimals for equality** compares binary numbers. The guide says to round first.
-- **sql reads tables of up to 20,000 rows in all, and changes at most 5,000 rows of a table in one call**, at about 3 ms a row. The guide says so.
+- **sql changes at most 5,000 rows of a table in one call**, at about 3 ms a row, because each changed row is saved with its history. The guide says so.
 - **A reply given as general knowledge is not checked for figures**, and a comparison such as "Oak is cheaper" is not held to a query when no table was read. Checking them would refuse ordinary answers that hold a number, and that trade was not tried against the model.
 - **Undo reaches the latest change to each table.** An earlier change cannot be undone after a later one, and the refusal says to put the values back with sql.
 - **A file whose name holds the search words ranks first**, and its text is returned as written. Document text is treated as data, which the planted-instruction job checks.

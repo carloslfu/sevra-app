@@ -58,7 +58,7 @@ The limits the November 29 review left in place are listed with their reasons in
 - On Inkling 2 Mini the failure evals passed 3 of 4 before the last month rule and were not run again: failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
 - One call in a batch sometimes takes 10 to 25 times longer than usual on Inkling, unexplained. A call now has time for its whole reply, so a slow one does not end the request.
 - Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. This was not run on a Mac with less than 48 GB.
-- Undo reaches the latest change to each table. sql reads tables of up to 20,000 rows in all and changes at most 5,000 rows of a table in one call.
+- Undo reaches the latest change to each table. sql reads tables of up to 100,000 rows in all and changes at most 5,000 rows of a table in one call.
 - A `sevra` installed before November 26, 2026 has no `sevra agent` or `sevra mcp`; install the app again to get them.
 - UI and VoiceOver accessibility are not qualified.
 

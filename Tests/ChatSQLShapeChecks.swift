@@ -413,4 +413,19 @@ func checkChatSQLShape(at root: URL) {
     _ = try b.verify()
   }
 
+
+  check("a plain table read in one pass holds the same cells as when read row by row") {
+    let b = try book("OnePass")
+    _ = try sql(
+      b, "CREATE TABLE stock (id INTEGER PRIMARY KEY, part TEXT, qty REAL, bin TEXT, kept TEXT DEFAULT 'yes')",
+      "INSERT INTO stock (part, qty, bin) VALUES ('Bolt', 12.50, 'A1'), ('Nut', NULL, ''), ('Wäscher 5\"', 0, NULL)",
+      "UPDATE stock SET kept = NULL WHERE part = 'Nut'")
+    let fast = try sql(b, "SELECT * FROM stock ORDER BY id", "SELECT sum(qty), count(bin), count(kept) FROM stock")
+    SQLScratch.fastFill = false
+    defer { SQLScratch.fastFill = true }
+    let slow = try sql(b, "SELECT * FROM stock ORDER BY id", "SELECT sum(qty), count(bin), count(kept) FROM stock")
+    try expect(rows(fast, 0) == rows(slow, 0) && rows(fast, 1) == rows(slow, 1), "\(rows(fast, 0)) \(rows(slow, 0))")
+    try expect(rows(fast, 0).count == 3)
+  }
+
 }

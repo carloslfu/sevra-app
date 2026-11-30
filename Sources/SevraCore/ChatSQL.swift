@@ -821,6 +821,12 @@ final class ChatSQLSession {
     try scratch.fill(named, mark: { table, column in
       try workbook.numberHighWater(table.id, column: column.id)
     }) { table in
+      // A table with nothing computed is read from its typed copy in one pass.
+      if SQLScratch.fastFill, !table.columns.contains(where: { $0.formula != nil }),
+        try workbook.sheetFormulaPlan(table.id) == nil
+      {
+        return try workbook.plainRows(table)
+      }
       var loaded: [(String, [String: Value])] = []
       while true {
         let page = try workbook.rows(table.id, offset: loaded.count, limit: 200)
@@ -844,7 +850,9 @@ final class SQLScratch {
   static let changeLimit = 5_000
   static let applySeconds: TimeInterval = 60
   static let namedRowLimit = 24
-  static let rowLimit = 20_000
+  static let rowLimit = 100_000
+  /// A check turns this off to compare the one-pass read with the row-by-row one.
+  nonisolated(unsafe) static var fastFill = true
   static let createdRowLimit = 5_000
   static let shownRows = 50
   static let shownBytes = 9_000

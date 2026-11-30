@@ -46,6 +46,18 @@ extension ManagedDatasetSchema {
     guard let raw = row["_sevra_cells"]?.string else {
       throw SevraError("managed_projection", "Missing native row metadata.")
     }
+    // Nearly every row keeps nothing beside its cells, and decoding that for each row was
+    // most of the time a large table took to read.
+    if raw == #"{"omitted":[],"originals":{}}"# {
+      var result: [String: Value] = [:]
+      for column in stored {
+        guard let scalar = row[field(column.id)] else {
+          throw SevraError("managed_projection", "Missing native column.")
+        }
+        result[column.id] = value(scalar, column: column)
+      }
+      return result
+    }
     let metadata = try JSONDecoder().decode(ManagedCells.self, from: Data(raw.utf8))
     try require(
       Set(metadata.omitted).isSubset(of: Set(stored.map(\.id)))
@@ -308,6 +320,36 @@ extension Workbook {
 }
 
 extension Workbook {
+  /// Every row of a table without computed columns, read from its typed copy in one pass: the
+  /// row version's ID and its values, in table order. Reading each row's saved version one by
+  /// one gives the same values and takes about ten times as long.
+  func plainRows(_ table: Dataset) throws -> [(String, [String: Value])] {
+    try synchronized {
+      let schema = try db.managedSchema(table.id)
+      // A column's field name is a hash of its ID: worked out once here, not for every cell.
+      let fields = schema.stored.map { (column: $0, field: schema.field($0.id)) }
+      return try db.execute(
+        "SELECT * FROM " + ChangeFormat.quote(schema.table)
+          + " ORDER BY \"_sevra_ordinal\",\"_sevra_row\""
+      ).map { row in
+        let values: [String: Value]
+        if row["_sevra_cells"]?.string == #"{"omitted":[],"originals":{}}"# {
+          var plain: [String: Value] = [:]
+          plain.reserveCapacity(fields.count)
+          for entry in fields {
+            guard let scalar = row[entry.field] else {
+              throw SevraError("managed_projection", "Missing native column.")
+            }
+            plain[entry.column.id] = schema.value(scalar, column: entry.column)
+          }
+          values = plain
+        } else {
+          values = try schema.values(row)
+        }
+        return (row["_sevra_item"]!.text, Self.activeValues(values, columns: table.columns))
+      }
+    }
+  }
   /// A new row with what its writer left out filled in: each column's default, and the next
   /// number of a numbering column. As in SQLite, a column set to nothing keeps nothing, except
   /// a numbering column, which numbers the row then too.
