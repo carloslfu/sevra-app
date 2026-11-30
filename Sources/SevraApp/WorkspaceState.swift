@@ -1,5 +1,6 @@
 import AVKit
 import AppKit
+import Combine
 import Foundation
 import SevraAI
 import SevraAppUI
@@ -453,6 +454,12 @@ struct FolderReview {
     spaceNavigation.changed = { [weak self] in self?.objectWillChange.send() }
     spaceNavigation.failed = { [weak self] in self?.error = $0 }
     conversationSession.changed = { [weak self] in self?.objectWillChange.send() }
+    // Home shows an automation that could not run, so it has to hear when that changes.
+    automationProblems = self.automation.controller.$problems
+      .removeDuplicates().dropFirst()
+      .sink { [weak self] _ in
+        DispatchQueue.main.async { self?.objectWillChange.send() }
+      }
     conversationSession.restoredDraft = { [weak self] draft in
       guard let self else { return }
       self.restoringConversation = true
@@ -466,6 +473,7 @@ struct FolderReview {
     ) { [weak self] _ in MainActor.assumeIsolated { self?.keepNotSentAsDraft() } }
   }
   private var notSentObserver: NSObjectProtocol?
+  private var automationProblems: AnyCancellable?
   private func restoreConversationPresentation() {
     restoringConversation = true
     prompt = conversationSession.state.draft

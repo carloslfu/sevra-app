@@ -12,7 +12,14 @@ extension WorkspaceState {
   }
   var hasHomeAttention: Bool {
     chatApproval != nil || pendingReview?.items.isEmpty == false || !pendingWorkflows.isEmpty
-      || !pendingExtractions.isEmpty || !unfinishedExcelImports.isEmpty
+      || !pendingExtractions.isEmpty || !unfinishedExcelImports.isEmpty || hasAutomationProblem
+  }
+  /// An automation of this workbook could not run when last tried. Without this the section
+  /// that shows it stayed hidden unless something else also needed attention.
+  var hasAutomationProblem: Bool {
+    guard let book = workbook?.id else { return false }
+    let owner = automation.controller
+    return owner.grants.contains { $0.workbookID == book && owner.problems[$0.id] != nil }
   }
   var continueSpace: Space? {
     let home = spaces.first { $0.id == "home" }
