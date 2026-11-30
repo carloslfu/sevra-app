@@ -1,0 +1,465 @@
+{
+ "date": "2026-11-30T04:33:18Z",
+ "commit": "a45a005ac991322c6970b29051ebb5fcfb3a685b",
+ "workingTreeChanges": [],
+ "cliSHA256": "e9c3d3133964d37e340b77e05e38eda7ba5364a03f435ad8f8b461aef75d14f5",
+ "cliVersion": {
+  "engine": "splash-1.7.3",
+  "version": "0.1.0-dev"
+ },
+ "method": "scripts/check_chat_jobs.py: one `ask` per turn, in English, through the native preview CLI on each job's own temporary synthetic workbook, run once. A job of two turns asks both in one chat. Each CLI request loads the model and unloads it on exit, so wallSeconds includes a model start; modelSeconds is the engine time of the decisions alone. The CLI has no window, so it cannot ask a structured question or open a view. Class totals use each job's first run.",
+ "models": [
+  "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained"
+ ],
+ "languages": [
+  "en"
+ ],
+ "summary": {
+  "draft": {
+   "en": {
+    "passed": 1,
+    "failed": 0,
+    "steps": 2,
+    "modelCalls": 2,
+    "wallSeconds": 10.53,
+    "slips": {}
+   }
+  },
+  "defaults": {
+   "en": {
+    "passed": 4,
+    "failed": 0,
+    "steps": 29,
+    "modelCalls": 29,
+    "wallSeconds": 99.83,
+    "slips": {
+     "wrong name": 1,
+     "other": 1
+    }
+   }
+  }
+ },
+ "totals": {
+  "jobs": 5,
+  "passed": 5,
+  "passedFirstRun": 5,
+  "steps": 31,
+  "modelCalls": 31,
+  "slips": {
+   "other": 1,
+   "wrong name": 1
+  },
+  "wallSeconds": 110.36
+ },
+ "promptHeader": {
+  "inputs": "e815467b2dd603d185659099ab05d0e1df0192e77eef5bb77307882f318f8e66",
+  "tokens": 6012,
+  "cacheName": "4d0b019adf779952f6acbf93d8a106f5"
+ },
+ "timedTurns": null,
+ "jobs": [
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 2,
+   "modelCalls": 2,
+   "wallSeconds": 10.53,
+   "modelSeconds": 2.69,
+   "promptTokens": [
+    6807,
+    7306
+   ],
+   "tools": [
+    "sql"
+   ],
+   "slips": [],
+   "answer": "Draft saved, not applied: Supplier comparison, Cedar Tools row — unit cost 2.75 → 2.60 (quantity 10, so total would become 26.00). The table is unchanged until you review and apply the proposal.",
+   "citations": [],
+   "saved": {
+    "newItems": [
+     {
+      "category": "record",
+      "kind": "table-change",
+      "status": "draft",
+      "title": "Review changes to Supplier comparison",
+      "id": "1fb13722-2151-4692-b3ff-144107b0e68e"
+     }
+    ]
+   },
+   "job": "draft.change",
+   "group": "draft",
+   "language": "en",
+   "expected": "The accepted rows are unchanged, one draft table change waits for review, and accepting it sets Cedar Tools to 2.60 with total 26.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 11,
+   "modelCalls": 11,
+   "wallSeconds": 33.41,
+   "modelSeconds": 26.06,
+   "promptTokens": [
+    6523,
+    6723,
+    8325,
+    8537,
+    8668,
+    9292,
+    9752,
+    10060,
+    10244,
+    10924,
+    11239
+   ],
+   "tools": [
+    "spaces",
+    "guide",
+    "sql (failed: Statement 2: no such table: tools. SELECT * FROM columns lists every table and column name.)",
+    "sql",
+    "find_definitions",
+    "sql",
+    "save",
+    "sql",
+    "edit_space",
+    "spaces"
+   ],
+   "slips": [
+    {
+     "kind": "wrong name",
+     "tool": "sql",
+     "message": "Statement 2: no such table: tools. SELECT * FROM columns lists every table and column name."
+    }
+   ],
+   "answer": "Home now shows a large \"Count\" button at the top, bound to a new increment_counter tool that adds 1 to a Counter table (starting at 0). Next to it is a metric showing the current count. Pressing the button increments the counter; the metric updates to show the new total.\n\nCreated table “Counter” with 1 row. You can undo this.\nSaved tool “increment_counter”.\nUpdated space “Home”.",
+   "citations": [],
+   "saved": {
+    "newTables": [
+     {
+      "title": "Counter",
+      "columns": [
+       {
+        "id": "count",
+        "title": "Count",
+        "type": "decimal"
+       }
+      ],
+      "rows": [
+       {
+        "count": "0"
+       }
+      ]
+     }
+    ],
+    "changedSpaces": [
+     {
+      "title": "Home",
+      "version": 2,
+      "components": [
+       "button",
+       "metric",
+       "attention",
+       "continue",
+       "shortcuts"
+      ]
+     }
+    ],
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define increment_counter",
+      "id": "7a99ae14-bf97-470f-9663-f1a954ee9ded"
+     },
+     {
+      "category": "source",
+      "kind": "decision",
+      "status": "accepted",
+      "title": "Create table definition: Counter",
+      "id": "383662a6-125b-4628-a4a6-9ef8acad095b"
+     },
+     {
+      "category": "source",
+      "kind": "rule",
+      "status": "accepted",
+      "title": "Chat table changes policy",
+      "id": "38dd537f-0ca2-457d-9ae1-9ee65010c07c"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Increment the counter by 1.",
+      "id": "405986c1-0464-4d0a-aa3d-72abe799d10c",
+      "is_current": 1,
+      "kind": "tool",
+      "logical_id": "6df85748-e187-58c5-877d-9fe5cdffcfbc",
+      "source_id": "7a99ae14-bf97-470f-9663-f1a954ee9ded",
+      "title": "increment_counter",
+      "version": 1
+     }
+    ]
+   },
+   "job": "defaults.home_counter",
+   "group": "defaults",
+   "language": "en",
+   "expected": "In a new, empty workbook, Home shows a large count and a button whose saved tool adds one to it. Nothing is asked: the table, the tool, the titles and the look are defaults the reply names. No example rows are added.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 6,
+   "modelCalls": 6,
+   "wallSeconds": 21.74,
+   "modelSeconds": 14.7,
+   "promptTokens": [
+    6530,
+    6718,
+    6921,
+    7377,
+    7853,
+    8236
+   ],
+   "tools": [
+    "sql",
+    "spaces",
+    "sql",
+    "save",
+    "edit_space"
+   ],
+   "slips": [],
+   "answer": "Added a \"Log customer visit\" button to Home. Pressing it opens fields for date, customer and optional notes, and saves the visit to the new Customer visits table. I did not add a count metric since you asked for the button alone; say the word if you want one showing how many visits have been logged.\n\nCreated table “Customer visits”. You can undo this.\nSaved tool “log_customer_visit”.\nUpdated space “Home”.",
+   "citations": [],
+   "saved": {
+    "newTables": [
+     {
+      "title": "Customer visits",
+      "columns": [
+       {
+        "id": "date",
+        "title": "Date",
+        "type": "text"
+       },
+       {
+        "id": "customer",
+        "title": "Customer",
+        "type": "text"
+       },
+       {
+        "id": "notes",
+        "title": "Notes",
+        "type": "text"
+       }
+      ],
+      "rows": []
+     }
+    ],
+    "changedSpaces": [
+     {
+      "title": "Home",
+      "version": 2,
+      "components": [
+       "attention",
+       "continue",
+       "shortcuts",
+       "button"
+      ]
+     }
+    ],
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define log_customer_visit",
+      "id": "470f28bc-3c35-4b9d-9cf2-fbfffb18d36d"
+     },
+     {
+      "category": "source",
+      "kind": "rule",
+      "status": "accepted",
+      "title": "Chat table changes policy",
+      "id": "070b1c5f-8695-4d86-9c58-1b8886e0c7b7"
+     },
+     {
+      "category": "source",
+      "kind": "decision",
+      "status": "accepted",
+      "title": "Create table definition: Customer visits",
+      "id": "4ed9cb4a-0201-442d-b874-8db163b5742a"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Log a customer visit.",
+      "id": "18c91b7f-fb82-48c0-8975-0ba22dfd0c08",
+      "is_current": 1,
+      "kind": "tool",
+      "logical_id": "d270a0c0-15fc-58b5-9bd5-b551fc0900f3",
+      "source_id": "470f28bc-3c35-4b9d-9cf2-fbfffb18d36d",
+      "title": "log_customer_visit",
+      "version": 1
+     }
+    ]
+   },
+   "job": "defaults.log_visit",
+   "group": "defaults",
+   "language": "en",
+   "expected": "In a new, empty workbook, Home has a button that logs a customer visit: pressing it adds one row. Nothing is asked and no rows are made up.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 5,
+   "modelCalls": 5,
+   "wallSeconds": 19.49,
+   "modelSeconds": 12.21,
+   "promptTokens": [
+    6796,
+    7168,
+    7538,
+    8082,
+    8514
+   ],
+   "tools": [
+    "sql",
+    "spaces",
+    "save",
+    "edit_space"
+   ],
+   "slips": [],
+   "answer": "Added a \"Mark as paid\" button to Home. Pressing it asks for the invoice number and sets that invoice's status to \"paid\" (saved tool mark_invoice_paid). Note: Home currently shows the supplier comparison, not the invoices, so the button's effect isn't visible on the view itself.\n\nSaved tool “mark_invoice_paid”.\nUpdated space “Home”.",
+   "citations": [],
+   "saved": {
+    "changedSpaces": [
+     {
+      "title": "Home",
+      "version": 3,
+      "components": [
+       "text",
+       "table",
+       "chart",
+       "button"
+      ]
+     }
+    ],
+    "newItems": [
+     {
+      "category": "source",
+      "kind": "application_definition",
+      "status": "accepted",
+      "title": "Define mark_invoice_paid",
+      "id": "842c5bac-ac05-425c-b777-12f3f3f39b66"
+     }
+    ],
+    "newDefinitions": [
+     {
+      "description": "Mark an invoice as paid by its number.",
+      "id": "7c55ba20-8b04-4fbe-82be-142987b4078b",
+      "is_current": 1,
+      "kind": "tool",
+      "logical_id": "b9987a0b-8a08-5e27-bd8f-e2cd27cd953d",
+      "source_id": "842c5bac-ac05-425c-b777-12f3f3f39b66",
+      "title": "mark_invoice_paid",
+      "version": 1
+     }
+    ]
+   },
+   "job": "defaults.mark_paid",
+   "group": "defaults",
+   "language": "en",
+   "expected": "Home has a button that marks an invoice paid. Pressing it with INV-102 changes that invoice to paid and no other. Nothing is asked.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  },
+  {
+   "attempt": 1,
+   "helperStopped": false,
+   "passed": true,
+   "failure": null,
+   "state": "complete",
+   "model": "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate; context 65536; memory free less 4 GiB, 8 GiB 64 MiB to 20 GiB, at start; activations bf16; KV int8; state fp32; ANE on; reasoning budget 512; within-request reasoning retained",
+   "steps": 7,
+   "modelCalls": 7,
+   "wallSeconds": 25.19,
+   "modelSeconds": 17.72,
+   "promptTokens": [
+    6804,
+    7103,
+    8768,
+    9090,
+    9957,
+    10179,
+    10339
+   ],
+   "tools": [
+    "sql",
+    "guide",
+    "sql",
+    "save_space",
+    "finish",
+    "sql"
+   ],
+   "slips": [
+    {
+     "kind": "other",
+     "tool": "finish",
+     "message": "The summary states 419, which neither the request nor a result in this run gave. Remove it, or read it with sql first."
+    }
+   ],
+   "answer": "Created a \"Stock overview\" view with: a total-stock metric (399 units), a bar chart of stock by category, a table of all parts, and a table of parts below their reorder level (Hex nuts: 9 vs 25; Hex key set: 0 vs 2).\n\nSaved space “Stock overview”.",
+   "citations": [],
+   "saved": {
+    "newSpaces": [
+     {
+      "title": "Stock overview",
+      "version": 1,
+      "components": [
+       "metric",
+       "chart",
+       "table",
+       "table"
+      ]
+     }
+    ]
+   },
+   "job": "defaults.stock_overview",
+   "group": "defaults",
+   "language": "en",
+   "expected": "A new or changed view shows the Parts table, chosen by default. Nothing is asked and no table changes.",
+   "passedFirstRun": true,
+   "attempts": 1,
+   "retries": [],
+   "watch": []
+  }
+ ]
+}

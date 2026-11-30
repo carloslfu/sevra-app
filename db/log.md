@@ -415,3 +415,6 @@ Fixed the findings of the November 29 whole-app review, group by group: sql and 
 ## [2026-11-30 04:32] install | sevra-app
 Installed the build with the review fixes; app UUID A716954F-E609-3E4A-871C-CF68F0814546 matches output/native, header inputs e815467b made again, 6,012 tokens present; light set 10 of 11 once (draft.change: the model's draft slip, refused safely, refusal reworded, not rerun)
 
+## [2026-11-30 05:43] fix | sevra-app
+Second pass on the November 29 review: undo of earlier changes, 100,000-row reads, verify without download, earlier model downloads retired, changed-tool automations refused, Workbook menu entries, typed cancel; light set 11 of 11 on the installed build
+

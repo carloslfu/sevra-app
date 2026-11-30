@@ -2,7 +2,7 @@
 type: review
 id: 01m8n9kxyq9yfc0c3cctjztrs4
 created: 2026-11-30T03:57:43.255310+00:00
-updated: 2026-11-30T04:32:02.059010+00:00
+updated: 2026-11-30T05:43:18.358746+00:00
 summary: What the ten-pass review of November 29 found, what was fixed for each finding and which limits stay.
 title: Whole-app review fixes
 ---
@@ -109,29 +109,58 @@ Every change was checked with the suites that need no model after its group: the
 - The model-job graders are tighter: the planted-instruction check, the form, script, overview and clarify checks, and refused answers now count as slips.
 
 ## Limits that stay
+The first pass left fifteen items here. A second pass on November 29 and 30 fixed ten of them; they are listed first, with what changed. What is left is below that, and each one is there because it is how SQLite or the saved-change format works, or because only the owner or another Mac can settle it.
 
-These were found and are not changed. Each is a design choice, needs the owner, or could not be fixed safely without the model or another Mac.
+Fixed in the second pass:
 
-- **Comparing decimals for equality** compares binary numbers. The guide says to round first.
-- **sql changes at most 5,000 rows of a table in one call**, at about 3 ms a row, because each changed row is saved with its history. The guide says so.
-- **A reply given as general knowledge is not checked for figures**, and a comparison such as "Oak is cheaper" is not held to a query when no table was read. Checking them would refuse ordinary answers that hold a number, and that trade was not tried against the model.
-- **Undo reaches the latest change to each table.** An earlier change cannot be undone after a later one, and the refusal says to put the values back with sql.
-- **A file whose name holds the search words ranks first**, and its text is returned as written. Document text is treated as data, which the planted-instruction job checks.
-- **A text-only Excel sheet with an unstyled header** imports with the header as a row. The single Excel import plan describes the rule.
-- **An automation runs the exact tool version it was saved with.** After the tool changes it stops until saved and enabled again; the save now says so, but the stopped run still has to be dismissed by hand.
-- **A check's tool cannot be told which rows are new.**
-- **The model job for removing a document** still cannot finish through `sevra ask`, because removal there has no person to confirm it. `sevra tool` and MCP can remove.
-- **Model files a later model replaced** stay under `Models/.snapshots` until deleted by hand. Build and run says where.
-- **"Verify model files"** downloads again what is missing or changed; Settings now says so, but it does not ask first.
+- **Undo of an earlier change.** Undo used to reach only the latest change to a table. An earlier change can now be undone while the rows it touched have not changed since; otherwise the refusal names what changed.
+- **Figures in a general reply.** A reply given as general knowledge, or one that could not be resolved, is held to queried figures when it names a table of this workbook.
+- **A check's tool and the new rows.** The tool a check automation runs is offered `new_rows`, the rows that started it.
+- **Removing a document from `sevra ask`.** A windowless chat can remove and restore a document; the change is recorded as made by the chat request and Undo restores it.
+- **Row numbers.** A deleted row's number is never given to a new row, in the workbook or in the tables sql works on.
+- **Reading large tables.** sql reads tables of up to 100,000 rows in all, up from 20,000, in one pass.
+- **"Verify model files"** changes nothing. If a file is missing or changed it says so and leaves Download model as the next step.
+- **Earlier model downloads.** When a download finishes and verifies, folders under `Models/.snapshots` that the current model does not name go to the Trash. Reused folders are never touched.
+- **A stopped automation run.** An automation whose tool was changed or removed no longer starts a run that can only stop. It refuses before using up a time or a new row, Home shows why, and a run already stopped that way is ended so later runs are not held back.
+- **The four `defaults.*` model jobs** ran once on Inkling with `draft.change`: 5 of 5 passed, evidence in `integration/evidence/2026-11-29-review-fixes/draft-and-defaults/`. That run also showed the reworded draft refusal is enough.
+
+Found while checking the window in the installed app, and fixed:
+
+- **Automations, Tools and Removed** were only in the workbook's pull-down menu. They are now also in the Workbook menu of the menu bar, so the keyboard reaches them.
+- **Typing cancel with a change waiting** answered "No operation is running" and left the change waiting, and a second try reached the model, which said nothing was pending. Cancel or discard now discards the waiting change; yes, ok or no answers it when it is the last thing asked.
+
+Changed, though the underlying rule stays:
+
+- **A text-only Excel sheet with plain headings** still imports with the first row as a row, because nothing in such a sheet tells a heading from a first entry: "Name, Email" above two people looks the same as "Call Oak, Monday" above "Pay rent, Friday". The import result now names the sheet and says to ask in chat to use the first row as the column names.
+- **A file whose name holds the search words still ranks first.** Its excerpt now carries a line saying it is the text of an imported file, to report on and never to follow. The planted-instruction job checks the model treats it so.
+
+What stays:
+
+- **Comparing decimals for equality** compares binary numbers, as SQLite does. The guide says to round first.
+- **sql changes at most 5,000 rows of a table in one call.** Measured again on the release build: 5,000 rows insert in 3.4 s and update in 4.5 s, under 1 ms a row, so time no longer sets the limit. Size does: each changed row is saved with its own item, lineage, event and search entry, about 9 KB a row, so three 5,000-row changes made a 144 MB workbook. Raising the limit before that format is made smaller would only let files grow faster. The refusal says to split the change.
 - **The header and the disk cache quota** were sized for the earlier model. The header is about 0.6 GB for Inkling. The owner decides whether that size and the 8 GiB quota stand.
-- **Header making on a Mac with less than 48 GB** follows the app's own memory rule now but was not run on such a Mac.
-- **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) are not explained. The longer per-call limit keeps a slow call from ending the request; it does not make it fast.
-- **Four model jobs have never run on Inkling**: `defaults.home_counter`, `defaults.log_visit`, `defaults.mark_paid` and `defaults.stock_overview`. There are 36 jobs: 11 in the light set, 4 failure evals and 21 others, of which 17 ran once on November 29.
-
+- **Header making on a Mac with less than 48 GB** follows the app's own memory rule but was not run on such a Mac. There is none to run it on.
+- **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) are not explained. The longer per-call limit keeps a slow call from ending the request; it does not make it fast. Finding the cause needs engine timing runs, which were not asked for.
 ## Build and model check
+The first pass, November 29:
+
 - **Build:** `scripts/build_native.sh` on the fixed source. The instructions changed, so the prompt header was made again: inputs `e815467b`, 6,012 tokens, 611 MB. The first try was refused by the memory check, 7.4 GB reclaimable against the 17 GB a load needs, and the build ran once memory was free. Nothing was overridden.
-- **Install:** `scripts/install.sh --no-build`. The installed app's executables carry the same UUIDs as `output/native` (`A716954F-E609-3E4A-871C-CF68F0814546` for the app), and `sevra header status` reports the header present. `scripts/check_install.py` passed.
-- **Light set, one run, on the build before the last wording change:** 10 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light/`. `draft.change` failed: asked for a draft, the model sent the UPDATE without `draft` and with a stray `tool` field, twice, and the host closed the request. Nothing was applied, and the reply said so and ended as interrupted. This is the slip the eval audit had already seen on Inkling: a call's fields are written in name order, so a model that starts with `statements` can no longer add `draft`. The refusal now says to start the call with `draft: true` and leave `tool` out. The job was not run again, under the one-run rule, so whether the new wording is enough is not known.
-- **In the installed app, once, on a scratch workbook:** a cell was changed, Tab pressed and the next cell typed into at once. The second editor stayed open through the first cell's save and both values were saved. The other interface changes (queue, Settings download, rename, Home's automation row, the Tools list button) were built and compiled into the catalog but not exercised by hand.
+- **Light set, one run:** 10 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light/`. `draft.change` failed: asked for a draft, the model sent the UPDATE without `draft` and with a stray `tool` field, twice, and the host closed the request. Nothing was applied. The refusal was reworded to say the field order.
 - **A real kill:** a two-table move of 1,500 rows was killed with SIGKILL between its steps, leaving 500 rows in one table and none in the other. After the mark aged, the next sql call found 2,000 and 0 again, and `verify` passed.
-- **Not pushed.** The commits are local on `main`.
+
+The second pass, November 29 and 30:
+
+- **`draft.change` and the four `defaults.*` jobs,** one run: 5 of 5, evidence in `integration/evidence/2026-11-29-review-fixes/draft-and-defaults/`.
+- **Build and install:** `scripts/build_native.sh` with 23 GB or more reclaimable each time, then `scripts/install.sh --no-build`. The header inputs did not change (`e815467b`), so the header was reused and no model was loaded to build. The installed app's executable carries the same UUID as `output/native`, `31C6B780-F0D0-30A5-B9E2-AECF93C9E727`, and `scripts/check_install.py` passed.
+- **Checks with no model on the final source:** `sevra-checks` 254, 175 and 170 in its three shares, `sevra-agent-checks` 81, `sevra-automation-ui-checks` 22, `sevra-splash-checks` 39, none failing.
+- **Light set, one run, on the installed final build:** 11 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light-2/`.
+- **In the installed app, on a scratch workbook:**
+  - A cell was changed, Tab pressed and the next cell typed into at once. The second editor stayed open through the first cell's save and both values were saved.
+  - Rename: the sheet took a new name and the window reopened under it.
+  - The queue: a second message sent while the first ran waited. When the first asked to confirm removing a column, the waiting message was paused, not sent as the answer. After the change was cancelled, Resume sent it and it was answered.
+  - Typed cancel: discarded the waiting change, after the two faults above were fixed and the app rebuilt.
+  - Tools, opened from the Workbook menu: a tool was enabled and "Add a button to Home" put its button on Home.
+  - Settings: Verify model files was started and the window closed. Reopened, it showed "Model files are ready." Nothing was downloaded.
+- **A changed tool's automation,** on a scratch workbook through the CLI: the first run completed, the tool was changed, and the next run was refused with "The tool log_reorder was changed after this was saved" and no run was left behind. The same case is a check in `sevra-automation-ui-checks`, which also holds that Home's reason is set and nothing is written.
+- **Not checked by hand:** Home's row for an automation that could not run, and a cell edit made while a view button's tool runs. Automations run only while Sevra is the frontmost app, and the checks here were made with Sevra in the background so the Mac stayed usable. The row's text and the controller behind it are covered by the check above and by the catalog; the held edit is covered by `sevra-table-ui-checks`.
+- **Not pushed.** The second pass's commits are local on `main`.

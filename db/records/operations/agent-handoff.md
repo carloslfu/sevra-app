@@ -25,7 +25,7 @@ Another agent may be working in the same checkout. Commit only the files your ch
 
 A spreadsheet you run by talking to it, with a local model: chat is the input, the workbook keeps the database in typed tables with history and Undo, and spaces (Home and saved views) are the output ([[sources/notes/2026/11/chat-and-spaces-product]]). It is a free source preview for Apple silicon Macs, not a signed or notarized release. The first tagged source preview, `v0.1.0-preview.1`, is a GitHub prerelease with notes and no installer, published November 29, 2026 at commit `142429f` after `scripts/check.sh` passed once. A DMG still waits for Developer ID and notarization ([[records/plans/macos-installer-and-updates]]).
 
-## What is built, as of November 29, 2026
+## What is built, as of November 30, 2026
 
 - **Chat works through seven general tools**, `search`, `read`, `sql`, `run`, `save`, `ask` and `finish`, and nothing else ([[records/plans/general-chat-tools]], "The build so far"). SQL changes tables at once through the recorded write path, with Undo. Scripts run in a sandbox that reaches only the workbook. The prompt header is made at build time and restored when the engine starts.
 - **Open choices get defaults.** When a request leaves a name, layout or place open, the model picks one and says so. A request stops when it makes no progress instead of at a step limit.
@@ -46,19 +46,20 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 - Whether to remove the lower-level CLI commands that the tools now cover. They are listed under `sevra help all`, and tests and scripts use them.
 - Whether the prepared prompt's size on Inkling, about 0.6 GB in every build, and the 8 GiB disk cache quota sized for the earlier model stand ([[records/reviews/whole-app-review-fixes-2026-11-29]], "Limits that stay").
 - The smallest Mac Sevra supports. The installer now needs about 12 GiB free or reclaimable to make the prepared prompt, and no Mac under 48 GB has been tried.
-- Whether a reply given as general knowledge should also be held to figures a result gave. It would refuse some ordinary answers that hold a number.
+- Whether to make the saved-change format smaller. A changed row costs about 9 KB in the workbook file, which is what holds sql to 5,000 changed rows a call.
 
 ## Known limits
 
 The limits the November 29 review left in place are listed with their reasons in [[records/reviews/whole-app-review-fixes-2026-11-29]] under "Limits that stay". The ones a next agent meets first:
 
 - A release claims only the chips its header tests passed on, so far an Apple M5 Pro. The eight header tests were last run on the earlier model, not on Inkling.
-- There are 36 model jobs: 11 in the light set, 4 failure evals and 21 others. Of the 21, 17 ran once on Inkling on November 29 and 16 passed; the app job cannot finish through the CLI, where saving an app needs the app window. The four `defaults.*` jobs have never run on Inkling.
-- The light set passed 10 of 11 in its one run on the build with the review fixes, November 29. `draft.change` failed on a known slip: the model sent the UPDATE without `draft`, was refused twice and nothing was applied. The refusal now says how to send a draft; the job was not run again.
+- There are 36 model jobs: 11 in the light set, 4 failure evals and 21 others. Of the 21, all ran once on Inkling on November 29: the four `defaults.*` jobs passed, 16 of the other 17 passed, and the app job cannot finish through the CLI, where saving an app needs the app window.
+- The light set passed 11 of 11 in its one run on the installed build of November 30, which holds both passes of the review fixes.
 - On Inkling 2 Mini the failure evals passed 3 of 4 before the last month rule and were not run again: failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
 - One call in a batch sometimes takes 10 to 25 times longer than usual on Inkling, unexplained. A call now has time for its whole reply, so a slow one does not end the request.
 - Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. This was not run on a Mac with less than 48 GB.
-- Undo reaches the latest change to each table. sql reads tables of up to 100,000 rows in all and changes at most 5,000 rows of a table in one call.
+- Undo reaches an earlier change while the rows it touched are unchanged. sql reads tables of up to 100,000 rows in all and changes at most 5,000 rows of a table in one call; the limit protects file size, about 9 KB a changed row, not time.
+- An automation whose tool was changed does not run until it is saved again; Home says why. Automations run only while Sevra is the frontmost app.
 - A `sevra` installed before November 26, 2026 has no `sevra agent` or `sevra mcp`; install the app again to get them.
 - UI and VoiceOver accessibility are not qualified.
 

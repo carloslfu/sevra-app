@@ -1,7 +1,7 @@
 ---
 type: index
 scope: root
-updated: 2026-11-30T04:32:02.059010Z
+updated: 2026-11-30T05:43:18.358746Z
 ---
 
 # Knowledge base index
