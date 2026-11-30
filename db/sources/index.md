@@ -2,9 +2,9 @@
 type: index
 scope: layer
 folder: sources
-updated: 2026-11-28T21:06:19.105074Z
+updated: 2026-11-30T01:38:36.632205Z
 ---
 
 # sources
 
-- [[sources/notes/index|Notes]] (97)
+- [[sources/notes/index|Notes]] (98)

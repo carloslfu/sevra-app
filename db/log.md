@@ -403,3 +403,9 @@ Splash 1.7.3 upgrade: protocol 16, fixtures equal the 1.7.3 reference, memory fl
 ## [2026-11-26 02:12] install | sevra-app
 Installed the Splash 1.7.3 build from a clean copy of abf55d7, apart from another session's uncommitted work; UUID 09C68064-B31E-3136-8845-2D60DE16DB0F matches output/native, engine digests equal the pin, header 4,496 tokens present
 
+## [2026-11-30 01:44] fix | sevra-app
+A reply stating a percentage fall is no longer refused: the percentage check compares sizes, so a result of -34.9 supports 'fell 34.9%'; no-model check added, 81 agent checks pass, confirmed once in the installed app, light set 11 of 11
+
+## [2026-11-30 01:44] install | sevra-app
+Installed the build with the percentage fix; UUID 3F368AE9-89DD-3D13-8463-EB1C0A6329C9 matches output/native, header inputs 66292e47 reused, 5,967 tokens present
+

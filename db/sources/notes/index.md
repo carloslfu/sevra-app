@@ -2,11 +2,12 @@
 type: index
 scope: type-folder
 folder: sources/notes
-updated: 2026-11-28T21:06:19.105074Z
+updated: 2026-11-30T01:38:36.632205Z
 ---
 
 # sources/notes
 
+- [[sources/notes/2026/11/whole-app-review-and-percentage-fix]] — Carlos asks for an adversarial review of the whole app on Inkling, then for the fix to the refused percentage falls it found.
 - [[sources/notes/2026/11/inkling-2-mini-replaces-qwen]] — Carlos asks to replace Qwen3.6 with Inkling 2 Mini in every place, after the failure-eval screen.
 - [[sources/notes/2026/11/model-failure-evals]] — Carlos asks for the model failure modes saved as evals of the real thing, collected over time to compare models.
 - [[sources/notes/2026/11/agent-guide-in-the-cli]] — Carlos asks that agents learn Sevra from the CLI itself rather than an installed skill, with an MCP server, and that all of it be tested.

@@ -1039,7 +1039,9 @@ public enum WorkbookAgent {
               "The request asks for a saved draft. Save it with save document, then finish.")
           }
           for claimed in Self.percentValues(modelAnswer) {
-            let supported = (statedPercentages + percentages).contains { number in
+            // A stated percentage carries no sign, so a result of -34.9 supports "fell 34.9%".
+            let supported = (statedPercentages + percentages).contains { result in
+              let number = result.magnitude
               if number == claimed { return true }
               for places in 0...6 {
                 var a = number

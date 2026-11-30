@@ -186,6 +186,49 @@ func checkAnswerGrounding() async throws {
   try expectEqual(unsupported.count, 1)
   try expectEqual(unsupported[0].contains("percentage is unsupported"), true)
   try expectEqual(unsupported[0].contains("Call compare_rows or calculate"), false)
+
+  // A fall is stated without its sign, so a negative result supports it, written either way.
+  // A rate no result gave is still refused.
+  _ = try book.createDataset(
+    title: "Regional sales",
+    columns: [
+      .init(id: "region", title: "Region"), .init(id: "sep", title: "Sep", type: "decimal"),
+      .init(id: "oct", title: "Oct", type: "decimal"),
+    ],
+    rows: [
+      ["region": .string("East"), "sep": .string("18251.09"), "oct": .string("11875.36")],
+      ["region": .string("North"), "sep": .string("10837.08"), "oct": .string("13976.74")],
+    ], sourceID: note.id)
+  let change = call(
+    "sql",
+    .object([
+      "statements": .array([
+        .string(
+          "SELECT region, round(100.0 * (oct - sep) / sep, 1) AS pct FROM regional_sales ORDER BY region"
+        )
+      ])
+    ]))
+  let fall = ScriptedCalls([
+    change,
+    finish("East fell 31.2% and North grew 29%.", basis: "evidence"),
+    finish("East fell 34.9% and North grew 29%.", basis: "evidence"),
+  ])
+  let fell = try await WorkbookAgent.run(
+    "Which regions grew from September to October, and by what percent?", workbook: book,
+    model: fall)
+  try expectEqual(fell.state, "complete")
+  try expectEqual(fell.answer.contains("East fell 34.9%"), true)
+  let wrongFall = await fall.refusals
+  try expectEqual(wrongFall.count, 1)
+  try expectEqual(wrongFall[0].contains("percentage is unsupported"), true)
+  let signed = ScriptedCalls([
+    change, finish("East changed by -34.9% and North by 29%.", basis: "evidence"),
+  ])
+  let written = try await WorkbookAgent.run(
+    "By what percent did each region change from September to October?", workbook: book,
+    model: signed)
+  try expectEqual(written.state, "complete")
+  try expectEqual(await signed.refusals, [])
   print("PASS decimal commas, joined units and stated percentages ground; wrong ones refused")
 }
 

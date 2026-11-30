@@ -2,7 +2,7 @@
 type: operational
 id: 01m7qrcqqzh4qqr92a8frch1ze
 created: 2026-11-18T16:38:43.199010+00:00
-updated: 2026-11-26T03:41:49.553018+00:00
+updated: 2026-11-30T01:44:18.824655+00:00
 summary: Seven general chat tools (SQL on a scratch copy, sandboxed code, workbook tools) and a prompt header made at build time. Built, looked at, and updated in the app between two headers.
 title: General chat tools and a pre-read prompt header
 ---
@@ -1033,3 +1033,13 @@ At the owner's request, [[sources/notes/2026/11/model-failure-evals]], each way 
   - Two automation refusals were first counted as other. They are now classified as a wrong shape, and both automation jobs fail on that slip. Scored that way the run is 1 of 4.
 
 On Inkling 2 Mini, after the model change of the same day ([[sources/notes/2026/11/inkling-2-mini-replaces-qwen]]), one run through the app's real path: 2 of 4 clean. contract_alert and payroll passed with no refusals. friday_reminder saved a correct Friday 16:00 calendar automation whose alert names the task, with no tool listing the invoices. pto searched twice, tried to open Home with no window open, and stopped. Before the change, a screen outside the app's path (Splash's server with Sevra's MCP tools) had Inkling keep Ben's July with no made-up dates where Qwen invented them; in the app it did not get that far. Evidence: `integration/evidence/2026-11-28-inkling-2-mini/failure/`. After tuning the instructions for Inkling (a month with no day goes in the date column; row reminders run a saved tool that lists the rows; no-window view calls no longer end the request), one run on the installed build: 3 of 4. contract_alert, payroll and friday_reminder passed; pto kept Ben's July in the reply but left the date column empty. Evidence: `integration/evidence/2026-11-28-inkling-2-mini/tuned/`.
+
+## Percentage falls, November 29, 2026
+A reply that stated a percentage fall was refused every time. Found in the owner's whole-app review and fixed the same day at his word ([[sources/notes/2026/11/whole-app-review-and-percentage-fix]]).
+
+- **Cause:** the check that a stated percentage came from a result reads the reply's percentage without its sign, as `percentValues` documents, and compared it with the result's signed value. A query that returned -34.9 never supported "fell 34.9%" or "-34.9%", and the fourth refusal ended the request with "The model could not produce an answer consistent with inspected evidence and calculations."
+- **Seen:** on a synthetic 1,500-row orders table, once through `sevra ask` (which regions grew compared with September, failed after eight model calls) and once in the app (which regions' sales fell and by what percent, "Couldn't finish" after 28 s). Every percentage in the refused replies had come from sql.
+- **Fix:** the check compares sizes, so a negative result supports the percentage it gives. A rate no result gave is still refused.
+- **Checked without the model:** `sevra-agent-checks --answer-grounding-checks` holds the case: a query returning -34.9 and 29 supports "East fell 34.9% and North grew 29%" and "-34.9%", and "fell 31.2%" is refused. With the fix taken out, the check fails on the same refusal. The whole no-model agent suite passes, 81 checks.
+- **Checked with the model, once each on the installed build** (`scripts/build_native.sh`, then `scripts/install.sh --no-build`; the header was reused, its inputs unchanged): the question that failed in the app answered in 7 s and three decisions, East -34.93%, South -28.39%, West -13.27%, North +28.97%, equal to totals computed from the CSV outside Sevra. The light set passed 11 of 11, evidence in `integration/evidence/2026-11-29-percentage-falls/light/`. In that run conversation.clarify passed after 62 model calls and 175 s, with one invented id and two other refused calls, where the run before the fix took 4 calls; the job states no percentage, and it was not run again.
+- **Not changed, from reading:** numbers other than percentages keep their sign in the checks that read them, so a fall written as a positive amount where the query returned a negative difference is still refused under the bases that check numbers.

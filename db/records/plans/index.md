@@ -2,13 +2,13 @@
 type: index
 scope: type-folder
 folder: records/plans
-updated: 2026-11-26T17:09:44Z
+updated: 2026-11-30T01:44:18.824655Z
 ---
 
 # records/plans
 
-- [[records/plans/chat-response-time]] — Chat timing, one five-message run on Splash 1.6.1 at a fixed 12 GiB: 96% of reply time is the engine and model calls per message decide it. Per-call figures predate the 1.7 engines.
 - [[records/plans/general-chat-tools]] — Seven general chat tools (SQL on a scratch copy, sandboxed code, workbook tools) and a prompt header made at build time. Built, looked at, and updated in the app between two headers.
+- [[records/plans/chat-response-time]] — Chat timing, one five-message run on Splash 1.6.1 at a fixed 12 GiB: 96% of reply time is the engine and model calls per message decide it. Per-call figures predate the 1.7 engines.
 - [[records/plans/engine-reload-after-memory-pressure]] — After memory pressure releases the engine, Sevra starts it again smaller once pressure has stayed normal for 20 s, only while the owner is in the app, at most once until he uses it.
 - [[records/plans/engine-memory-sliding-size]] — The engine takes free memory less 4 GiB, from 8 to 20 GiB, at each start, and restarts larger when the app comes forward with at least 4 GiB more room.
 - [[records/plans/engine-memory-by-free-memory]] — The engine's memory is chosen at each start: 22 GiB, the whole model, when a 48 GiB Mac has room for it with 4 GiB to spare, else 12 GiB.
