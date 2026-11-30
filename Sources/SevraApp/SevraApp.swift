@@ -79,6 +79,12 @@ import UniformTypeIdentifiers
           Button("Workflow Runs") {
             NotificationCenter.default.post(name: .sevraActivity, object: nil)
           }.keyboardShortcut("y", modifiers: [.command, .shift])
+          // The same three places the workbook's own menu offers, reachable from the menu bar
+          // and so from the keyboard.
+          Button("Automations") { workspace?.navigate(.automations) }.disabled(
+            workspace?.workbook == nil)
+          Button("Tools") { workspace?.navigate(.tools) }.disabled(workspace?.workbook == nil)
+          Button("Removed") { workspace?.navigate(.removed) }.disabled(workspace?.workbook == nil)
           Divider()
           if let workspace {
             ReferenceCommandContent(state: workspace)

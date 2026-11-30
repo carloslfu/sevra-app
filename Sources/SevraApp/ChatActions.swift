@@ -468,11 +468,19 @@ extension WorkspaceState {
   func handleChatConfirmation(_ input: String, book: Workbook) -> Bool {
     let command = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
       .trimmingCharacters(in: CharacterSet(charactersIn: ".!"))
-    guard ["confirm", "confirm change", "cancel approval"].contains(command) else { return false }
+    let named = ["confirm", "confirm change", "cancel approval"].contains(command)
+    // With a change waiting as the last thing asked, a plain yes or no answers it. Without
+    // one, cancel and stop keep their usual meaning.
+    let declines = ["cancel", "no", "no thanks", "discard", "discard it", "don't", "do not"]
+    let accepts = ["yes", "ok", "okay", "apply", "apply it", "do it", "go ahead"]
+    let plain = declines.contains(command) || accepts.contains(command)
+    guard named || plain else { return false }
     guard let approval = chatApproval else {
+      guard named else { return false }
       error = "No change in this chat is waiting for your confirmation."
       return true
     }
+    let cancel = command == "cancel approval" || declines.contains(command)
     // The word answers the question just asked. With messages sent since, it is an ordinary
     // message, and the older change keeps its own Confirm button.
     if command != "cancel approval",
@@ -480,7 +488,7 @@ extension WorkspaceState {
     {
       return false
     }
-    applyChatApproval(approval, book: book, cancel: command == "cancel approval", humanText: input)
+    applyChatApproval(approval, book: book, cancel: cancel, humanText: input)
     return true
   }
 
