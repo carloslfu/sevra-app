@@ -19,9 +19,9 @@ The planned [[records/plans/native-storybook|native UI catalog]] uses separate r
 <a id="native-mvp-source-installation"></a>
 
 ## Native source installation
-The engine is Splash 1.7.1 since November 24 ([[records/plans/splash-1-7-1-upgrade]]). `scripts/fetch_splash.py` fetches the pinned release; `scripts/build_native.sh` packages it and remakes the prompt header when the engine changes. The reference fixture generators run with `.build/splash-reference/bin/python` against the 1.7.1 clone; the performance and differential harnesses cannot run against 1.7.1 until ported.
+The engine is Splash 1.7.3; `sevra version` prints the pinned release. It was 1.7.1 from November 24 ([[records/plans/splash-1-7-1-upgrade]]). `scripts/fetch_splash.py` fetches the pinned release; `scripts/build_native.sh` packages it and remakes the prompt header when the engine changes. The reference fixture generators run with `.build/splash-reference/bin/python` against the 1.7.1 clone; the performance and differential harnesses cannot run against 1.7.1 until ported.
 
-The owner authorized a focused preview upgrade and a practical 32K versus 64K comparison. Splash 1.6.1 was installed in the app before that. The source chooses 64K on Macs with at least 48 GiB of unified memory and 32K below that tier, with a 12 GiB engine budget and automatic context maintenance in both cases. See [[records/operations/inference-context-execution]].
+The owner authorized a focused preview upgrade and a practical 32K versus 64K comparison. Splash 1.6.1 was installed in the app before that. The source chooses 64K on Macs with at least 48 GiB of unified memory and 32K below that tier, with automatic context maintenance in both cases. The engine's memory is chosen at each start from the memory free then: free less 4 GiB, between 8 GiB 64 MiB and 20 GiB. `sevra header make` and the harnesses use up to 12 GiB. See [[records/operations/inference-context-execution]].
 
 Prerequisites: Apple M3 or newer, macOS 26.4+, Swift 6.3, Git, Python 3 for build
 tooling, and Rust 1.96.0 through rustup. The checked host is macOS 26.6.2 with 48 GB
@@ -51,8 +51,10 @@ This preview uses Open inside Sevra and leaves the Finder default for workbooks 
 
 In Settings, choose Download model, Verify model files when files are found, or
 expand Model files and storage > Use existing model files… and select a compatible Inkling 2 Mini 4-bit folder containing its DFlash2 draft in `dflash/`. Reuse verifies
-weights in place; keep that folder available. Fresh weights total 21,481,698,956
-bytes, with additional build/runtime working space. Default model storage is
+weights in place; keep that folder available. Fresh weights total 18,324,662,176
+bytes (18.32 GB), with additional build/runtime working space. A model an earlier version
+downloaded stays under `Models/.snapshots` until you delete its folder there; Sevra uses only
+the folders the current model names. Default model storage is
 `~/Library/Application Support/Sevra/Models`, separate from workbook documents.
 Progress and Cancel are visible; partial downloads can resume. No hidden hosted
 fallback is used. First generation may compile native components.
@@ -82,8 +84,11 @@ bash scripts/install.sh
 ~~~
 
 Packaging then finds the model, runs `sevra header make .build/prompt-header`, which loads the
-model once for about 15 seconds, and copies the 108 MB header into the app before signing it.
-A matching header in `.build/prompt-header` is reused without the model. Run the installer
+model once, and copies the header, about 0.6 GB for the current model, into the app before
+signing it. Making it needs the engine's memory plus 4 GiB free or reclaimable: about 12 GiB at
+the least, 16 GiB for the usual 12 GiB engine. It looks for the model in the folder Settings
+names, or in `SEVRA_MODEL_DIRECTORY` when that is set.
+A matching header in `.build/prompt-header` is reused without the model, after its tokens are checked against the current tokenizer; packaging keeps the newest two headers there and clears the rest. Run the installer
 again after any change to the instructions, a tool declaration, the engine or the model; the
 app says when its header no longer matches. `sevra header status [DIRECTORY]` reports a header
 as present, absent or mismatched without the model. A command line tool outside an app, such
@@ -241,7 +246,7 @@ the default model storage; see the native app and CLI package section below for 
 sevra model-status
 sevra model-setup
 sevra ask "$HOME/Documents/Willow.sevra" \
-  "Why do we have 18 brass bolts? Cite the evidence."
+  "Which supplier is cheaper for 10 units, including shipping? Cite the evidence."
 ~~~
 
 The first use verifies model files and loads the engine. A capability or memory
@@ -406,7 +411,7 @@ Use the same CLI from Codex or Claude Code. Install the included skill explicitl
 # Or: ./scripts/install_skill.sh claude
 ~~~
 
-The installer refuses to overwrite an existing skill. The skill uses the CLI and
+The installer replaces an earlier `sevra` skill and says where it kept the previous copy. It refuses a folder that holds a different skill. The skill uses the CLI and
 never edits workbook SQLite directly. Its installation root can be overridden with
 SEVRA_SKILL_ROOT for an isolated test. Remove the installed sevra skill directory
 to uninstall it; this does not delete workbooks.
@@ -641,7 +646,7 @@ Run `output/native/bin/sevra model-setup MODELS_ROOT` to download the pinned tar
 
 For actual-model chat checks, use the light job set in [[records/operations/agent-handoff]]. Run only one real model workload at a time. Capture failures and tool receipts. Background downloads/builds make these behavior checks unsuitable for controlled performance claims.
 
-The preview uses a provisional 32K context, bounded512 reasoning and 12 GiB engine budget, with automatic context maintenance on. It is a qualification artifact until matched performance, memory, setup, application and hardware gates pass.
+The preview uses bounded512 reasoning and automatic context maintenance, with the context and engine memory chosen as described under Native source installation. It is a qualification artifact until matched performance, memory, setup, application and hardware gates pass.
 
 ## Matched request performance
 R1 is retained for historical reproduction only. Its reference used normal priority while Swift used foreground. The current coordinator refuses a non-pilot R1 cohort. The qualifying command below describes the historical procedure and must not be treated as a current release gate. Preregister a replacement request protocol with actual wire-byte verification before rerunning qualification. See [[records/specs/splash-integration]] Request-priority comparison correction.

@@ -65,8 +65,10 @@ answers it makes, especially before acting on them.
 - **18.32 GB for model weights**, plus build and runtime working space.
 
 The current test Mac has **48 GB of unified memory**. Other memory
-configurations have not been validated. Python is used for the build, not for
-running the installed model.
+configurations have not been validated. The second install pass, described under
+[Set up local AI](#set-up-local-ai), loads the model once and needs about 12 GiB
+of memory free or reclaimable at that moment. It stops and says so when there is
+less. Python is used for the build, not for running the installed model.
 
 ### Install from source
 
@@ -80,10 +82,11 @@ bash scripts/install.sh
 open "$HOME/Applications/Sevra.app"
 ```
 
-If you already have a checkout, use it. Quit the running app before updating.
-The installer builds the native app and installs its matching CLI at
-`~/.local/bin/sevra`. It refuses to replace an unrelated app or CLI. Source
-builds are locally ad-hoc signed.
+If you already have a checkout, use it. Quit the running app before updating:
+the installer stops when Sevra is open. It builds the native app and installs its
+matching CLI at `~/.local/bin/sevra`. It refuses to replace an unrelated app or
+CLI, and tells you when another program named `sevra` comes first on your PATH.
+Source builds are locally ad-hoc signed.
 
 Use `~/.local/bin/sevra version` to check the installed workbook CLI if another
 program named `sevra` appears earlier in your shell's PATH. See
@@ -109,7 +112,8 @@ bash scripts/install.sh
 This reads the start that every chat shares once, with the model, and seals it in
 the app, so chat does not read it again each time the model starts. Chat stays
 unavailable until then, and the app says so. Run the installer again after you
-update the source.
+update the source. The installer looks for the model in the folder Settings
+names under **Model files and storage**, so a model kept on another disk is found.
 
 Models stay outside your workbooks. Import, search, tables, calculations and
 saved results also work without setting up AI.
@@ -136,7 +140,8 @@ tools Sevra's own model uses, so their changes are recorded, can be undone and
 show up in the app. Nothing needs to be installed beyond Sevra itself:
 
 - `sevra agent` prints the guide for the installed version. An agent that can run
-  commands only needs to be told to run it.
+  commands only needs to be told to run it. If another program named `sevra` comes
+  first on your PATH, tell it to run `~/.local/bin/sevra agent`.
 - `sevra mcp [WORKBOOK]` serves the tools over MCP on stdio, for agents and apps
   that take MCP servers. For example, in Claude Code:
   `claude mcp add sevra -- ~/.local/bin/sevra mcp`.
