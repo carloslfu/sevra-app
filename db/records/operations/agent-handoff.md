@@ -44,6 +44,9 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 
 - Whether submitting a form from chat keeps its confirmation now that SQL writes directly. The plan keeps it.
 - Whether to remove the lower-level CLI commands that the tools now cover. They are listed under `sevra help all`, and tests and scripts use them.
+- Whether the prepared prompt's size on Inkling, about 0.6 GB in every build, and the 8 GiB disk cache quota sized for the earlier model stand ([[records/reviews/whole-app-review-fixes-2026-11-29]], "Limits that stay").
+- The smallest Mac Sevra supports. The installer now needs about 12 GiB free or reclaimable to make the prepared prompt, and no Mac under 48 GB has been tried.
+- Whether a reply given as general knowledge should also be held to figures a result gave. It would refuse some ordinary answers that hold a number.
 
 ## Known limits
 
