@@ -29,6 +29,9 @@ public struct WorkbookTools {
   /// The person's own message. A date or time they wrote out themselves is the fixed value
   /// they asked for, and stays as written.
   public var requestText = ""
+  /// Who is calling when no chat request is: an outside AI agent over MCP names itself here,
+  /// so its changes are recorded as an AI's.
+  public var outsideActor: ChangeActor?
   package static let guides: [String: String] = [
     "view": """
       A view is a saved page of up to 16 components. save with view: {title, definition: {version: 1, components}}. Every component has a short id of its own, a type and a visible title, and the fields its type uses. Saving a view does not open it.
@@ -155,7 +158,7 @@ public struct WorkbookTools {
             ? "native-app-authoring-v1"
             : ["workspace_action", "sql", "run"].contains(tool)
               ? "chat-workspace-actions-v1" : "workbook-tools-draft-policy-v1")
-      } ?? .programmatic("WorkbookTools")
+      } ?? outsideActor ?? .programmatic("WorkbookTools")
     return try ChangeAttribution.$actor.withValue(actor) {
       try executeAttributed(
         tool, a, receiptID: receiptID, nativeAppCheck: nativeAppCheck,

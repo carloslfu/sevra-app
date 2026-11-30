@@ -113,6 +113,14 @@ enum ChatScriptRuntime {
     if text.hasPrefix("!") {
       var message = String(text.dropFirst().split(separator: "\n", maxSplits: 1).first ?? "")
       if message.hasPrefix("Error: ") { message.removeFirst(7) }
+      // The engine's own limits, in words for the person and the model.
+      if message.contains("job budget exceeded") || message.contains("interrupted") {
+        message = "The script ran too long and was stopped. Nothing was changed. Do the work in fewer steps, or in sql."
+      } else if message.contains("out of memory") {
+        message = "The script used more memory than a script may. Nothing was changed. Read fewer rows at a time."
+      } else if message.contains("stack overflow") {
+        message = "The script called itself too deeply. Nothing was changed."
+      }
       throw SevraError(
         "run", message.isEmpty ? "The script failed." : String(message.prefix(1_000)))
     }

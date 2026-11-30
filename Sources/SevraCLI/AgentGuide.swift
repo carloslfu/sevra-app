@@ -45,10 +45,18 @@ enum AgentGuide {
     Two ways to call them, with the same arguments and results:
 
     - Command line: `sevra tool WORKBOOK TOOL 'ARGS_JSON'`. Every command prints
-      `{schemaVersion, ok, result}`, or `{ok: false, error: {code, message}}` with a
-      nonzero exit. Quote paths.
+      `{schemaVersion, ok, result}` on standard output, or on standard error
+      `{ok: false, error: {code, message}}` with a nonzero exit. Quote paths.
     - MCP: `sevra mcp [WORKBOOK]` serves the same tools over stdio. Each tool takes a
-      `workbook` path, which defaults to the one named when the server started.
+      `workbook` path, which defaults to the one named when the server started. Over
+      MCP a change that empties, removes or mostly rewrites a table saves nothing and
+      returns `confirmation_required` with what it would do: ask your user, then send
+      the same call with `"confirmed": true`. The command line does not ask, so ask
+      your user yourself before such a change.
+
+    If `sevra agent` printed something other than this guide, another program named
+    `sevra` comes first on the PATH. Call this one by its full path,
+    `~/.local/bin/sevra`.
 
     Error messages say what to do next, so read them before retrying.
 
@@ -88,16 +96,25 @@ enum AgentGuide {
       none. SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, ALTER TABLE (add, rename or
       drop a column, rename the table) and DROP TABLE, which archives the table.
     - Changes are saved at once. The result has an `undo` value; to reverse the call:
-      `run '{"action":"table.undo_sql","arguments":{"token":"UNDO_VALUE"}}'`.
+      `run '{"action":{"name":"table.undo_sql","arguments":{"token":"UNDO_VALUE"}}}'`.
     - Columns of type `formula` are computed and cannot be written. Make one with
       `ALTER TABLE t ADD COLUMN total REAL AS (quantity * price)`; it follows its inputs.
     - A table keeps `INTEGER PRIMARY KEY` numbering (with or without AUTOINCREMENT),
-      `DEFAULT`, `NOT NULL` and `UNIQUE` for every later row, whoever adds it.
+      `DEFAULT`, `NOT NULL` and `UNIQUE` for every later row, whoever adds it. A new
+      row gets the largest number in the table plus one, so the number of a deleted
+      last row is used again. Deleting the last row and adding one in the same call
+      is recorded as a change to that row.
+    - One call changes at most 5,000 rows of a table, and reads tables of up to 20,000
+      rows in all. Large changes are slow: about 3 ms a row.
+    - `unixepoch` and `strftime('%s', ...)` give real seconds since 1970; written
+      dates and times are local.
     - `'now'`, `CURRENT_DATE` and `CURRENT_TIMESTAMP` are the Mac's local time. A view's
       query or a saved tool that compares with today's date or the current minute written
       out is saved with `date('now')` (or the matching `'now'` form) in its place.
     - Decimals come back as text with their exact digits. Do arithmetic in SQL, not in
-      your head, and use `round(x, 2)` for money.
+      your head, and use `round(x, 2)` for money. `round` works on the number as
+      written, so `round(2.675, 2)` is 2.68. Compare decimals after rounding:
+      `0.1 + 0.2 = 0.3` is false, `round(0.1 + 0.2, 2) = 0.3` is true.
     - `"draft": true` saves UPDATEs as a proposal for the person to review instead.
     - A saved SQL tool runs with `{"tool":"NAME","values":{...}}`.
 
@@ -105,7 +122,7 @@ enum AgentGuide {
 
     ```sh
     sevra tool W run '{"code":"const rows = await sql(\"SELECT part, stock FROM parts\"); return rows.filter(r => r.stock < 5);"}'
-    sevra tool W run '{"action":"NAME","arguments":{...}}'
+    sevra tool W run '{"action":{"name":"NAME","arguments":{...}}}'
     ```
 
     `code` is the body of an async function. It can call `sql(statement, {name:
@@ -116,8 +133,10 @@ enum AgentGuide {
     `action` performs one named action. `read '{"kind":"actions"}'` lists them with
     their inputs; add `"ref":"table"` (or app, visual, file, workflow) to narrow the
     list. `remove {id}` and `restore {id}` take things out of the workbook and bring
-    them back. Actions that only the app window can do refuse with `app_only` and
-    name the command to use instead.
+    them back; an app or an automation is removed in the Sevra window, which also
+    turns it off. Actions that only the app window can do, such as opening a view or
+    enabling an app, refuse with `app_only`, and name the command to use instead
+    when there is one.
 
     ### save
 
@@ -141,11 +160,16 @@ enum AgentGuide {
       clears one. A button runs a saved
       tool, so save the tool first when none fits. Home is the view with id `home`.
       Read `{"kind":"view_guide"}` for components beyond a table and a chart.
-    - **app**: read `{"kind":"app_guide"}` first. An app is saved disabled, and only
-      the person enables it.
-    - **definition** (form, workflow, function, schedule): read
-      `{"kind":"definition_guide"}` first.
-    - **document** and **record** are saved as drafts for the person to review.
+    - **app**: an app cannot be saved with `save` from here, because its isolated
+      check runs only inside the Sevra app. Install a package file with
+      `sevra app-install`, or ask in the app's chat. Read `{"kind":"app_guide"}` for
+      how an app is written. An app is saved disabled, and only the person enables it.
+    - **definition** (workflow, function, automation): read
+      `{"kind":"definition_guide"}` first. A form is a saved tool: its inputs are the
+      form's fields, and a view's button runs it.
+    - **document** and **record** are saved as drafts for the person to review. Give
+      `inputs` the IDs of what the draft was made from; with none, a note saying it
+      came from the command line stands in.
 
     ### search and read
 

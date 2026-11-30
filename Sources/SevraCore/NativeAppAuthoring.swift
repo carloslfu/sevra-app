@@ -287,6 +287,10 @@ public enum NativeAppAuthoring {
       package.excelBehavior == nil || tools.excelConversion != nil,
       "excel_scope",
       "Rebuild workbook behavior from its Excel import so original-result checks run.")
+    // No check ran at all: the caller is outside the app, where the isolated check lives.
+    try require(
+      checkResult != nil, "app_check",
+      "Saving an app needs the Sevra app open: its isolated check runs only inside the app. Nothing was saved. From the command line, install a package file with sevra app-install.")
     try require(
       checkResult?["digest"] == .string(package.digest)
         && checkResult?["status"] == .string("passed"),

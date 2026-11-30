@@ -44,9 +44,25 @@ enum MCPServer {
   }
 
   /// The reply to one message, or nil for a notification.
+  /// The outside agent's name, from its initialize message, for the record of its changes.
+  nonisolated(unsafe) static var client = "outside agent"
+
   static func handle(_ line: String, fallback: URL?, cancellation: Cancellation) -> Value? {
-    guard let message = try? Value.parseExact(line), case .object = message else {
-      return failure(.null, -32700, "The message is not a JSON object.")
+    guard let parsed = try? Value.parseExact(line) else {
+      return failure(.null, -32700, "The message is not JSON.")
+    }
+    // A batch is answered as a batch, without the notifications in it.
+    if case .array(let batch) = parsed {
+      guard !batch.isEmpty else { return failure(.null, -32600, "An empty batch.") }
+      let replies = batch.compactMap { one(message: $0, fallback: fallback, cancellation: cancellation) }
+      return replies.isEmpty ? nil : .array(replies)
+    }
+    return one(message: parsed, fallback: fallback, cancellation: cancellation)
+  }
+
+  static func one(message: Value, fallback: URL?, cancellation: Cancellation) -> Value? {
+    guard case .object = message else {
+      return failure(.null, -32600, "The message is not a JSON object.")
     }
     let id = message["id"]
     guard id != .null else { return nil }
@@ -54,6 +70,9 @@ enum MCPServer {
     switch message["method"].string {
     case "initialize":
       let asked = params["protocolVersion"].string ?? ""
+      if let name = params["clientInfo"]["name"].string, !name.isEmpty {
+        client = String(name.prefix(80))
+      }
       return success(
         id,
         .object([
@@ -87,6 +106,13 @@ enum MCPServer {
           "Path to the .sevra workbook."
             + (fallback.map { " Defaults to \($0.path)." } ?? "")),
       ])
+      if ["sql", "run"].contains(tool.name) {
+        properties["confirmed"] = .object([
+          "type": .string("boolean"),
+          "description": .string(
+            "Send true only after your user agreed to a change that came back as confirmation_required."),
+        ])
+      }
       schema["type"] = .string("object")
       schema["properties"] = .object(properties)
       if fallback == nil {
@@ -110,7 +136,12 @@ enum MCPServer {
     }
     let name = params["name"].text
     var arguments = params["arguments"].object
-    let path = arguments.removeValue(forKey: "workbook")?.string
+    let named = arguments.removeValue(forKey: "workbook")
+    if let named, named != .null, named.string == nil {
+      return result("workbook is the path to a .sevra file, as text.", error: true)
+    }
+    let path = named?.string
+    let confirmed = arguments.removeValue(forKey: "confirmed") == .bool(true)
     guard AgentGuide.tools.contains(name) || ["ask", "finish"].contains(name) else {
       return result(
         "Unknown tool: \(name). The tools are " + AgentGuide.tools.joined(separator: ", ") + ".",
@@ -119,9 +150,20 @@ enum MCPServer {
     guard let url = path.map({ URL(fileURLWithPath: $0).standardizedFileURL }) ?? fallback else {
       return result("Name the workbook: give workbook as the path to a .sevra file.", error: true)
     }
+    guard FileManager.default.fileExists(atPath: url.path) else {
+      return result("No workbook at \(url.path).", error: true)
+    }
     do {
       let book = try Workbook(url, cancellation: cancellation)
-      let value = try CLI.callTool(book, name: name, arguments: .object(arguments))
+      // Changes made here are an AI agent's, and are recorded as such.
+      var value = try CLI.callTool(
+        book, name: name, arguments: .object(arguments), confirmLarge: !confirmed,
+        agent: client)
+      if value["status"] == .string("confirmation_required"), case .object(var fields) = value {
+        fields["notice"] = .string(
+          "Nothing was changed. Tell your user what this would do and ask them. If they agree, send the same call again with confirmed: true.")
+        value = .object(fields)
+      }
       return result(try AgentGuide.pretty(value), error: false)
     } catch let error as SevraError {
       return result("\(error.code): \(error.message)", error: true)

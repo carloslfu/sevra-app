@@ -363,10 +363,31 @@ import SwiftUI
       } catch { fail(error.localizedDescription, epoch: current) }
     }
   }
+  /// A failure in words for the person: the first line only, engine limits named plainly, and
+  /// any text the app chose kept short and in quotes so it cannot pass for Sevra's own words.
+  static func personMessage(_ message: String) -> String {
+    let line = String(message.split(separator: "\n").first ?? "")
+    if line.contains("interrupted") || line.contains("job budget exceeded") {
+      return "The app ran too long without finishing and was stopped. Restart to recover."
+    }
+    if line.contains("out of memory") {
+      return "The app used more memory than an app may and was stopped. Restart to recover."
+    }
+    if line.contains("stack overflow") {
+      return "The app called itself too deeply and was stopped. Restart to recover."
+    }
+    for prefix in ["Unsupported native component: ", "Unknown app command: ", "Unknown property for "] {
+      if line.hasPrefix(prefix) {
+        let rest = line.dropFirst(prefix.count)
+        return prefix.dropLast(2) + ": “" + rest.prefix(60) + (rest.count > 60 ? "…" : "") + "”"
+      }
+    }
+    return String(line.prefix(400))
+  }
   private func fail(_ message: String, epoch expected: String) {
     guard epoch == expected else { return }
     stop()
-    error = message
+    error = Self.personMessage(message)
     status = "failed"
   }
   private func transmit(_ payload: Value) {
@@ -488,8 +509,17 @@ import SwiftUI
   }
   private func flush() {
     guard !busy, !pending.isEmpty, connection != nil || exchangeOverride != nil else { return }
-    let messages = pending
-    pending = []
+    // Several large results waiting together go out in turns, so the envelope stays inside
+    // the message limit that each of them already meets alone.
+    var messages: [Value] = []
+    var bytes = 0
+    while let next = pending.first {
+      let size = (try? next.json().utf8.count) ?? 0
+      if !messages.isEmpty, bytes + size > 1_500_000 { break }
+      messages.append(next)
+      bytes += size
+      pending.removeFirst()
+    }
     transmit(.object(["kind": .string("events"), "messages": .array(messages)]))
   }
   private func process(_ messages: [Value], epoch current: String) {
@@ -556,11 +586,26 @@ import SwiftUI
     guard let access else { return }
     if message["method"].text == "transaction" {
       budgetCommands += 1
-      guard budgetCommands <= 16 else {
-        fail("This app exceeded its command rate.", epoch: current)
+      // Past 16 changes in a second the app is paced, not stopped: stopping it mid-loop left
+      // part of its work saved. A runaway loop is still stopped.
+      guard budgetCommands <= 256 else {
+        fail("This app sent changes faster than it may, so it was stopped.", epoch: current)
+        return
+      }
+      if budgetCommands > 16 {
+        let seconds = Double((budgetCommands - 1) / 16)
+        Task { [weak self] in
+          try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+          guard let self, self.epoch == current else { return }
+          self.perform(message, epoch: current)
+        }
         return
       }
     }
+    perform(message, epoch: current)
+  }
+  private func perform(_ message: Value, epoch current: String) {
+    guard let access else { return }
     let requestID = message["id"].text
     guard !requestID.isEmpty, requestID.utf8.count <= 128, activeRequests.count < 32,
       activeRequests.insert(requestID).inserted

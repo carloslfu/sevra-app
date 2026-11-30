@@ -198,7 +198,10 @@ extension Workbook {
           ])
         }
         if let message = reply["error"].string {
-          throw SevraError("run", "The script failed: " + message + " Nothing was changed.")
+          throw SevraError(
+            "run",
+            "The script failed: " + message
+              + (message.contains("Nothing was changed") ? "" : " Nothing was changed."))
         }
         try require(
           calls.count == asked.count, "run",
@@ -225,7 +228,11 @@ extension Workbook {
         fields["results"] = nil
         fields["value"] = value
         fields["statements"] = .array(statements)
-        if !reply["log"].array.isEmpty { fields["log"] = reply["log"] }
+        // The caps the script's own console keeps, held here too: a script can reach past it.
+        if !reply["log"].array.isEmpty {
+          fields["log"] = .array(
+            reply["log"].array.prefix(40).map { .string(String($0.text.prefix(400))) })
+        }
         if !requests.isEmpty {
           // Actions run only now, after the script succeeded and its changes are saved.
           fields["actions"] = .array(

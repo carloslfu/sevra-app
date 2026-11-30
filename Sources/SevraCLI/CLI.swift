@@ -749,7 +749,7 @@ import SevraProduct
       return try book.pressButton(
         spaceID: arg(2), componentID: arg(3),
         values: args.count > 4 ? Value.parseExact(args[4]).object : [:],
-        actor: .human("Sevra command line"))
+        actor: .programmatic("Sevra command line"))
     case "chats": return try encoded(book.chats())
     case "chat-new": return .string(try book.createChat())
     case "chat-rename":
@@ -890,16 +890,64 @@ import SevraProduct
   ]
   /// One call of a chat tool, as `sevra tool` and `sevra mcp` make it. The seven general tools
   /// are accepted by name, and so is the operation behind each.
-  static func callTool(_ book: Workbook, name: String, arguments: Value) throws -> Value {
+  /// `confirmLarge` is set for an outside AI agent: a change that empties, removes or mostly
+  /// rewrites a table then saves nothing and comes back as confirmation_required, as in chat.
+  static func callTool(
+    _ book: Workbook, name: String, arguments: Value, confirmLarge: Bool = false,
+    agent: String? = nil
+  ) throws -> Value {
     if name == "ask" || name == "finish" {
       throw SevraError(
         "chat_only",
         "\(name) is how Sevra's chat model talks to the person during a chat turn. Talk to the person yourself, or use sevra ask WORKBOOK QUESTION to ask Sevra's model."
       )
     }
-    let call = GeneralTools.route(name, arguments)
+    var call = GeneralTools.route(name, arguments)
     let chat = try book.chats().first?.id ?? book.createChat()
-    let result = try WorkbookTools(book, conversation: chat).execute(call.tool, call.arguments)
+    // Opening something is the app window's to do, so here it must not report success.
+    let opens = ["open_space": "view.open", "open_reviews": "reviews.open", "open_automation": "automation.open"]
+    if let action = opens[call.tool] {
+      throw SevraError(
+        "app_only", "\(action) opens something in the Sevra window, so nothing happened here.")
+    }
+    if call.tool == "prepare_action" { call.tool = "commit_action_preview" }
+    // A draft is made from something. Chat gives it the person's request; from here it gets a
+    // note saying where it came from, unless the caller names its own inputs.
+    if ["draft", "propose_record"].contains(call.tool), call.arguments["inputs"].array.isEmpty {
+      var fields = call.arguments.object
+      let note = try book.addItem(
+        category: "source", kind: "note", title: "Saved from the command line",
+        text: "An outside agent saved this through the Sevra command line.", status: "accepted")
+      fields["inputs"] = .array([.string(note.id)])
+      call.arguments = .object(fields)
+    }
+    let result: Value
+    do {
+      var tools = WorkbookTools(book, conversation: chat)
+      tools.confirmsLargeChanges = confirmLarge
+      tools.outsideActor = agent.map {
+        .ai("Sevra MCP", model: $0, policy: "outside-agent")
+      }
+      result = try tools.execute(call.tool, call.arguments)
+    } catch let error as SevraError {
+      // Refusals name the operations behind the tools. Here they name the tools themselves.
+      var message = GeneralTools.wording(error.message)
+      if name == "read", message == "Missing string argument: id" {
+        message = "Missing string argument: ref. Send ref, or a kind such as views or actions."
+      }
+      throw SevraError(error.code, message)
+    }
+    // Remove and restore need no window: they are done here. An app or an automation is the
+    // exception, because removing it also takes away this Mac's permission to run it.
+    if let action = result["hostAction"].string, ["remove", "restore"].contains(action) {
+      let target = try book.removalTarget(result["arguments"]["id"].text)
+      try require(
+        target.type != "app" && target.kind != "automation", "app_only",
+        "\(action) of an app or an automation runs in the Sevra window, which also turns it off on this Mac. Nothing happened.")
+      let actor = ChangeActor.programmatic("Sevra command line")
+      return action == "remove"
+        ? try book.remove(target.id, actor: actor) : try book.restore(target.id, actor: actor)
+    }
     // An action the app window performs does nothing here, so it must not report success.
     if let action = result["hostAction"].string {
       let instead: [String: String] = [
@@ -943,7 +991,7 @@ import SevraProduct
       tool WORKBOOK search '{"query":"a few words"}'
       tool WORKBOOK read '{"id":"ID"}'            read '{"kind":"actions"}' lists what run can do
       tool WORKBOOK sql '{"statements":["SELECT name, id FROM tables"]}'
-      tool WORKBOOK run '{"code":"return await sql('SELECT 1')"}'   or '{"action":"NAME","arguments":{}}'
+      tool WORKBOOK run '{"code":"return await sql(\\"SELECT 1\\")"}'   or '{"action":{"name":"NAME","arguments":{}}}'
       tool WORKBOOK save '{"tool":{"name":"…","description":"…","inputs":[],"statements":["…"]}}'
     Whole workbooks:
       create PATH.sevra [TITLE] | demo PATH.sevra | inspect WORKBOOK | verify WORKBOOK
