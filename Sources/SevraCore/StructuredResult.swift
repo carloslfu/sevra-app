@@ -24,15 +24,32 @@ public struct StructuredResult: Codable, Sendable {
     let bytes = try handle.read(upToCount: 32_000_001) ?? Data()
     try require(
       bytes.count <= 32_000_000, "csv_limit", "Structured CSV import is limited to 32 MB per file.")
-    guard let text = String(data: bytes, encoding: .utf8) else {
-      throw SevraError("encoding", "CSV and TSV imports require UTF-8 text.")
+    // Excel on Windows saves CSV as UTF-16 with a byte-order mark ("Unicode Text") or in the
+    // Windows Latin 1 code page. Both are read, and the import says which it took the file for.
+    var notes: [String] = []
+    let text: String
+    if let utf8 = String(data: bytes, encoding: .utf8) {
+      text = utf8
+    } else if bytes.starts(with: [0xFF, 0xFE]) || bytes.starts(with: [0xFE, 0xFF]),
+      let wide = String(data: bytes, encoding: .utf16)
+    {
+      text = wide
+      notes.append("This file is UTF-16 text and was read as such.")
+    } else if !bytes.contains(0), let latin = String(data: bytes, encoding: .windowsCP1252) {
+      text = latin
+      notes.append(
+        "This file is not UTF-8. It was read as Windows Latin 1 text: check accented letters and symbols.")
+    } else {
+      throw SevraError(
+        "encoding",
+        "This file is not text Sevra can read. Save it as CSV UTF-8 and add it again.")
     }
     let rows = try CSV.parse(
       text, delimiter: format == .tsv ? "\t" : CSV.delimiter(of: text), cancellation: cancellation)
     return .init(sheets: [
       .init(
         name: "", rows: rows,
-        rowNumbers: Array(1..<(rows.count + 1)), notes: [], formulas: [:])
+        rowNumbers: Array(1..<(rows.count + 1)), notes: notes, formulas: [:])
     ])
   }
 

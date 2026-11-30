@@ -190,11 +190,11 @@ public enum CSV {
           next = scalars.index(after: next)
         } else if quoted || (field.isEmpty && (!literalQuotes || closes(after: next))) {
           quoted.toggle()
-        } else if literalQuotes {
+        } else {
+          // A quote inside an unquoted cell is part of the cell, as in 5" pipe. Spreadsheet
+          // programs read it so, and refusing the whole file over it helps no one.
           field.append("\"")
           fieldBytes += 1
-        } else {
-          throw SevraError("csv", "Unexpected quote inside an unquoted field.")
         }
       } else if c == separator && !quoted {
         started = true
@@ -205,9 +205,14 @@ public enum CSV {
         if c == "\r", next < scalars.endIndex, scalars[next] == "\n" {
           next = scalars.index(after: next)
         }
-        blankLines = started ? 0 : blankLines + 1
-        row.append(field)
-        try appendRow()
+        if !started, (result.first?.count ?? 0) > 1 {
+          // A blank line in a file of several columns separates rows. It is not a row of
+          // empty cells.
+        } else {
+          blankLines = started ? 0 : blankLines + 1
+          row.append(field)
+          try appendRow()
+        }
         started = false
         row = []
         field = ""

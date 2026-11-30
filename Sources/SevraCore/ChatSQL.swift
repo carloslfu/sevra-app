@@ -240,8 +240,18 @@ extension Workbook {
           "Saved as a proposal for the user to review. The table is unchanged.")
       } else if !saved.isEmpty || !shaped.isEmpty {
         fields["undo"] = .string(token)
+        // An Excel table's formula cells are worked out again when the call is saved, so a
+        // SELECT in the same call read them as they were before its changes.
+        let stale = changes.filter { change in
+          scratch.readTables.contains(change.key)
+            && !((try? recalculatingColumns(change.table.id)) ?? [:]).isEmpty
+        }.map(\.table.title)
         fields["notice"] = .string(
-          "Saved. If the user asks to undo this, the undo action takes this result's undo value as its token.")
+          "Saved. If the user asks to undo this, the undo action takes this result's undo value as its token."
+            + (stale.isEmpty
+              ? ""
+              : " The Excel formulas of " + stale.joined(separator: " and ")
+                + " were recalculated by the save, so any of their values read in this call are from before the change. Read them again before stating them."))
       }
       return .object(fields)
     }

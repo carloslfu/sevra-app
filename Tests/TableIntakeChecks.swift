@@ -435,7 +435,11 @@ func checkTableIntake(at root: URL) {
     try expect(try CSV.parse("a\n1\n\"\"\n") == [["a"], ["1"], [""]])
     try expect(try CSV.parse("\n\n").isEmpty)
     try expect(try CSV.parse("a,b\r\n1,\u{301}x\r\n") == [["a", "b"], ["1", "\u{301}x"]])
-    try refuses("csv") { _ = try CSV.parse("a,b\n5\" pipe,x\n") }
+    // A quote inside an unquoted cell is part of the cell, and a blank line between rows of
+    // several columns is not a row.
+    try expect(try CSV.parse("a,b\n5\" pipe,x\n") == [["a", "b"], ["5\" pipe", "x"]])
+    try expect(try CSV.parse("a,b\n1,2\n\n3,4\n") == [["a", "b"], ["1", "2"], ["3", "4"]])
+    try expect(try CSV.parse("a,b\n\"x\",\"y\"\"z\"\n") == [["a", "b"], ["x", "y\"z"]])
   }
 
 }
