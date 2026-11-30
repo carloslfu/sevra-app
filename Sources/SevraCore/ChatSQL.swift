@@ -1292,7 +1292,9 @@ final class SQLScratch {
     switch value {
     case .null: sqlite3_bind_null(statement, index)
     case .number(let number): sqlite3_bind_double(statement, index, number)
-    case .bool(let flag): sqlite3_bind_text(statement, index, flag ? "true" : "false", -1, Self.transient)
+    // SQL writes TRUE as 1. A flag bound as the text "true" would sit beside those rows as
+    // another value, and no condition on it would hold.
+    case .bool(let flag): sqlite3_bind_int(statement, index, flag ? 1 : 0)
     default: sqlite3_bind_text(statement, index, value.text, -1, Self.transient)
     }
   }
@@ -1495,7 +1497,12 @@ final class SQLScratch {
         for (index, field) in filling.enumerated() {
           let value = row.1[field.column.id] ?? .null
           let numeric = field.column.type == "decimal" || field.column.formula != nil
-          if value == .null || value.text.isEmpty {
+          // A computed cell that could not be calculated, as when an input is empty, holds
+          // its error for people to read. To a query it is no value: as text it would count,
+          // compare above every number and add as zero.
+          if value == .null || value.text.isEmpty
+            || (field.column.formula != nil && value.text.hasPrefix("#"))
+          {
             sqlite3_bind_null(insert, Int32(index + 2))
           } else if numeric, let decimal = try? Numbers.decimal(value.text),
             let number = Double(Numbers.string(decimal))

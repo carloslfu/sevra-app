@@ -701,6 +701,11 @@ extension Workbook {
         try require(
           Self.whole(try Numbers.decimal(v.text)), "column_number",
           c.title + " numbers the rows, so it holds whole numbers, and " + v.text + " is not one.")
+        // sql reads a number as 15 digits, so a longer one could not be read back or changed.
+        try require(
+          abs(try Numbers.decimal(v.text)) < 1_000_000_000_000_000, "column_number",
+          c.title + " numbers the rows, so it holds numbers of up to 15 digits, and " + v.text
+            + " is longer. Keep a longer identifier in a text column.")
       }
       try require(v.text.utf8.count <= 1_000_000, "cell_limit", "Cell is too large.")
       switch c.type {

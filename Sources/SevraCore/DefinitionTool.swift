@@ -380,11 +380,39 @@ extension Workbook {
           throw SevraError("tool_inputs", "\(input.name) is true or false.")
         }
         bound[input.name] = .bool(flag)
-      default:
+      case "date":
+        // A date column is text that sorts and compares as written, so only the written
+        // form works: a day, or a month when the day is not known.
+        try require(
+          Self.writtenDate(value.text), "tool_inputs",
+          "\(input.name) is a date written YYYY-MM-DD, or YYYY-MM for a month.")
         bound[input.name] = .string(value.text)
+      default:
+        // A code given as a number, such as 1042, is the text 1042 and not 1042.0.
+        if case .number(let number) = value, let plain = SQLScratch.decimalText(number) {
+          bound[input.name] = .string(plain)
+        } else {
+          bound[input.name] = .string(value.text)
+        }
       }
     }
     return bound
+  }
+
+  /// A real calendar day as YYYY-MM-DD, or a month as YYYY-MM.
+  static func writtenDate(_ text: String) -> Bool {
+    let parts = text.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+    guard text.range(of: "^[0-9]{4}-[0-9]{2}(?:-[0-9]{2})?\\z", options: .regularExpression) != nil,
+      let year = Int(parts[0]), let month = Int(parts[1]), (1...12).contains(month)
+    else { return false }
+    guard parts.count == 3 else { return true }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    guard let day = Int(parts[2]),
+      let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+      let days = calendar.range(of: .day, in: .month, for: first)
+    else { return false }
+    return days.contains(day)
   }
 
   /// Finds a tool to run on this Mac.
