@@ -1099,6 +1099,29 @@ public enum WorkbookAgent {
               )
             }
           }
+          // A reply given as general knowledge, or as unresolved, can still be about the
+          // workbook: "Your open invoices total 4,310" with no query behind it. When the reply
+          // names one of the workbook's tables, its figures are held to the same rule. A
+          // general answer that names no table, such as how many seconds a day has, is not.
+          if ["general", "unresolved"].contains(basis) {
+            let reply = modelAnswer.lowercased()
+            let named = ((try? workbook.datasets()) ?? []).filter { !$0.archived }.contains { table in
+              let title = table.title.lowercased()
+              let stem = String(title.split(separator: ".").first ?? "")
+              return [title, stem].contains { $0.count >= 4 && reply.contains($0) }
+            }
+            let made = !named ? [] : Self.figures(modelAnswer).filter { figure in
+              !Self.supported(
+                figure,
+                by: requestNumbers.union(computedNumbers).union(actionNumbers).union(evidenceNumbers))
+            }
+            if !made.isEmpty {
+              problems.append(
+                "The answer names a table of this workbook and states " + made.sorted().joined(separator: ", ")
+                  + ", which no result or source read in this run gave. Compute it with sql and copy the result, or leave it out."
+              )
+            }
+          }
           for claimed in Self.percentValues(modelAnswer) {
             // A stated percentage carries no sign, so a result of -34.9 supports "fell 34.9%".
             let supported = (statedPercentages + percentages).contains { result in

@@ -250,6 +250,20 @@ func checkAnswerGrounding() async throws {
   let madeUp = await totals.refusals
   try expectEqual(madeUp.count, 1)
   try expectEqual(madeUp[0].contains("35852.1"), true)
+
+  // The same figure with no query at all, given as general knowledge, is refused when the
+  // reply names the workbook's table. A general answer that names no table is left alone.
+  let unqueried = ScriptedCalls([
+    finish("Your regional sales total 44,310.25 for October.", basis: "general"),
+    finish("I have not worked that out yet. Ask me for the October total.", basis: "general"),
+  ])
+  _ = try await WorkbookAgent.run("How are we doing?", workbook: book, model: unqueried)
+  let guessed = await unqueried.refusals
+  try expectEqual(guessed.count, 1)
+  try expectEqual(guessed[0].contains("44310.25"), true)
+  let plain = ScriptedCalls([finish("A day has 86,400 seconds.", basis: "general")])
+  _ = try await WorkbookAgent.run("How many seconds are in a day?", workbook: book, model: plain)
+  try expectEqual(await plain.refusals.count, 0)
   print("PASS decimal commas, joined units and stated percentages ground; wrong ones refused")
 }
 
