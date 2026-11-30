@@ -119,10 +119,18 @@ enum NativeProductResources {
     // After the model check, so a Mac without the model, such as hosted CI, packages without one.
     let configuration = try Self.configuration(modelsRoot: modelsRoot)
     let assembly = try SplashModelPreparation.installed(pack: pack, modelsRoot: modelsRoot)
+    let frontend = try SplashTextFrontend(modelFolder: assembly.appendingPathComponent("tokenizer"))
     if case .present(let folder, let manifest) = PromptHeader.state(at: output, identity: identity),
       manifest.assemblyKey == PromptHeader.assemblyKey(assembly)
     {
-      return report(folder, manifest, made: false)
+      // A header made by an earlier tokenizer has the same inputs and other tokens. The app
+      // would refuse it, so it is made again here instead of being sealed into the build.
+      let tokens = try PromptHeader.tokens(frontend: frontend, reasoning: configuration.reasoning)
+      if tokens.count == manifest.tokens, PromptHeader.tokenDigest(tokens) == manifest.tokenSHA256 {
+        return report(folder, manifest, made: false)
+      }
+      progress("The saved prompt header was made by an earlier tokenizer. Making it again.")
+      try FileManager.default.removeItem(at: folder)
     }
     // The app's own lock: no Sevra process loads a model while this one holds it.
     let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
@@ -136,13 +144,16 @@ enum NativeProductResources {
     try require(
       flock(lock, LOCK_EX | LOCK_NB) == 0, "model_busy",
       "Another Sevra process has the model loaded. Quit it or unload the model, then try again.")
-    let frontend = try SplashTextFrontend(modelFolder: assembly.appendingPathComponent("tokenizer"))
+    // The engine is sized as the app sizes it, up to the usual 12 GiB, so a Mac with less
+    // free memory can still make its header with the smaller engine it would chat with.
+    let engineBytes = min(
+      configuration.memoryBytes, EngineMemory.choose(reclaimable: ProductAI.reclaimableBytes()))
     let (folder, manifest) = try PromptHeader.make(
       identity: identity, output: output, engine: configuration.engine, assembly: assembly,
       frontend: frontend, reasoning: configuration.reasoning,
       activations: configuration.activations.rawValue,
       contextTokens: configuration.contextBudget.contextTokens,
-      memoryBytes: configuration.memoryBytes, progress: progress)
+      memoryBytes: engineBytes, progress: progress)
     return report(folder, manifest, made: true)
   }
   private static func report(_ folder: URL, _ manifest: PromptHeader.Manifest, made: Bool) -> Value {

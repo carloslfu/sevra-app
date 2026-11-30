@@ -61,8 +61,13 @@ import SevraProduct
       if action == "make", args.count == 3 || args.count == 4 {
         return try await ProductAI.makeHeader(
           output: URL(fileURLWithPath: args[2]).standardizedFileURL,
+          // With no folder named, the one chosen in the app's Settings, so a model kept on
+          // another disk is found by the installer too.
           modelsRoot: args.count == 4
-            ? URL(fileURLWithPath: args[3]).standardizedFileURL : ProductAI.defaultDirectory,
+            ? URL(fileURLWithPath: args[3]).standardizedFileURL
+            : UserDefaults(suiteName: "com.sevra.workbooks")?.string(
+              forKey: ProductAI.preferenceKey
+            ).map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ProductAI.defaultDirectory,
           progress: { fputs($0 + "\n", stderr) })
       }
       if action == "status", args.count <= 3 {

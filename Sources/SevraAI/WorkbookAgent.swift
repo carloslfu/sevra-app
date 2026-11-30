@@ -643,7 +643,7 @@ public enum WorkbookAgent {
           let failure: Value = .object(["error": .string(refused)])
           _ = try workbook.completeToolCall(receipt, result: failure, failed: true)
           messages.append(
-            .init(role: "tool", content: try failure.json(), toolCallId: call.id, toolName: tool))
+            .init(role: "tool", content: try failure.json(), toolCallId: call.id, toolName: call.name))
           continue
         }
         if readOnly, let prior = previousCalculation, previousCallID == prior.callID,
@@ -656,7 +656,7 @@ public enum WorkbookAgent {
             "notice": .string("This exact calculation already succeeded in this request. Its inspected inputs are attached to an evidence answer. Finish with its result if it answers the question. For additional work, choose the distinct inputs or evidence that work requires."),
           ])
           _ = try workbook.completeToolCall(receipt, result: reuse)
-          messages.append(.init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: tool))
+          messages.append(.init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: call.name))
           previousCalculation?.callID = call.id
           previousCalculation?.reuses += 1
           // Two consecutive attempts to repeat the same verified read made no progress.
@@ -678,7 +678,7 @@ public enum WorkbookAgent {
           ])
           _ = try workbook.completeToolCall(receipt, result: reuse)
           messages.append(
-            .init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: tool))
+            .init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: call.name))
           previousRead?.callID = call.id
           previousRead?.reuses += 1
           // A second repeat made no progress. Close with what is known, or ask.
@@ -697,7 +697,7 @@ public enum WorkbookAgent {
           ])
           _ = try workbook.completeToolCall(receipt, result: reuse)
           messages.append(
-            .init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: tool))
+            .init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: call.name))
           settledReads[repeatKey] = (seen.receipt, seen.times + 1)
           // Asked a fourth time, the request is going nowhere. Close with what is known.
           if seen.times >= 3 { nextToolScope = .finish }
@@ -737,7 +737,7 @@ public enum WorkbookAgent {
             messages.append(
               InferenceMessage(
                 role: "tool", content: try failure.json(),
-                toolCallId: call.id, toolName: tool))
+                toolCallId: call.id, toolName: call.name))
             continue
           }
         }

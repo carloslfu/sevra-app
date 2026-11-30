@@ -293,6 +293,13 @@ public enum SplashModelPreparation {
   ) throws -> Fingerprint {
     let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
     guard descriptor >= 0 else {
+      // A link is refused on purpose, and saying "missing" for a file that is there misleads.
+      if errno == ELOOP {
+        throw SplashError(
+          "The model file " + expected.path
+            + " is a link to a file elsewhere. Choose a folder that holds the files themselves, or download the model.",
+          repairable: true)
+      }
       throw SplashError("Missing or unreadable model file: " + expected.path, repairable: true)
     }
     let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)

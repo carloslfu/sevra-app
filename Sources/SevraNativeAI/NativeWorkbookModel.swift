@@ -1034,10 +1034,13 @@ private final class NativeWorker: @unchecked Sendable {
     var head = session.headTokens(
       prompt, common: prepared.stablePrefixCount, scope: prepared.scopePrefixCount)
     session.requestID += 1
+    // Time for the whole reply at the slowest decode recorded, about 30 tokens a second, so
+    // a long app or Excel reply is not cut off as a stopped engine. Short replies keep 180 s.
+    let callSeconds = max(180.0, 120.0 + Double(outputBudget) / 30.0)
     var request = SplashWire.Request(
       id: session.requestID, prompt: prompt.tokens,
-      absoluteDeadline: UInt64((Date().timeIntervalSince1970 + 180) * 1e6),
-      remainingDeadline: 180_000_000)
+      absoluteDeadline: UInt64((Date().timeIntervalSince1970 + callSeconds) * 1e6),
+      remainingDeadline: UInt64(callSeconds * 1e6))
     request.maxOutput = UInt32(outputBudget)
     request.generationTokens = prompt.generationTokens
     // Splash keeps a request's reusable state on the last whole page before its last
@@ -1085,7 +1088,7 @@ private final class NativeWorker: @unchecked Sendable {
     var streamedTokens = 0
     while true {
     generated = try helper.generate(
-      request,
+      request, timeout: callSeconds,
       cancelled: { cancellation.isCancelled || cancellation.isExpired || missed },
       mask: { query in
         let maskStarted = ChatTiming.enabled ? ChatTiming.now : 0

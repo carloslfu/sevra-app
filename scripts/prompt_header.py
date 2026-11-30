@@ -59,7 +59,20 @@ def place(cli, app, required):
     folder = Path(result['folder'])
     target.mkdir(parents=True)
     shutil.copytree(folder, target / folder.name)
+    prune(folder)
     return json.loads((folder / 'manifest.json').read_text())
+
+
+def prune(current, keep=1):
+    """Earlier headers in the cache are about 0.6 GB each and never used again. The one just
+    placed stays, with the newest other in case the source goes back to it."""
+    current = Path(current)
+    others = sorted(
+        (path for path in current.parent.iterdir()
+         if path.is_dir() and path != current and (path / 'manifest.json').exists()),
+        key=lambda path: path.stat().st_mtime, reverse=True)
+    for path in others[keep:]:
+        shutil.rmtree(path, ignore_errors=True)
 
 
 def ensure(cli, models=None):

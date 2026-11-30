@@ -259,7 +259,7 @@ package enum PromptHeader {
       "model_header",
       "This copy of Sevra has no prepared prompt for the local AI"
         + (reason.map { " that matches " + $0 } ?? "")
-        + ". Install Sevra again. In a source build, run bash scripts/install.sh again once the model is downloaded, or run sevra header make."
+        + ". Install Sevra again. In a source build, quit Sevra and run bash scripts/install.sh again once the model is downloaded."
     )
   }
   package static func damaged() -> SevraError {
@@ -433,7 +433,8 @@ package enum PromptHeader {
       return matched
     }
     func start() throws -> SplashNativeProcess {
-      try admitModelLoad()
+      // The engine's own size plus what a start leaves for the rest of the Mac.
+      try admitModelLoad(minimumBytes: Double(memoryBytes) + 4 * 1_073_741_824)
       return try SplashNativeProcess(executable: engine, arguments: arguments, timeout: 360)
     }
 

@@ -82,8 +82,9 @@ struct ModelSettingsView: View {
           filesFound ? "Model files found" : "Set up local AI to start asking questions",
           systemImage: filesFound ? "checkmark.circle" : "arrow.down.circle")
         if filesFound {
-          Text("Sevra verifies the files before using them.").readingFont(.caption).foregroundStyle(
-            .secondary)
+          Text(
+            "Sevra verifies the files before using them. Verifying now downloads again any file that is missing or changed."
+          ).readingFont(.caption).foregroundStyle(.secondary)
         }
         Text(
           "The model stays on this Mac and is shared across workbooks. Setup downloads approximately \(ByteCountFormatter.string(fromByteCount:ProductAI.downloadBytes,countStyle:.file))."
@@ -171,7 +172,13 @@ struct ModelSettingsView: View {
               status = text
             }
           })
-        status = "Model files are ready."
+        // The files alone do not make chat ready in a source build: it also needs the
+        // prepared prompt the installer makes once the model is here.
+        let prepared = (try? ProductAI.headerStatus(at: nil))?["state"] == .string("present")
+        status =
+          prepared
+          ? "Model files are ready."
+          : "Model files are ready. One step is left before chat works: quit Sevra and run bash scripts/install.sh again, which prepares the model's prompt for this build."
         filesFound = true
       } catch {
         if cancel.isCancelled {
