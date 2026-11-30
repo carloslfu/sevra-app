@@ -28,7 +28,7 @@ import SevraVoice
     static func dictationCleaner() -> (any DictationCleaner)? { CatalogDictationCleaner() }
     static func installed(at: URL) async -> Bool { false }
     static func setup(
-      at: URL, reusing: URL?, cancellation: Cancellation,
+      at: URL, reusing: URL?, verifyOnly: Bool = false, cancellation: Cancellation,
       progress: @escaping @Sendable (String) -> Void
     ) async throws {
       progress("Catalog: model download simulated.")
@@ -51,10 +51,12 @@ import SevraVoice
     }
     static func installed(at url: URL) async -> Bool { await ai.installed(at: url) }
     static func setup(
-      at url: URL, reusing source: URL?, cancellation: Cancellation,
+      at url: URL, reusing source: URL?, verifyOnly: Bool = false, cancellation: Cancellation,
       progress: @escaping @Sendable (String) -> Void
     ) async throws {
-      try await ai.setup(at: url, reusing: source, cancellation: cancellation, progress: progress)
+      try await ai.setup(
+        at: url, reusing: source, verifyOnly: verifyOnly, cancellation: cancellation,
+        progress: progress)
     }
   #endif
 }

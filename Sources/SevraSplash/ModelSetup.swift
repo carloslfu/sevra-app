@@ -12,13 +12,13 @@ public enum SplashModelSetup {
   }
 
   public static func install(
-    modelsRoot: URL, reusingTarget: URL? = nil, reusingDraft: URL? = nil,
+    modelsRoot: URL, reusingTarget: URL? = nil, reusingDraft: URL? = nil, verifyOnly: Bool = false,
     cancelled: @escaping () -> Bool = { false }, progress: @escaping (Progress) -> Void = { _ in }
   ) throws -> URL {
     try checkHardware()
     return try install(
       pack: .selected(), modelsRoot: modelsRoot, reusingTarget: reusingTarget,
-      reusingDraft: reusingDraft, cancelled: cancelled, progress: progress)
+      reusingDraft: reusingDraft, verifyOnly: verifyOnly, cancelled: cancelled, progress: progress)
   }
 
   public static func checkHardware() throws {
@@ -49,6 +49,7 @@ public enum SplashModelSetup {
 
   package static func install(
     pack: SplashModelPack, modelsRoot: URL, reusingTarget: URL? = nil, reusingDraft: URL? = nil,
+    verifyOnly: Bool = false,
     configuration: URLSessionConfiguration = .ephemeral,
     capacity: (URL) throws -> Int64 = availableCapacity,
     cancelled: @escaping () -> Bool = { false }, progress: @escaping (Progress) -> Void = { _ in }
@@ -79,6 +80,14 @@ public enum SplashModelSetup {
         }
       } catch let error as SplashError where error.repairable {
         if cancelled() { throw SplashError("Model setup cancelled") }
+        // Verifying is not a request to download. The person is told what is wrong and
+        // chooses the download themselves.
+        if verifyOnly {
+          throw SplashError(
+            "A model file is missing or has changed (" + error.description
+              + "). Choose Download model to fetch it again; files that are still good are kept.",
+            repairable: true)
+        }
         // A missing or changed original can be repaired into managed snapshots, and only that
         // starts an 18 GB download. Keep its old selection until the replacement verifies.
       }

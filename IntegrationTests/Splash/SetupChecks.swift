@@ -295,6 +295,16 @@ func checkNativeSetup() {
     try JSONSerialization.data(withJSONObject: record).write(to: recordURL)
     _ = try SplashModelPreparation.installed(pack: f.pack, modelsRoot: f.cache)
     try expect(ModelHTTPFixture.requests.isEmpty)
+    // Verify alone finds the damage, says so and downloads nothing.
+    do {
+      _ = try SplashModelSetup.install(
+        pack: f.pack, modelsRoot: f.cache, verifyOnly: true, configuration: configuration(),
+        capacity: { _ in 1_000_000_000 })
+      try expect(false)
+    } catch let error as SplashError {
+      try expect(error.description.contains("Choose Download model"))
+    }
+    try expect(ModelHTTPFixture.requests.isEmpty)
     let repaired = try install()
     try expect(ModelHTTPFixture.requests.count == 6)
     try expect(

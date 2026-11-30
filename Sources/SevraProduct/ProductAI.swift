@@ -124,6 +124,7 @@ public actor ProductAI {
 
   public func setup(
     at directory: URL = ProductAI.defaultDirectory, reusing source: URL? = nil,
+    verifyOnly: Bool = false,
     cancellation: Cancellation, progress: @escaping @Sendable (String) -> Void
   ) async throws {
     try await perform(cancellation: cancellation) {
@@ -134,7 +135,7 @@ public actor ProductAI {
         let updates = SetupProgress(progress)
         _ = try SplashModelSetup.install(
           modelsRoot: directory, reusingTarget: source,
-          reusingDraft: source?.appendingPathComponent("dflash"),
+          reusingDraft: source?.appendingPathComponent("dflash"), verifyOnly: verifyOnly,
           cancelled: { cancellation.isCancelled || cancellation.isExpired },
           progress: updates.receive)
         try cancellation.check()

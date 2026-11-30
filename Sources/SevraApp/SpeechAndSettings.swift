@@ -83,13 +83,15 @@ struct ModelSettingsView: View {
           systemImage: filesFound ? "checkmark.circle" : "arrow.down.circle")
         if filesFound {
           Text(
-            "Sevra verifies the files before using them. Verifying now downloads again any file that is missing or changed."
+            "Sevra verifies the files before using them. Verifying changes nothing: if a file is missing or changed, it says so and offers the download."
           ).readingFont(.caption).foregroundStyle(.secondary)
         }
         Text(
           "The model stays on this Mac and is shared across workbooks. Setup downloads approximately \(ByteCountFormatter.string(fromByteCount:ProductAI.downloadBytes,countStyle:.file))."
         )
-        Button(filesFound ? "Verify model files" : "Download model") { setup() }
+        Button(filesFound ? "Verify model files" : "Download model") {
+          setup(verifyOnly: filesFound)
+        }
           .buttonStyle(.borderedProminent).disabled(busy)
         DisclosureGroup("Model files and storage") {
           TextField("Model storage folder", text: $modelDirectory)
@@ -155,7 +157,7 @@ struct ModelSettingsView: View {
       cancellation.cancel()
     }
   }
-  func setup(reusing source: URL? = nil) {
+  func setup(reusing source: URL? = nil, verifyOnly: Bool = false) {
     busy = true
     error = nil
     status = "Starting model setup…"
@@ -165,7 +167,7 @@ struct ModelSettingsView: View {
     Task {
       do {
         try await AppHost.setup(
-          at: folder, reusing: source, cancellation: cancel,
+          at: folder, reusing: source, verifyOnly: verifyOnly, cancellation: cancel,
           progress: { text in
             Task { @MainActor in
               guard busy, cancellation === cancel, !cancel.isCancelled else { return }
@@ -186,6 +188,8 @@ struct ModelSettingsView: View {
         } else {
           status = ""
           self.error = error.localizedDescription
+          // A failed verification leaves the download as the next step, on the same button.
+          if verifyOnly { filesFound = false }
         }
       }
       busy = false
