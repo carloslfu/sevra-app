@@ -146,7 +146,7 @@ What stays, and why each one cannot be closed here:
 - **sql changes at most 5,000 rows of a table in one call.** Raising it to 20,000 was tried on the release build and refused by the workbook itself: one save holds at most 64 MB of saved change, and a 20,000-row insert of three small columns is more than that. At about 6 KB of saved change a row, 5,000 rows is roughly half the 64 MB, which leaves room for wider rows. Time is not the limit: 5,000 rows insert in 3.4 s and update in 4.5 s. Lifting the limit means making the saved-change format smaller, which touches every workbook's history and its integrity checks. That is the owner's decision and is listed in the handoff.
 - **The header is about 0.6 GB in every build.** That is the model's own size for 6,012 tokens of instructions. Only shorter instructions would make it smaller.
 - **Header making on a Mac with less than 48 GB** follows the app's own memory rule but was not run on such a Mac. There is none here, and the smallest supported Mac is the owner's decision.
-- **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) are still not explained. In three light-set runs, one call took about 45 s in the first, one about 50 s in the second, in different jobs with the same calls that were fast in the other run; the third run had none. The job evidence now keeps each call's prefill, decode and reply size, so the next slow call can be read from its numbers. The engine reading weights back from disk after the Mac reclaimed their memory would fit what was seen, and is not shown.
+- **Inkling's slow calls** (one call in a batch taking 10 to 25 times longer) have a likely cause and a fix, not yet a caught instance. An engine sizes itself from the memory free when it starts, and an engine that just stopped gives its memory back over about a second: sampled at half-second steps, free memory read 8, then 14, then 27 GiB after one exited. A `sevra` started in that second would choose a small engine, which is many times slower, and would start again larger partway through. A start now waits, for at most two seconds, while free memory is below the largest size and still rising. The job evidence keeps each engine's size and each call's timings; in the run after the fix all eleven jobs had 20 GiB engines and no call over 6.5 s. Two runs before the fix each had one slow call and one had none, so one clean run does not prove it.
 ## Build and model check
 The first pass, November 29:
 
@@ -176,4 +176,10 @@ The third pass, November 30:
 - **Checks with no model:** `sevra-checks` 254, 175 and 170, `sevra-agent-checks` 81, the sql and run tool checks, none failing.
 - **Build and install:** the header was reused again. The installed app's executable carries UUID `0FC13FD0-234B-3F7F-BAE4-FF66429C9185`, the same as `output/native`.
 - **Light set, one run, on that build:** 11 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light-3/`, with each call's timings.
-- **Not pushed.** The second and third passes' commits are local on `main`.
+
+The fourth pass, November 30:
+
+- **Two jobs back to back with free memory sampled:** both engines were 20 GiB, and the samples showed the second of release described under the slow calls.
+- **Build and install** with the engine-start wait: UUID `90680769-434B-33B3-9969-9F3028349D20`, the same in `output/native` and the installed app.
+- **Light set, one run:** 11 of 11, evidence in `integration/evidence/2026-11-29-review-fixes/light-4/`. The jobs took about twice as long as in the run before, in every job and before the first engine start as well, right after a release build; that is the Mac, not one slow call.
+- **Not pushed.** The second, third and fourth passes' commits are local on `main`.

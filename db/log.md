@@ -421,3 +421,6 @@ Second pass on the November 29 review: undo of earlier changes, 100,000-row read
 ## [2026-11-30 06:10] fix | sevra-app
 Third pass on the review: decimal sums in sql, catalog state for an automation that could not run, per-call timings in job evidence, the 5,000-row limit traced to the 64 MB save limit; light set 11 of 11
 
+## [2026-11-30 06:21] fix | sevra-app
+Fourth pass: engine start waits for a stopped engine's memory, the likely cause of the slow calls; light set 11 of 11
+
