@@ -486,6 +486,15 @@ extension WorkbookTools {
           throw SevraError("arguments", "Archived must be true or false.")
         }
       }
+      // Removing a table with rows waits for the person, and sql's DROP TABLE is the route
+      // that asks them. This action would remove it at once.
+      if a["archived"] == .bool(true) {
+        let table = try workbook.dataset(string("id"))
+        try require(
+          table.rowCount == 0, "confirmation_route",
+          "\(table.title) has \(table.rowCount) rows. Remove a table that has rows with sql: DROP TABLE, which asks the user first. Nothing was changed."
+        )
+      }
       return try encoded(
         workbook.updateDatasetDefinition(
           string("id"), expectedVersion: integer("expectedVersion"),
@@ -503,6 +512,12 @@ extension WorkbookTools {
     case "table.undo_sql": return try workbook.chatSQLUndo(string("token"), cancellation: cancellation)
     case "tool.undo": return try workbook.undoToolSave(string("id"))
     case "table.change_rows", "table.undo_rows":
+      // A large deletion waits for the person, and sql's DELETE is the route that asks them.
+      let deletions = a["operations"].array.filter { $0["op"] == .string("delete") }.count
+      try require(
+        name == "table.undo_rows" || deletions <= 20, "confirmation_route",
+        "This deletes \(deletions) rows. Delete more than 20 rows with sql: DELETE FROM ... WHERE ..., which asks the user first. Nothing was changed."
+      )
       return try workbook.chatTableTransaction(
         string("id"), expectedDefinitionID: string("expectedDefinitionID"),
         operations: name == "table.undo_rows" ? [] : a["operations"].array,

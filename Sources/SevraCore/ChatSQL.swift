@@ -576,7 +576,21 @@ extension Workbook {
       for step in steps {
         guard let table = try? dataset(step.tableID) else { return "fixed" }
         switch step.kind {
-        case .created: if table.archived { return "fixed" }
+        case .created:
+          if table.archived { return "fixed" }
+          // Undoing the call that made a table removes the table. Once later work has gone
+          // into it, rows or a change of shape, that undo would take the later work with it.
+          let last =
+            try db.scalar(
+              "SELECT max(revision) FROM operations WHERE id>=? AND id<?",
+              [.string(token + "-"), .string(token + ".")]
+            ).int ?? 0
+          let later =
+            try db.scalar(
+              "SELECT count(*) FROM operations WHERE revision>? AND instr(request,?)>0 AND kind IN ('native_app_transaction','dataset_definition')",
+              [.number(Double(last)), .string(step.tableID)]
+            ).int ?? 0
+          if later > 0 { return "fixed" }
         case .shape: if table.definitionID != step.after { return "fixed" }
         case .rows:
           if table.archived { return "fixed" }
@@ -608,7 +622,7 @@ extension Workbook {
       try require(state != "undone", "sql_undo", "That change is already undone.")
       try require(
         state == "saved", "sql_undo",
-        "A later change built on that one. Undo the later change first.")
+        "Undo reaches the latest change to each table, and a later change to one of this call's tables was saved or undone since, so this change can no longer be undone as a whole. Put the values back with sql instead, and say so.")
       let steps = try chatSQLSteps(token)
       try withChatChangeActor(needed: true, cancellation: cancellation) {
         try undoChatSQLSteps(steps, token: token + "~undo", cancellation: cancellation)
@@ -1059,10 +1073,26 @@ final class SQLScratch {
     }
   }
 
+  private static let sqlWords: Set<String> = [
+    "add", "all", "alter", "and", "as", "asc", "between", "by", "case", "check", "column",
+    "constraint", "create", "cross", "current", "default", "delete", "desc", "distinct", "do",
+    "drop", "each", "else", "end", "except", "exists", "filter", "first", "following", "for",
+    "foreign", "from", "full", "group", "groups", "having", "if", "in", "index", "inner",
+    "insert", "intersect", "into", "is", "join", "key", "last", "left", "like", "limit", "match",
+    "natural", "no", "not", "nothing", "null", "nulls", "of", "offset", "on", "or", "order",
+    "outer", "over", "partition", "primary", "range", "references", "replace", "returning",
+    "right", "row", "rows", "select", "set", "table", "then", "to", "transaction", "trigger",
+    "union", "unique", "update", "using", "values", "view", "when", "where", "window", "with",
+  ]
   private static func identifier(_ title: String, fallback: String) -> String {
     func slug(_ text: String) -> String {
       var out = ""
-      for scalar in text.lowercased().unicodeScalars {
+      // Año reads as ano and Продажи as prodazi, where dropping every letter outside a to z
+      // left a_o, or nothing at all.
+      let latin =
+        text.applyingTransform(.toLatin, reverse: false)?
+        .applyingTransform(.stripDiacritics, reverse: false) ?? text
+      for scalar in latin.lowercased().unicodeScalars {
         if ("a"..."z").contains(scalar) || ("0"..."9").contains(scalar) {
           out.unicodeScalars.append(scalar)
         } else if !out.hasSuffix("_") && !out.isEmpty {
@@ -1078,6 +1108,9 @@ final class SQLScratch {
     if name.first!.isNumber || name.hasPrefix("sqlite_") || name.hasPrefix("_sevra") {
       name = "t_" + name
     }
+    // A name that is a word of SQL would need quotes in every statement, and the list of
+    // tables shows names without them. Order becomes order_, From becomes from_.
+    if sqlWords.contains(name) { name += "_" }
     return name
   }
   private static func unique(_ name: String, in taken: inout Set<String>) -> String {

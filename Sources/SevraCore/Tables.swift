@@ -486,7 +486,7 @@ extension Workbook {
     try synchronized {
       try db.readTransaction {
         try db.execute(
-          "SELECT id FROM datasets WHERE archived=? ORDER BY title,id LIMIT 500", [.bool(archived)]
+          "SELECT id FROM datasets WHERE archived=? ORDER BY title,rowid LIMIT 500", [.bool(archived)]
         ).map {
           try dataset($0["id"]!.text)
         }

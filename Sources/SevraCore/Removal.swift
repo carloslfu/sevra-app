@@ -317,6 +317,15 @@ extension Workbook {
         if data["kind"] != .null { entry["kind"] = data["kind"] }
         return .object(entry)
       }
+      // A table dropped with sql, or archived in its definition, has no marker either. It is
+      // removed all the same, and restore brings it back with its rows.
+      for table in try datasets(archived: true) where !seen.contains(table.id) {
+        seen.insert(table.id)
+        list.append(
+          .object([
+            "id": .string(table.id), "type": .string("table"), "title": .string(table.title),
+          ]))
+      }
       // A tool removed from the Tools list has no marker, and is just as removed.
       for tool in try savedTools(includeRetired: true) where !seen.contains(tool.logicalID) {
         let saved = try applicationDefinition(tool.definitionID)
