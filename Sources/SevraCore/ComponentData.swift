@@ -44,6 +44,12 @@ extension Workbook {
     return try synchronized {
       try db.readTransaction {
         let table = try dataset(id)
+        // A removed table keeps its rows so it can be restored. A view must not go on
+        // showing their totals as if the table were still there.
+        try require(
+          !table.archived, "view_table",
+          "This shows the table \(table.title), which was removed. Restore the table, or ask in chat to change the view."
+        )
         let values = try rows(id, limit: 1000).map {
           ComponentRow(id: $0.id, values: calculatedValues($0, columns: table.columns))
         }
@@ -54,6 +60,14 @@ extension Workbook {
   }
   public func componentMetric(_ component: Component, data: ComponentSnapshot) throws -> String {
     let function = component.aggregation ?? "SUM"
+    // The column a number is of must still be there. A dropped column would read as blank
+    // cells, and a total of blanks is 0.
+    if let column = component.y {
+      try require(
+        data.columns.contains { $0.id == column }, "view_column",
+        "This shows the column \(column), which is no longer in its table. Ask in chat to change the view."
+      )
+    }
     // A count is of rows, and the table knows how many it has however many are loaded.
     if function == "COUNT" { return String(data.totalRows) }
     try require(
@@ -85,6 +99,9 @@ extension Workbook {
     }
     if function == "AVERAGE" {
       result = try Numbers.binary(result, Decimal(numbers.count), op: "/")
+      // An average is shown, not stored: six places, not the 38 digits a division can run to.
+      var exact = result
+      NSDecimalRound(&result, &exact, 6, .plain)
     }
     return Numbers.string(result)
   }

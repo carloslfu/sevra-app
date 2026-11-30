@@ -412,6 +412,30 @@ extension Workbook {
           // A snapshot answers for the columns it saved, whatever the table has become.
           columns = definition.pinnedAt == nil ? table.columns : c.snapshot?.columns ?? table.columns
         }
+        // A COUNT metric counts the rows its query returns. A query that already counts
+        // returns one row, so the metric would show 1 whatever the count is.
+        if c.type == "metric", (c.aggregation ?? "SUM").uppercased() == "COUNT", !unchanged.contains(c),
+          let query = c.query,
+          query.range(of: "\\bcount\\s*\\(", options: [.regularExpression, .caseInsensitive]) != nil,
+          query.range(of: "\\bgroup\\s+by\\b", options: [.regularExpression, .caseInsensitive]) == nil
+        {
+          throw SevraError(
+            "view",
+            "\(c.id): the query already counts, so a COUNT of its one row would show 1. Either keep the query and use aggregation SUM with y set to the counted column, or keep aggregation COUNT with a query that returns the rows to count."
+          )
+        }
+        // A chart or a total bound to a whole table loads its first 1,000 rows, so over a
+        // longer table it would add up only part.
+        if ["chart", "metric"].contains(c.type), c.query == nil, !unchanged.contains(c),
+          definition.pinnedAt == nil, let id = c.datasetID, let table = try? dataset(id),
+          table.rowCount > 1000,
+          c.type == "chart" || (c.aggregation ?? "SUM").uppercased() != "COUNT"
+        {
+          throw SevraError(
+            "view",
+            "\(c.id): \(table.title) has \(table.rowCount) rows, more than the 1,000 a \(c.type) loads from a table, so its totals would be partial. Give it a query that adds them up instead, such as SELECT category, sum(amount) AS total FROM ... GROUP BY category."
+          )
+        }
         // A count is of rows, so it needs no column. Every other number is of one.
         let countsRows = c.type == "metric" && c.aggregation == "COUNT" && c.y == nil
         let columnIDs = columns.map(\.id).joined(separator: ", ")

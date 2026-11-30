@@ -270,7 +270,7 @@ struct FormParameterField: View {
             .accessibilityLabel(title + ", line \(index + 1)")
             .padding(12).background(.quaternary.opacity(0.2), in: RoundedRectangle(cornerRadius: 8))
         }
-        Button("Add delivery line") { value = .array(value.array + [.object([:])]) }
+        Button("Add line") { value = .array(value.array + [.object([:])]) }
           .accessibilityLabel("Add line to " + accessibleTitle)
           .accessibilityHint(fieldHelp)
           .disabled(value.array.count >= (parameter["maxEntries"].int ?? 0))

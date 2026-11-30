@@ -334,6 +334,11 @@ extension Workbook {
           title = "Home"
         } else if edit.operation == "rename" {
           try require(edit.title != nil, "view", "A rename needs a title.")
+          // Two views of one title cannot be told apart by name, as saving one refuses too.
+          let wanted = edit.title!.lowercased()
+          try require(
+            try !spaces().contains { $0.id != id && $0.title.lowercased() == wanted },
+            "space_duplicate", "Another view is already titled \(edit.title!). Choose another title.")
           title = edit.title!
         } else if edit.operation == "insert" {
           guard let component = edit.component else {
@@ -405,6 +410,7 @@ extension Workbook {
       if let x = target.x { current.append("x " + x) }
       if let y = target.y { current.append("y " + y) }
       if let size = target.size { current.append("size " + size) }
+      if let query = target.query { current.append("query " + query) }
     }
     let shows = current.isEmpty ? "" : " It already shows " + current.joined(separator: ", ") + "."
     return
@@ -582,6 +588,10 @@ extension Workbook {
     for (key, value) in try encoded(saved).object where !named.contains(key) {
       merged[key] = value
     }
+    // A query is what a component shows in place of its whole table. Binding it to a table
+    // again without a query means the whole table: the saved filter must not stay behind a
+    // new title such as "All sales".
+    if named.contains("datasetID"), !named.contains("query") { merged["query"] = nil }
     return try JSONDecoder().decode(Component.self, from: Data(Value.object(merged).json().utf8))
   }
   public func spaceHistory(_ id: String, before: Int? = nil, limit: Int = 20) throws

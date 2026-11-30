@@ -490,6 +490,12 @@ struct NativeComponent: View {
         if let data, data.rows.isEmpty {
           emptyState
           if showsQuery { queryTableLink }
+        } else if let data, data.rows.count < data.totalRows {
+          // A chart adds up y for each x. Over part of the rows that total would be wrong.
+          Text(
+            "This chart reads \(data.totalRows) rows, more than the 1,000 a view loads, so its totals would be partial. Ask in chat to chart a query that adds them up."
+          ).readingFont(.callout).foregroundStyle(.secondary)
+          if showsQuery { queryTableLink }
         } else if let data {
           let presentation = ChartReadingPresentation(
             data, x: component.x, y: component.y, unitOverride: component.unit)
@@ -515,14 +521,10 @@ struct NativeComponent: View {
           DisclosureGroup(showsQuery ? "Exact values" : "Exact values and sources") {
             snapshotTable(data)
           }
-          if points.count < data.rows.count {
+          if presentation.plottedRows < data.rows.count {
             Text(
-              "\(data.rows.count - points.count) rows have unknown or invalid values and are not plotted."
+              "\(data.rows.count - presentation.plottedRows) rows have unknown or invalid values and are not plotted."
             ).readingFont(.caption).foregroundStyle(.secondary)
-          }
-          if data.rows.count < data.totalRows {
-            Text("Showing \(data.rows.count) of \(data.totalRows) rows.").readingFont(.caption)
-              .foregroundStyle(.secondary)
           }
           // The y axis title already carries the unit.
           if showsQuery { queryTableLink }

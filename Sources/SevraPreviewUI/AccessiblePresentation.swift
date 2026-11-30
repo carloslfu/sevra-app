@@ -82,16 +82,28 @@ public struct ChartReadingPresentation {
   public let xTitle: String
   public let yTitle: String
   public let points: [Point]
+  /// How many rows had a number to plot. Several rows of one x make one point.
+  public let plottedRows: Int
   public let summary: String
   public init(_ data: ComponentSnapshot, x: String?, y: String?, unitOverride: String? = nil) {
     xTitle = data.columns.first { $0.id == x }?.title ?? "Category"
     let yColumn = data.columns.first { $0.id == y }
     yTitle = (yColumn?.title ?? "Value") + ((unitOverride ?? yColumn?.unit).map { " " + $0 } ?? "")
-    points = data.rows.compactMap { row in
-      guard let value = Double(row.values[y ?? ""]?.text ?? ""), value.isFinite else { return nil }
-      return Point(id: row.id, label: row.values[x ?? ""]?.text ?? "", value: value)
+    // One point for each x, adding up its rows, as the chat guide says a chart does. A line
+    // through single rows would zigzag, and stacked bars of mixed signs would not show the net.
+    var order: [String] = []
+    var totals: [String: Double] = [:]
+    var plotted = 0
+    for row in data.rows {
+      guard let value = Double(row.values[y ?? ""]?.text ?? ""), value.isFinite else { continue }
+      let label = row.values[x ?? ""]?.text ?? ""
+      if totals[label] == nil { order.append(label) }
+      totals[label, default: 0] += value
+      plotted += 1
     }
-    summary = "\(points.count) plotted rows of \(data.totalRows). " + yTitle
+    points = order.map { Point(id: $0, label: $0, value: totals[$0] ?? 0) }
+    plottedRows = plotted
+    summary = "\(plotted) plotted rows of \(data.totalRows). " + yTitle
   }
 }
 

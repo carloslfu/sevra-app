@@ -150,7 +150,7 @@ struct SpaceLayoutEditor: View {
             if let index {
               components[index].visual = visual
             } else if target.componentID == nil {
-              add(.init(type: "visual", title: String(title.prefix(120)), visual: visual))
+              add(.init(type: "image", title: String(title.prefix(120)), visual: visual))
             }
           }
         }

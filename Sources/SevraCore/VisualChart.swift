@@ -483,7 +483,20 @@ extension Workbook {
     -> VisualChartData
   {
     try chart.validate()
-    return try VisualChartData(queryDataset(chart.query, cancellation: cancellation), chart: chart)
+    // A live chart follows its table. The definition it was saved against is replaced by any
+    // change of the table's shape, even an unrelated new column, and a chart that named it
+    // exactly would stay broken for good. A column the chart reads that is gone still fails.
+    var query = chart.query.object
+    query["sources"] = .array(
+      try chart.query["sources"].array.map { source in
+        var fields = source.object
+        if let id = fields["datasetID"]?.string {
+          fields["definitionID"] = .string(try datasetDefinition(id).id)
+        }
+        return .object(fields)
+      })
+    return try VisualChartData(
+      queryDataset(.object(query), cancellation: cancellation), chart: chart)
   }
 
   func captureChart(_ chart: VisualChart, cancellation: Cancellation) throws
