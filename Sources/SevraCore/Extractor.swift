@@ -73,12 +73,18 @@ public enum Extractor {
         let read: String? = try autoreleasepool {
           guard let page = pdf.page(at: n) else { return nil }
           var text = page.string ?? ""
-          if !hasText(text) {
-            usedOCR = true
+          // A scanned page can carry a line of real text, such as a signing stamp or a fax
+          // header, over its image. A page with almost no text is read as a scan too, and the
+          // text it had is kept.
+          if !hasText(text) || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 120 {
             let image = page.thumbnail(of: NSSize(width: 1600, height: 2000), for: .mediaBox)
             var rect = CGRect(origin: .zero, size: image.size)
             if let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: nil) {
-              text = try recognize(cg, cancellation: cancellation)
+              let seen = try recognize(cg, cancellation: cancellation)
+              if seen.count > text.count {
+                usedOCR = true
+                text = hasText(text) ? text + "\n" + seen : seen
+              }
             }
           }
           return text

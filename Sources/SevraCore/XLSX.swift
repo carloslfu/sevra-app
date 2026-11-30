@@ -370,6 +370,16 @@ private final class StylesXML: NSObject, XMLParserDelegate {
     let digits = saved.prefix { $0 != "." }.filter(\.isNumber).drop { $0 == "0" }.count
     return zeros > 1 && digits < zeros
   }
+  /// A whole number as its all-zeros format shows it, such as 02134 under 00000: a code whose
+  /// leading zeros are part of it. Nil for any other format or value.
+  func zeroPadded(_ style: Int, _ saved: String) -> String? {
+    guard padsZeros(style, saved), saved.allSatisfy(\.isNumber),
+      cellStyles.indices.contains(style), let format = formats[cellStyles[style].number]
+    else { return nil }
+    let section = String(format.split(separator: ";", omittingEmptySubsequences: false).first ?? "")
+    guard !section.isEmpty, section.allSatisfy({ $0 == "0" }) else { return nil }
+    return String(repeating: "0", count: max(0, section.count - saved.count)) + saved
+  }
 }
 private final class SheetXML: NSObject, XMLParserDelegate {
   let shared: [String], styles: StylesXML, epoch1904: Bool, cancellation: Cancellation
@@ -544,7 +554,11 @@ private final class SheetXML: NSObject, XMLParserDelegate {
           text = shown
         } else {
           let settled = Self.settled(value)
-          if styles.padsZeros(style, settled) || settled.lowercased().contains("e") {
+          if let code = styles.zeroPadded(style, settled) {
+            // A ZIP or part number shown as 02134 is the code 02134, not the number 2134.
+            text = code
+            notes.insert("Numbers shown with leading zeros are kept as the codes they show.")
+          } else if styles.padsZeros(style, settled) || settled.lowercased().contains("e") {
             unsettled[reference] = "format"
           }
           if settled != value {
@@ -602,7 +616,9 @@ private final class SheetXML: NSObject, XMLParserDelegate {
         return
       }
     }
-    if name == "row", let last = current.keys.max() {
+    // Formatting can run past the data: borders drawn down to row 40, or two styled empty
+    // columns to the right. Only cells that hold something make a row or widen it.
+    if name == "row", let last = current.filter({ !$0.value.isEmpty }).keys.max() {
       rows.append((0...last).map { current[$0] ?? "" })
       rowNumbers.append(number)
     }
@@ -781,6 +797,8 @@ enum ExcelDate {
     let days =
       number - (epoch1904 ? 24_107 : 25_568)
       - (!epoch1904 && number >= 61 ? 1 : 0)
-    return Date(timeIntervalSince1970: days * 86_400)
+    // A serial is a fraction of a day, so 10:00 is stored a hair under it. To the second,
+    // not cut off below it, or one time in five reads a second early.
+    return Date(timeIntervalSince1970: (days * 86_400).rounded())
   }
 }

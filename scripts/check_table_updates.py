@@ -282,7 +282,9 @@ def review_journeys(root, run, checked):
 
     refused_cell('error-cell', {2: ['0012', ('#REF!', {'error': True}), 'x']}, 'update_value', 'B2')
     refused_cell('uncached-formula', {2: ['0012', (None, {'formula': 'A1*2'}), 'x']}, 'update_value', 'B2')
-    refused_cell('padded-number', {2: [(14, {'style': 1}), 1, 'x']}, 'update_value', 'A2', ['0000'])
+    # A whole number under an all-zeros format is the code it shows, 0014. A padded format that
+    # is not a plain code still has no one reading, and is refused.
+    refused_cell('padded-number', {2: [(14, {'style': 1}), 1, 'x']}, 'update_value', 'A2', ['0000.00'])
     refused_cell('lost-zeros', {2: ['12', 1, 'x']}, 'update_key_ambiguous', '0012')
     refused_cell('case-variant', {2: ['0012', 1, 'FIRST']}, 'update_key_ambiguous', 'first', keys=['note'])
     refused_cell('decimal-variant', {2: ['12.0', 1, 'x']}, 'update_key_ambiguous', '0012')

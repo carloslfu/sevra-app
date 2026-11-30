@@ -28,8 +28,16 @@ extension Workbook {
     cancellation: Cancellation = .init(), progress: (Int, Int) -> Void = { _, _ in }
   ) throws -> Dataset {
     let token = "structured-import-v1-" + sourceID
-    let table = try createDataset(
+    var table = try createDataset(
       title: title, columns: columns, rows: [], sourceID: sourceID, token: token)
+    // An original makes its table once. Asked for again after the table was removed, the
+    // table comes back, where reporting it as made while it stayed removed gave nothing.
+    if table.archived {
+      _ = try updateDatasetDefinition(
+        table.id, expectedVersion: table.version, expectedDefinitionID: table.definitionID,
+        archived: false, token: token + "-restore-" + table.definitionID)
+      table = try dataset(table.id)
+    }
     _ = try mutation("import_start", token: token + "-start", request: .number(Double(rows.count)))
     {
       let status: Value = .object([

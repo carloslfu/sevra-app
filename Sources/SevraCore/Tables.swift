@@ -119,14 +119,17 @@ public enum CSV {
   public static func delimiter(of text: String) -> Character {
     var quoted = false
     var semicolon = false
+    var tab = false
     for scalar in text.unicodeScalars {
       if scalar == "\"" { quoted.toggle() }
       if quoted { continue }
       if scalar == "," { return "," }
       if scalar == ";" { semicolon = true }
+      if scalar == "\t" { tab = true }
       if scalar == "\n" || scalar == "\r" { break }
     }
-    return semicolon ? ";" : ","
+    // A file of tab-separated values is often saved with a .csv name.
+    return semicolon ? ";" : tab ? "\t" : ","
   }
   public static func parse(
     _ text: String, delimiter: Character = ",", cancellation: Cancellation = .init()
@@ -990,7 +993,12 @@ extension Workbook {
       try autoreleasepool {
         let output = batch.map { row in
           let values = snapshot.calculatedValues(row, columns: table.columns)
-          return table.columns.map { values[$0.id]?.text ?? "" }
+          return table.columns.map { column -> String in
+            let text = values[column.id]?.text ?? ""
+            // A cell of text that begins as a formula would run when the file is opened in a
+            // spreadsheet. A leading apostrophe keeps it text there.
+            return text.hasPrefix("=") || text.hasPrefix("@") ? "'" + text : text
+          }
         }
         try file.write(contentsOf: Data(CSV.encode(output).utf8))
       }

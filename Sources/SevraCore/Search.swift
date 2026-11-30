@@ -165,7 +165,16 @@ extension Workbook {
           if terms.isEmpty {
             return SearchPage(hits: [], incomplete: incomplete, nextOffset: nil, nextCursor: nil)
           }
-          let current = historical ? "" : " AND c.is_current=1 "
+          // A row deleted from its table, or a row of a removed table, is history. An ordinary
+          // search must not hand it back as if it were still in the workbook. A search that
+          // names a status, or asks for history, still reaches it.
+          let current =
+            historical
+            ? ""
+            : " AND c.is_current=1 "
+              + (status == nil
+                ? " AND NOT (c.kind='row' AND c.status='rejected') AND NOT (c.kind='row' AND EXISTS (SELECT 1 FROM items i JOIN dataset_rows r ON r.logical_id=i.logical_id JOIN datasets d ON d.id=r.dataset_id WHERE i.id=c.item_id AND d.archived=1)) "
+                : "")
           // Ordinary searches show workbook evidence. Owners can deliberately
           // inspect a technical kind; agent business scope remains restrictive.
           var filters = kind == nil ? " AND c.kind NOT IN (\(Item.technicalKindSQL)) " : ""
