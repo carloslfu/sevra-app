@@ -215,6 +215,24 @@ package struct ActionConfirmations {
     if tool == "save_native_app" {
       return arguments["id"].string ?? arguments["package"]["name"].text
     }
+    // A later query settles a failed one only when it set out to do the same thing: the same
+    // kinds of change to the same tables. A failed UPDATE is not made good by a SELECT, or by
+    // an INSERT the same request also asked for.
+    if tool == "sql", case .array(let statements) = arguments["statements"] {
+      let pattern =
+        "^\\s*(insert\\s+(?:or\\s+\\w+\\s+)?into|update|delete\\s+from|create\\s+table(?:\\s+if\\s+not\\s+exists)?|alter\\s+table|drop\\s+table(?:\\s+if\\s+exists)?)\\s+[\"`\\[]?(\\w+)"
+      let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+      let changes = statements.compactMap { statement -> String? in
+        let text = statement.text
+        guard
+          let match = regex?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+          let verb = Range(match.range(at: 1), in: text), let table = Range(match.range(at: 2), in: text)
+        else { return nil }
+        return text[verb].lowercased().split(separator: " ").first.map(String.init)! + " "
+          + text[table].lowercased()
+      }
+      return changes.isEmpty ? "sql:read" : "sql:" + Set(changes).sorted().joined(separator: ",")
+    }
     return arguments["content"]["title"].string
       ?? ["id", "title", "target", "subject", "datasetID", "templateReceiptID"].lazy
       .compactMap { arguments[$0].string }.first ?? ""

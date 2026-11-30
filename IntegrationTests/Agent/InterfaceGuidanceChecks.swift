@@ -35,12 +35,17 @@ func checkInterfaceGuidance() async throws {
     "If I change inventory in another chat, is this one unaffected? Explain without changing anything.",
     "Explain without making changes.",
     "Ask what you need before saving anything.", "Do not save anything.",
+    "What would the total be at 2.60? Please don't change anything.",
+    "What would the total be at 2.60, but don't change anything yet.",
+    "Without changing anything, what would the total be at 2.60?",
+    "Don't change the table. What would the total be?",
   ] { try expectEqual(RequestRestrictions.isExplicitlyReadOnly(prompt), true) }
   for prompt in [
     "What does 'explain only' mean?", "Create a note about the phrase explain only.",
     "Don't explain only; create the requested draft.",
     "Create a note about the phrase 'do not save anything'.",
     "What does 'ask what you need before saving anything' mean?",
+    "I checked the import. No changes. Now add a tax column to Invoices.",
   ] { try expectEqual(RequestRestrictions.isExplicitlyReadOnly(prompt), false) }
   for text in [
     "Here are the key differences: each chat keeps its own discussion; all chats share the workbook.",

@@ -229,6 +229,27 @@ func checkAnswerGrounding() async throws {
     model: signed)
   try expectEqual(written.state, "complete")
   try expectEqual(await signed.refusals, [])
+
+  // A figure no result gave is refused under evidence too, however plausible it reads, and a
+  // fall written as a positive amount is supported by the negative difference the query gave.
+  let totals = ScriptedCalls([
+    call(
+      "sql",
+      .object([
+        "statements": .array([
+          .string("SELECT sum(oct) AS total, sum(oct) - sum(sep) AS change FROM regional_sales")
+        ])
+      ])),
+    finish("October sales total 35,852.10.", basis: "evidence"),
+    finish("October sales total 25,852.10, down 3,236.07 on September.", basis: "evidence"),
+  ])
+  let totalled = try await WorkbookAgent.run(
+    "What do October sales total, and how do they compare with September?", workbook: book,
+    model: totals)
+  try expectEqual(totalled.state, "complete")
+  let madeUp = await totals.refusals
+  try expectEqual(madeUp.count, 1)
+  try expectEqual(madeUp[0].contains("35852.1"), true)
   print("PASS decimal commas, joined units and stated percentages ground; wrong ones refused")
 }
 

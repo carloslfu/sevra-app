@@ -89,5 +89,23 @@ func checkProgressStop() async throws {
   try expectEqual(
     await endless.prompts.last?.first?.content.contains(
       "Host stop: This request has taken \(reads) steps"), true)
+  // Two reads sent in turn, as a model circles between them. Each runs twice. After that the
+  // host answers with what it already returned, and a fourth ask closes the request.
+  let circling = try book("Circling")
+  _ = try circling.chatSQL(
+    statements: ["CREATE TABLE parts (name TEXT)", "CREATE TABLE bins (name TEXT)"],
+    readOnly: false, token: identifier(), requestSourceID: nil)
+  let a = query("SELECT name FROM parts"), b = query("SELECT name FROM bins")
+  let turning = ScriptedCalls([
+    a, b, a, b, a, b, a, finish("I looked at both tables.", basis: "general"),
+  ])
+  let circled = try await WorkbookAgent.run(
+    "What is in parts and bins?", workbook: circling, model: turning)
+  try expectEqual(circled.state, "complete")
+  try expectEqual(circled.steps, 8)
+  let turns = await turning.prompts
+  try expectEqual(turns[4].last?.content.contains("nothing has changed since"), false)
+  try expectEqual(turns[5].last?.content.contains("has run 2 times"), true)
+  try expectEqual(turns[7].last?.content.contains("has run 3 times"), true)
   print("PASS progress stop: repeated error help and close, differing failures stay open, backstop closes")
 }

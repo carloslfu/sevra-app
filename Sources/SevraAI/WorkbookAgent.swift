@@ -229,6 +229,9 @@ public enum WorkbookAgent {
     var previousCalculation: ReusableCalculation?
     // The guard against sending the same read twice in a row.
     var previousRead: ReusableCalculation?
+    // Reads that returned with nothing changed since, by call. A model can circle between
+    // two or three reads, which a check against only the call just before never sees.
+    var settledReads: [String: (receipt: String, times: Int)] = [:]
     var completedSteps = 0
     var attemptedEffect = false
     var visualCaptures: [String: Value] = [:]
@@ -242,6 +245,8 @@ public enum WorkbookAgent {
     var computedNumbers = Set<String>()
     // Numbers in the arguments of calls that succeeded: what this request wrote or saved.
     var actionNumbers = Set<String>()
+    // Every number a tool result showed in this run, for the figures an evidence answer states.
+    var evidenceNumbers = Set<String>()
     var calculationInputs = CalculationInputs()
     var currencyEvidence = prompt.contains("$") || prompt.contains("€") || prompt.contains("£")
     var percentages: [Decimal] = []
@@ -665,6 +670,23 @@ public enum WorkbookAgent {
           continue
         }
         previousRead = nil
+        if let seen = settledReads[repeatKey], seen.times >= 2 {
+          let receipt = try workbook.prepareToolCall(
+            runID: runID, callID: call.id, tool: tool, arguments: a, assistantText: response.text)
+          let reuse: Value = .object([
+            "reusedReceiptID": .string(seen.receipt),
+            "notice": .string(
+              "This exact call has run \(seen.times) times in this request and nothing has changed since. Reading it again will not help. Use what it returned: take the next step that changes or saves something, or answer. If a value the task needs is in neither the workbook nor the request, ask the user for it: finish with basis=general."
+            ),
+          ])
+          _ = try workbook.completeToolCall(receipt, result: reuse)
+          messages.append(
+            .init(role: "tool", content: try reuse.json(), toolCallId: call.id, toolName: tool))
+          settledReads[repeatKey] = (seen.receipt, seen.times + 1)
+          // Asked a fourth time, the request is going nowhere. Close with what is known.
+          if seen.times >= 3 { nextToolScope = .finish }
+          continue
+        }
         if tool == "request_input" {
           try require(
             inferenceScope.allows(tool, conversationInput: canAsk && !attemptedEffect && wrapUp == nil),
@@ -912,7 +934,11 @@ public enum WorkbookAgent {
               "The cited Source contains only the current request, not independent evidence of the requested workbook facts. Use basis=current_request for information explicitly supplied in this request and checked arithmetic, or basis=unresolved for missing evidence. Claims about other documents require their inspected versions."
             )
           }
-          if (retrievalObserved || basis == "evidence") && SearchCoverage.overstates(modelAnswer) {
+          // A query answers "are there any" outright: no rows is the finding, not a gap in a
+          // search. The guard is for absence inferred from search hits or selected citations.
+          if (retrievalObserved || basis == "evidence") && !computed
+            && SearchCoverage.overstates(modelAnswer)
+          {
             problems.append(SearchCoverage.feedback)
             if !coverageEvidence.isEmpty {
               problems.append(
@@ -921,7 +947,8 @@ public enum WorkbookAgent {
             }
           }
           if basis == "current_request"
-            && !numericValues(modelAnswer).isSubset(of: requestNumbers.union(computedNumbers))
+            && !Self.unsigned(numericValues(modelAnswer)).isSubset(
+              of: Self.unsigned(requestNumbers.union(computedNumbers)))
           {
             if inspected.isEmpty { nextToolScope = .inspection }
             problems.append(
@@ -1024,8 +1051,8 @@ public enum WorkbookAgent {
           if keepsSummary, ["completed_action", "general"].contains(basis) {
             // A number the model wrote into a call that succeeded, such as a value it inserted
             // or a limit in a saved query, is what was saved, so the summary may repeat it.
-            let unsupported = numericValues(modelAnswer).subtracting(
-              requestNumbers.union(computedNumbers).union(actionNumbers))
+            let unsupported = Self.unsigned(numericValues(modelAnswer)).subtracting(
+              Self.unsigned(requestNumbers.union(computedNumbers).union(actionNumbers)))
             if !unsupported.isEmpty {
               problems.append(
                 "The summary states " + unsupported.sorted().joined(separator: ", ")
@@ -1037,6 +1064,24 @@ public enum WorkbookAgent {
             draftCorrected = true
             problems.append(
               "The request asks for a saved draft. Save it with save document, then finish.")
+          }
+          // An answer from evidence may state only figures something in this run gave: a
+          // result, a source it read, or the request. A total the model added in its head, such
+          // as 60,100.38 where the rows add to 50,100.38, reads exactly like a queried one.
+          // Small whole numbers and years are left alone: they are counts and dates far more
+          // often than figures.
+          if basis == "evidence" {
+            let made = Self.figures(modelAnswer).filter { figure in
+              !Self.supported(
+                figure,
+                by: requestNumbers.union(computedNumbers).union(actionNumbers).union(evidenceNumbers))
+            }
+            if !made.isEmpty {
+              problems.append(
+                "The answer states " + made.sorted().joined(separator: ", ")
+                  + ", which no result or source read in this run gave. Compute it with sql and copy the result, or leave it out."
+              )
+            }
           }
           for claimed in Self.percentValues(modelAnswer) {
             // A stated percentage carries no sign, so a result of -34.9 supports "fell 34.9%".
@@ -1103,6 +1148,8 @@ public enum WorkbookAgent {
                 computedNumbers.removeAll()
                 calculationInputs = CalculationInputs()
                 percentages = []
+                // What the earlier reads returned is no longer in front of the model.
+                settledReads.removeAll()
                 currencyEvidence = prompt.contains(where: { "$€£".contains($0) })
               }
             }
@@ -1962,6 +2009,7 @@ public enum WorkbookAgent {
           // Its inputs are the host's to cite, so they need not have been shown.
           let visible = projected == result ? result : ToolResultProjection.visibleValue(projected)
           let evidenceText = try projected.json()
+          evidenceNumbers.formUnion(numericValues(evidenceText))
           if evidenceText.contains(where: { "$€£".contains($0) }) {
             currencyEvidence = true
             currencyThisStep = true
@@ -2171,6 +2219,12 @@ public enum WorkbookAgent {
                 && result["actions"].array.isEmpty && a["action"] == .null))
           ? ReusableCalculation(tool: tool, arguments: a, callID: call.id, receipt: receiptID)
           : nil
+        // Anything that was not a plain read may have changed what a read returns.
+        if previousRead == nil {
+          settledReads.removeAll()
+        } else {
+          settledReads[repeatKey] = (receiptID, (settledReads[repeatKey]?.times ?? 0) + 1)
+        }
         if readOnly, !callFailed, !calculationInputsThisStep.receipts.isEmpty {
           previousCalculation = ReusableCalculation(
             tool: tool, arguments: a, callID: call.id, receipt: receiptID)
@@ -2197,6 +2251,7 @@ public enum WorkbookAgent {
             computedNumbers = computedNumbersThisStep
             calculationInputs = calculationInputsThisStep
             percentages = percentagesThisStep
+            settledReads.removeAll()
             currencyEvidence = currencyThisStep || prompt.contains(where: { "$€£".contains($0) })
           }
         }
@@ -2433,6 +2488,37 @@ public enum WorkbookAgent {
       })
   }
 
+  /// Numbers without their sign. Prose states a fall as a positive amount, where the query
+  /// that computed it returned a negative difference.
+  static func unsigned(_ numbers: Set<String>) -> Set<String> {
+    Set(numbers.map { $0.hasPrefix("-") || $0.hasPrefix("+") ? String($0.dropFirst()) : $0 })
+  }
+  /// The numbers of a text that read as figures: a decimal, or a whole number of four or more
+  /// digits that is not a year.
+  static func figures(_ text: String) -> Set<String> {
+    // An identifier's digits are not figures.
+    let prose = text.replacingOccurrences(
+      of: "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:-[0-9A-Fa-f]+)?",
+      with: " ", options: .regularExpression)
+    return unsigned(numericValues(prose)).filter { number in
+      if number.contains(".") { return true }
+      guard number.count >= 4, let value = Int(number) else { return number.count >= 4 }
+      return !(1900...2100).contains(value)
+    }
+  }
+  /// Whether a stated figure is one of these numbers, sign aside, as written or rounded to the
+  /// places the figure has.
+  static func supported(_ figure: String, by numbers: Set<String>) -> Bool {
+    guard let claimed = try? Numbers.decimal(figure) else { return true }
+    let places = figure.split(separator: ".").dropFirst().first?.count ?? 0
+    return unsigned(numbers).contains { text in
+      guard var number = try? Numbers.decimal(text) else { return false }
+      if number == claimed { return true }
+      var rounded = Decimal()
+      NSDecimalRound(&rounded, &number, places, .plain)
+      return rounded == claimed
+    }
+  }
   /// What a text states as a percentage. The sign is left off: a fall of -5% states 5%.
   package static func percentValues(_ text: String) -> [Decimal] {
     let regex = try! NSRegularExpression(
