@@ -65,11 +65,20 @@ extension Workbook {
       }
       if let prepared {
         try session.automation?.deviceFence?()
+        // A tool a check started can ask which rows are new through an input named new_rows.
+        var offered: [String: Value] = [:]
+        if let automation = session.automation,
+          let names = try? self.automationCheckState(automation.planning.activationID)["newRowNames"].array
+            .map(\.text).filter({ !$0.isEmpty }), !names.isEmpty
+        {
+          offered["new_rows"] = .string(names.joined(separator: ", "))
+        }
         toolRun = (
           prepared["plan"],
           try runPlannedTool(
             prepared["plan"], token: prepared["token"].text, requestSourceID: nil,
-            actor: .programmatic("SevraCore.workflowWorker"), cancellation: cancellation)
+            actor: .programmatic("SevraCore.workflowWorker"), offered: offered,
+            cancellation: cancellation)
         )
       }
     }

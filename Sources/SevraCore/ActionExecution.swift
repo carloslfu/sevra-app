@@ -274,10 +274,17 @@ extension Workbook {
   /// by an earlier attempt that stopped before its receipt, is not run again.
   func runPlannedTool(
     _ plan: Value, token: String, requestSourceID: String?, actor: ChangeActor,
-    cancellation: Cancellation
+    offered: [String: Value] = [:], cancellation: Cancellation
   ) throws -> Value {
     let tool = try synchronized {
       try runnableTool(version: applicationDefinition(plan["tool"]["definitionID"].text))
+    }
+    // What the caller can tell the tool beyond its fixed arguments, such as the rows a check
+    // just found: given only to inputs the tool declares and the plan leaves unset.
+    var values = plan["primitiveArguments"].object
+    for (name, value) in offered
+    where values[name] == nil && tool.inputs.contains(where: { $0.name == name }) {
+      values[name] = value
     }
     for saved in ["tool-" + token, "run-" + token]
     where try synchronized({ !(try chatSQLSteps(saved)).isEmpty }) {
@@ -286,7 +293,7 @@ extension Workbook {
     return try ChangeAttribution.$actor.withValue(actor) {
       try WorkbookTools(
         self, cancellation: cancellation, requestSourceID: requestSourceID, conversation: ""
-      ).runTool(tool, values: plan["primitiveArguments"].object, readOnly: false, token: token)
+      ).runTool(tool, values: values, readOnly: false, token: token)
     }
   }
 

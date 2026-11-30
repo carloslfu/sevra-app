@@ -1590,11 +1590,28 @@ public enum WorkbookAgent {
                 throw error
               }
             } else {
-              guard let workspaceAction else {
+              if let workspaceAction {
+                value = try await workspaceAction(action, args, readOnly, cancellation)
+              } else if ["remove", "restore"].contains(action), !readOnly {
+                // With no window, as on the command line, there is no one to show the
+                // confirmation to, and the person asked for this in their own request. Remove
+                // keeps history and restore brings a thing back, so they are done here. An
+                // app or an automation also has this Mac's permission to take away, which
+                // only the app does.
+                let target = try workbook.removalTarget(args["id"].text)
+                try require(
+                  target.type != "app" && target.kind != "automation", "workspace_unavailable",
+                  "Removing or restoring an app or an automation is done in the Sevra app, which also turns it off on this Mac. Nothing happened.")
+                let actor = ChangeActor.programmatic("Sevra.chat-request")
+                value =
+                  action == "remove"
+                  ? try workbook.remove(target.id, actor: actor)
+                  : try workbook.restore(target.id, actor: actor)
+              } else {
                 throw SevraError(
-                  "workspace_unavailable", "This operation requires the owning workbook session.")
+                  "workspace_unavailable",
+                  "This is done in the Sevra app's window, and none is open here. Nothing happened. Carry on without it and say so.")
               }
-              value = try await workspaceAction(action, args, readOnly, cancellation)
             }
           }
           if value["outcome"] == .string("failed") { callFailed = true }
