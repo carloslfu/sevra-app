@@ -430,3 +430,6 @@ Fifth pass: both remaining in-app checks done; Home now shows a failed automatio
 ## [2026-11-30 06:36] fix | sevra-app
 Sixth pass: engine-start wait checked without a model; header making and chat tried at 24 GB and 16 GB Mac sizes; header compression measured
 
+## [2026-11-30 06:39] fix | sevra-app
+The proposed cause of the slow calls was tested and ruled out; records corrected
+

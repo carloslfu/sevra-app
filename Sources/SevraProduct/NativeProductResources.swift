@@ -38,11 +38,11 @@ package enum EngineMemory {
   package static func grows(loaded: UInt64, chosen: UInt64) -> Bool {
     loaded <= fixed && chosen >= loaded / gibibyte * gibibyte + step
   }
-  /// The size for an engine starting now. An engine that just stopped, in this process or in
-  /// another `sevra`, gives its memory back over about a second. A start that read the memory
-  /// in that second chose a small, slow engine, which then ran a whole request many times
-  /// slower. So while the reading is below the largest size and still rising, wait for it, for
-  /// at most two seconds.
+  /// The size for an engine starting now. An engine that is stopping, in this process or in
+  /// another Sevra that is still running, gives its memory back over about a second, and a
+  /// start that read the memory in that second would choose a smaller, slower engine. So
+  /// while the reading is below the largest size and still rising, wait for it, for at most
+  /// two seconds. A `sevra` that has already exited has given its memory back.
   @Sendable static func now() -> UInt64 {
     settled(read: ProductAI.reclaimableBytes, pause: { Thread.sleep(forTimeInterval: 0.25) })
   }
