@@ -423,7 +423,9 @@ public struct WorkbookTools {
       {
         try require(
           a.object["statements"] == nil && a["draft"] != .bool(true), "arguments",
-          "Send either statements, with draft true only when the user asks to review first, or a saved tool with its values.")
+          // Fields are written in name order, so a model that wrote statements first can no
+          // longer add draft and reaches for tool. Say the order, or it repeats the call.
+          "Nothing ran. tool names a saved tool, so leave it out when you send statements. A call's fields are written in this order: draft, then statements. When the user asks to review first, start the call with draft: true and then give statements; otherwise send statements alone. A saved tool is sent as tool with its values.")
         return try workbook.chatRunTool(
           name: name, values: a["values"].object, readOnly: readOnly || inspectionOnly,
           token: "sql-" + (receiptID ?? token), requestSourceID: requestSourceID,
