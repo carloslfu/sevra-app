@@ -2,11 +2,12 @@
 type: index
 scope: type-folder
 folder: records/reviews
-updated: 2026-11-26T11:07:25.162068Z
+updated: 2026-11-30T03:57:43.277330Z
 ---
 
 # records/reviews
 
+- [[records/reviews/whole-app-review-fixes-2026-11-29]] — What the ten-pass review of November 29 found, what was fixed for each finding and which limits stay.
 - [[records/reviews/chat-spreadsheet-cleanup-2026-11-25]] — Removed inventory-first leftovers (stock ledger, movements, receiving, stock thresholds, quote guard) and added general saved-tool actions and check-triggered automations.
 - [[records/reviews/readme-launch-copy]] — Four-pass README review: natural launch copy, local AI and workbook differentiation, factual limits and preserved setup links.
 - [[records/reviews/home-counter-run-2026-11-23]] — A Home counter request asked, refused and hit the step limit. Its causes were fixed and made general: buttons run saved tools, choices get defaults. Real requests pass 3 of 4.

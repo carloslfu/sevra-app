@@ -2,7 +2,7 @@
 type: operational
 id: 01m7qrcqqzh4qqr92a8frch1ze
 created: 2026-11-18T16:38:43.199010+00:00
-updated: 2026-11-30T01:44:18.824655+00:00
+updated: 2026-11-30T03:58:04.291862+00:00
 summary: Seven general chat tools (SQL on a scratch copy, sandboxed code, workbook tools) and a prompt header made at build time. Built, looked at, and updated in the app between two headers.
 title: General chat tools and a pre-read prompt header
 ---
@@ -1043,3 +1043,10 @@ A reply that stated a percentage fall was refused every time. Found in the owner
 - **Checked without the model:** `sevra-agent-checks --answer-grounding-checks` holds the case: a query returning -34.9 and 29 supports "East fell 34.9% and North grew 29%" and "-34.9%", and "fell 31.2%" is refused. With the fix taken out, the check fails on the same refusal. The whole no-model agent suite passes, 81 checks.
 - **Checked with the model, once each on the installed build** (`scripts/build_native.sh`, then `scripts/install.sh --no-build`; the header was reused, its inputs unchanged): the question that failed in the app answered in 7 s and three decisions, East -34.93%, South -28.39%, West -13.27%, North +28.97%, equal to totals computed from the CSV outside Sevra. The light set passed 11 of 11, evidence in `integration/evidence/2026-11-29-percentage-falls/light/`. In that run conversation.clarify passed after 62 model calls and 175 s, with one invented id and two other refused calls, where the run before the fix took 4 calls; the job states no percentage, and it was not run again.
 - **Not changed, from reading:** numbers other than percentages keep their sign in the checks that read them, so a fall written as a positive amount where the query returned a negative difference is still refused under the bases that check numbers.
+
+## Whole-app review fixes, November 29, 2026
+The owner asked for every finding of the November 29 whole-app review to be fixed ([[sources/notes/2026/11/fix-everything-from-the-review]]). The findings that touch this plan are the chat loop's guards, sql and its write path, saved tools, the command line and MCP. What changed for each, and the limits that stay, are in [[records/reviews/whole-app-review-fixes-2026-11-29]]. Three statements of this plan changed with them:
+
+- **Large changes:** removing a column that holds values asks first, and the `table.edit_schema` and `table.change_rows` actions no longer pass a removal or a large delete around the confirmation. Over MCP the same changes wait for `confirmed: true`.
+- **All or none:** a call that saves in several steps is marked while it runs, and a later sql session takes back the steps of a call whose process died.
+- **Removed:** the Removed list holds tables removed with `DROP TABLE`.

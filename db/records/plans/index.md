@@ -2,7 +2,7 @@
 type: index
 scope: type-folder
 folder: records/plans
-updated: 2026-11-30T01:44:18.824655Z
+updated: 2026-11-30T03:58:04.291862Z
 ---
 
 # records/plans

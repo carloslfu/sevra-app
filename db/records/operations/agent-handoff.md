@@ -3,7 +3,7 @@ type: operational
 meta-type: operational
 id: 01m659x4nd2q89tkpzzsssd7yr
 created: 2026-10-30T02:23:30.477380+00:00
-updated: 2026-11-26T05:12:32.976358+00:00
+updated: 2026-11-30T03:58:04.313956+00:00
 summary: 'Where the app stands now: what is built, open owner decisions, known limits and how to work here. Earlier checkpoints are in the handoff history.'
 title: Agent handoff
 ---
@@ -25,18 +25,19 @@ Another agent may be working in the same checkout. Commit only the files your ch
 
 A spreadsheet you run by talking to it, with a local model: chat is the input, the workbook keeps the database in typed tables with history and Undo, and spaces (Home and saved views) are the output ([[sources/notes/2026/11/chat-and-spaces-product]]). It is a free source preview for Apple silicon Macs, not a signed or notarized release. The first tagged source preview, `v0.1.0-preview.1`, is a GitHub prerelease with notes and no installer, published November 29, 2026 at commit `142429f` after `scripts/check.sh` passed once. A DMG still waits for Developer ID and notarization ([[records/plans/macos-installer-and-updates]]).
 
-## What is built, as of November 26, 2026
+## What is built, as of November 29, 2026
 
 - **Chat works through seven general tools**, `search`, `read`, `sql`, `run`, `save`, `ask` and `finish`, and nothing else ([[records/plans/general-chat-tools]], "The build so far"). SQL changes tables at once through the recorded write path, with Undo. Scripts run in a sandbox that reaches only the workbook. The prompt header is made at build time and restored when the engine starts.
 - **Open choices get defaults.** When a request leaves a name, layout or place open, the model picks one and says so. A request stops when it makes no progress instead of at a step limit.
 - **Plain chats.** Each workbook has a list of chats with only their own messages; threads and the main conversation are gone ([[records/plans/simple-chats]]).
 - **Saved tools.** A workbook carries its own SQL or script tools, granted per Mac. Tools run by name in chat, from a view's button, as `tools.run` actions in workflows and from automations that follow a saved check.
-- **Remove and restore** work for every saved kind, in chat with a confirmation and in the app with a Removed list.
+- **Remove and restore** work for every saved kind, in chat with a confirmation and in the app with a Removed list, which also holds tables removed with `DROP TABLE`. From the command line and MCP they work for everything but an app or an automation.
+- **The whole-app review of November 29** and the fix for each of its findings are in [[records/reviews/whole-app-review-fixes-2026-11-29]]: what sql, views, saved tools, automations, import, the app window, the command line and the installer do differently now, and the limits that stay.
 - **Chat questions are answered in the composer**, with one-tap buttons for choices, and every box that writes to Sevra has the microphone.
 - **The stock ledger is gone.** Stock movements, balances, receiving, stock threshold automations and the supplier-quote guard were removed on November 25 ([[records/reviews/chat-spreadsheet-cleanup-2026-11-25]]). Inventory is ordinary tables and saved tools.
 - **The model** is Inkling 2 Mini 4-bit with its DFlash2 draft, since November 28, 2026 ([[records/specs/splash-integration]], "Inkling 2 Mini, November 28"). It replaced Qwen3.6-35B-A3B everywhere; every grammar has it reason first under a budget.
 - **The engine** is Splash 1.7.3. Its memory is sized from free memory at each start, between 8 and 20 GiB, and it restarts smaller under memory pressure ([[records/plans/engine-memory-sliding-size]], which replaced the two sizes of [[records/plans/engine-memory-by-free-memory]]).
-- **Outside agents** use the tools through `sevra tool` or `sevra mcp`, and learn them from `sevra agent`, which prints the guide built into the CLI with the live tool declarations ([[sources/notes/2026/11/agent-guide-in-the-cli]]). The skill in `skills/sevra` is an optional pointer to it.
+- **Outside agents** use the tools through `sevra tool` or `sevra mcp`, and learn them from `sevra agent`, which prints the guide built into the CLI with the live tool declarations ([[sources/notes/2026/11/agent-guide-in-the-cli]]). Over MCP a change that empties, removes or mostly rewrites a table waits for `confirmed: true`, and changes are recorded as an AI's. The skill in `skills/sevra` is an optional pointer to the guide.
 - Earlier work still in place: Excel import and reconstruction, programmable mini apps, rich visuals and the Native UI Catalog. Their plans are in `db/records/plans/`.
 
 ## Open decisions for the owner
@@ -46,11 +47,16 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 
 ## Known limits
 
-- A release claims only the chips its header tests passed on, so far an Apple M5 Pro.
-- The app job is the least reliable model job and is not in the light set. On Inkling it has run only through the CLI, where saving an app needs the app window, so it has not been checked to the end. The other 16 jobs outside the light set passed once on November 29.
-- On Inkling 2 Mini, after tuning the instructions and checks for it, the light set passed 11 of 11 in one run on November 29. The failure evals passed 3 of 4 before the last month rule and were not run again: in that run failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
+The limits the November 29 review left in place are listed with their reasons in [[records/reviews/whole-app-review-fixes-2026-11-29]] under "Limits that stay". The ones a next agent meets first:
+
+- A release claims only the chips its header tests passed on, so far an Apple M5 Pro. The eight header tests were last run on the earlier model, not on Inkling.
+- There are 36 model jobs: 11 in the light set, 4 failure evals and 21 others. Of the 21, 17 ran once on Inkling on November 29 and 16 passed; the app job cannot finish through the CLI, where saving an app needs the app window. The four `defaults.*` jobs have never run on Inkling.
+- On Inkling 2 Mini the failure evals passed 3 of 4 before the last month rule and were not run again: failure.pto kept Ben's July in the reply but left the date column empty, though date columns accept a month such as 2026-07.
+- One call in a batch sometimes takes 10 to 25 times longer than usual on Inkling, unexplained. A call now has time for its whole reply, so a slow one does not end the request.
+- Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. This was not run on a Mac with less than 48 GB.
+- Undo reaches the latest change to each table. sql reads tables of up to 20,000 rows in all and changes at most 5,000 rows of a table in one call.
 - A `sevra` installed before November 26, 2026 has no `sevra agent` or `sevra mcp`; install the app again to get them.
-- UI and VoiceOver accessibility are not qualified. The workbook menu's Remove view, Remove table and Removed items were not checked live in the installed app.
+- UI and VoiceOver accessibility are not qualified.
 
 ## How to work here
 
