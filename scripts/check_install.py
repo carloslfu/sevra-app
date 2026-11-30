@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix="sevra-install-check-") as path:
         value=json.loads(result.stdout)
         assert value["ok"],value
         return value["result"]
-    assert command("version")["version"]=="0.1.0-dev"
+    assert command("version")["version"]=="0.1.0-preview.2"
     assert cli.readlink()==app/"CLI/sevra"
     resources = command("check-resources","--paths-only")
     assert resources["extractionWorker"]

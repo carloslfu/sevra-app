@@ -80,7 +80,7 @@ import SevraProduct
       return .string(args.dropFirst().first == "all" ? help : start)
     }
     if command == "version" || command == "--version" {
-      return .object(["version": .string("0.1.0-dev"), "engine": .string(ProductAI.revision)])
+      return .object(["version": .string("0.1.0-preview.2"), "engine": .string(ProductAI.revision)])
     }
     if command == "schedule-preview" {
       return try runSchedulePreview(args, cancellation: cancellation)

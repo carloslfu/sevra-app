@@ -1,0 +1,10 @@
+header-tests: resumedNotComputed passed
+header-tests: faster passed
+header-tests: sameAnswers FAILED
+header-tests: sameAnswers detail {"computedAnswers":["Oak Supply is cheaper: 10 units at 2.40 = 24.00, vs Cedar Tools at 10 units × 2.75 = 27.50. Oak Supply is 3.50 cheaper, about 12.73% lower.\n\n[2 calculation inputs](sevra:\/\/item\/0c984d7e-902f-457a-9d48-241f14cc58c5)","Hi! I can see the supplier_comparison table. What would you like to do — e.g. compare suppliers, make a chart, or change a value?"],"computedDecisions":[4,1],"firstDifferentToken":[3,47],"passed":false,"requests":["Which supplier is cheaper?","Hi"],"restoredAnswers":["Oak Supply is cheaper: 10 units at 2.40 = 24.00, vs Cedar Tools at 10 units × 2.75 = 27.50 — Oak Supply is 3.50 less, about 12.73% lower.\n\n[2 calculation inputs](sevra:\/\/item\/0c984d7e-902f-457a-9d48-241f14cc58c5)","Hi! I can see the supplier comparison table. What would you like to do — e.g. compare suppliers, make a chart, or change a value?"],"restoredDecisions":[4,1]}
+header-tests: nothingKeptAfterStop passed
+header-tests: recoversWithoutComputing passed
+header-tests: failsLoudly passed
+header-tests: headerOnlyAfterKill passed
+header-tests: anotherFolder passed
+SevraError(code: "header_tests", message: "A header test failed.")

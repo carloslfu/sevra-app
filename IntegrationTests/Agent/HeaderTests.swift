@@ -215,12 +215,27 @@ func runHeaderTests(
     ])
   // The engine is not repeatable token for token across processes: two computed runs of these
   // requests diverged at tokens 105 and 2 and worded the greeting differently. So the same
-  // answers are the same decisions and the same factual answer, as the plan states them.
+  // answers are the same decisions and the same factual answer, as the plan states them. The
+  // facts of an answer are the numbers it states and the items it cites, in any order or wording.
+  func facts(_ answer: String) -> [Set<String>] {
+    let text = answer.replacingOccurrences(of: "\\/", with: "/")
+    // A cited item's id holds digits too, so numbers are read from the text without the links.
+    let prose = text.replacingOccurrences(
+      of: "sevra://item/[0-9a-fA-F-]+", with: "", options: .regularExpression)
+    return [("[0-9]+(?:\\.[0-9]+)?", prose), ("sevra://item/[0-9a-fA-F-]+", text)].map {
+      pattern, text in
+      let regex = try! NSRegularExpression(pattern: pattern)
+      return Set(
+        regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map {
+          String(text[Range($0.range, in: text)!])
+        })
+    }
+  }
   record(
     "sameAnswers",
     zip(restoredTurns, computedTurns).allSatisfy {
       $0.error == nil && $1.error == nil && $0.requests.count == $1.requests.count
-    } && restoredTurns[0].answer == computedTurns[0].answer,
+    } && facts(restoredTurns[0].answer) == facts(computedTurns[0].answer),
     [
       "requests": .array(prompts.map(Value.string)),
       "restoredAnswers": .array(restoredTurns.map { .string($0.answer) }),
