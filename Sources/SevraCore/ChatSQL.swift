@@ -103,6 +103,11 @@ extension Workbook {
         }
       }
       let changing = !changes.isEmpty || !reshapes.isEmpty || !created.isEmpty
+      // A call that saves in more than one step is marked while it runs. Each step is its own
+      // saved change, so a process that dies between two leaves the mark, and the next sql
+      // session takes the finished steps back: a call saves all of its changes or none.
+      let marked = !draft && reshapes.count + created.count + changes.count > 1
+      if marked { try markSQLCall(token, "begin") }
       var shaped: [Value] = []
       var current: [String: Dataset] = [:]
       var applied = 0
@@ -185,11 +190,14 @@ extension Workbook {
           }
         }
       } catch let failure as SevraError where applied > 0 {
-        // A call saves all of its changes or none: take back the steps already saved.
+        // A call saves all of its changes or none: take back the steps already saved. Stop
+        // has cancelled this call's own cancellation, and the take-back must still run.
+        let takeBack = Cancellation()
+        defer { if marked { try? markSQLCall(token, "done") } }
         do {
-          try withChatChangeActor(needed: true, cancellation: cancellation) {
+          try withChatChangeActor(needed: true, cancellation: takeBack) {
             try undoChatSQLSteps(
-              chatSQLSteps(token), token: token + "~rollback", cancellation: cancellation)
+              chatSQLSteps(token), token: token + "~rollback", cancellation: takeBack)
           }
         } catch {
           throw SevraError(
@@ -200,6 +208,7 @@ extension Workbook {
         }
         throw SevraError(failure.code, failure.message + " Nothing was changed.")
       }
+      if marked { try? markSQLCall(token, "done") }
       if !draft {
         for change in changes {
           confirmLarge?.add(change.table.id, rows: change.table.rowCount, deleted: change.deleted, updated: change.updated)
@@ -575,6 +584,53 @@ extension Workbook {
     return try ChangeAttribution.$actor.withValue(actor) { try body() }
   }
 
+  /// Marks the start or the end of a sql call that saves in several steps.
+  func markSQLCall(_ token: String, _ mark: String) throws {
+    _ = try mutation(
+      "sql_call_" + mark, token: token + "~" + mark, request: .object(["token": .string(token)])
+    ) { .string(token) }
+  }
+
+  /// How old a begin mark must be before its call counts as dead: three times the longest a
+  /// call may run. A check sets it to zero.
+  nonisolated(unsafe) static var interruptedSQLAge: TimeInterval = SQLScratch.applySeconds * 3
+
+  /// Takes back the saved steps of sql calls that began and never ended, because their process
+  /// was killed or the Mac lost power between two steps. A call still running in another
+  /// process also has a begin mark and no end, so only marks older than any call can run are
+  /// acted on. A step that later work built on cannot be taken back; the call is then closed
+  /// as it is, since trying again on every call would change nothing.
+  func takeBackInterruptedSQL() throws {
+    let open = try synchronized {
+      try db.execute(
+        """
+        SELECT b.id,b.created FROM operations b WHERE b.kind='sql_call_begin'
+          AND NOT EXISTS (SELECT 1 FROM operations d WHERE d.kind='sql_call_done'
+            AND d.id=substr(b.id,1,length(b.id)-6)||'~done')
+        """)
+    }
+    guard !open.isEmpty else { return }
+    let stamp = ISO8601DateFormatter()
+    stamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let plain = ISO8601DateFormatter()
+    for row in open {
+      let mark = row["id"]!.text
+      let token = String(mark.dropLast(6))
+      let created = row["created"]!.text
+      guard let began = stamp.date(from: created) ?? plain.date(from: created),
+        Date().timeIntervalSince(began) > Self.interruptedSQLAge
+      else { continue }
+      let control = Cancellation()
+      do {
+        try withChatChangeActor(needed: true, cancellation: control) {
+          try undoChatSQLSteps(
+            chatSQLSteps(token), token: token + "~rollback", cancellation: control)
+        }
+      } catch {}
+      try markSQLCall(token, "done")
+    }
+  }
+
   /// What one sql call saved, oldest first. Each step kept the call's token in its own.
   func chatSQLSteps(_ token: String) throws -> [SQLStep] {
     try db.execute(
@@ -737,6 +793,9 @@ final class ChatSQLSession {
   ) throws {
     self.workbook = workbook
     self.cancellation = cancellation
+    // A call the process died in is taken back before anything reads the tables it left
+    // half changed. A session that only reads leaves that to the next one that may write.
+    if !readOnly { try? workbook.takeBackInterruptedSQL() }
     let tables = try workbook.datasets()
     rehearsal = try SQLScratch(
       tables: tables, readOnly: readOnly, draft: draft, inputs: inputs, now: now,

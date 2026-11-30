@@ -67,7 +67,7 @@ func checkChatSQLShape(at root: URL) {
     try expect(
       context.contains("id INTEGER PRIMARY KEY, name TEXT NOT NULL, status TEXT DEFAULT 'open', made TEXT DEFAULT CURRENT_DATE"),
       context)
-    try b.verify()
+    _ = try b.verify()
   }
 
   check("UNIQUE and a key that is not INTEGER are kept, a duplicate is refused naming its column, and OR IGNORE, ON CONFLICT and REPLACE work") {
@@ -188,7 +188,7 @@ func checkChatSQLShape(at root: URL) {
     try expect(
       dated.map(\.0) == ["bolts", "nuts", "washers"]
         && dated.map(\.1) == [.null, .null, .string(today())], "\(dated)")
-    try b.verify()
+    _ = try b.verify()
   }
 
   check("'now' and CURRENT_DATE are the Mac's local time, the same in every statement of a call") {
@@ -382,4 +382,35 @@ func checkChatSQLShape(at root: URL) {
       try b.savedTools().first { $0.name == "past_due" }?.statements
         == ["SELECT name FROM items WHERE due < date('now') AND due > '2000-01-01'"])
   }
+
+  check("a call that died between two saved steps is taken back by the next sql session, and one still running is left alone") {
+    let b = try book("Interrupted")
+    _ = try sql(b, "CREATE TABLE active (id INTEGER PRIMARY KEY, name TEXT)", "CREATE TABLE done (name TEXT)")
+    _ = try sql(b, "INSERT INTO active (name) VALUES ('a'), ('b'), ('c')")
+    // A whole call leaves its begin and done marks and nothing to take back.
+    _ = try sql(
+      b, "INSERT INTO done (name) SELECT name FROM active WHERE id = 1", "DELETE FROM active WHERE id = 1",
+      token: "whole")
+    // The first step of a second call, as a killed process leaves it: marked, never ended.
+    let active = try b.datasets().first { $0.title == "Active" }!
+    let row = try b.tablePage(active.id, offset: 0).rows.first { $0.data["name"].text == "b" }!
+    try b.markSQLCall("dead", "begin")
+    try b.chatTableTransaction(
+      active.id, expectedDefinitionID: active.definitionID,
+      operations: [.object(["op": .string("delete"), "id": .string(row.id)])], token: "dead-active")
+    let age = Workbook.interruptedSQLAge
+    defer { Workbook.interruptedSQLAge = age }
+    // Young enough to be a call still running in another process: nothing is touched.
+    let during = try sql(b, "SELECT name FROM active ORDER BY name")
+    try expect(rows(during) == [["c"]], "\(rows(during))")
+    Workbook.interruptedSQLAge = 0
+    let after = try sql(b, "SELECT name FROM active ORDER BY name", "SELECT name FROM done")
+    try expect(rows(after, 0) == [["b"], ["c"]] && rows(after, 1) == [["a"]], "\(after)")
+    // Taken back once: the call is closed, and later sessions leave the tables alone.
+    _ = try sql(b, "DELETE FROM active WHERE name = 'b'")
+    let later = try sql(b, "SELECT name FROM active ORDER BY name")
+    try expect(rows(later) == [["c"]], "\(rows(later))")
+    _ = try b.verify()
+  }
+
 }
