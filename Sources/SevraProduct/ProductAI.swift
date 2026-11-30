@@ -257,7 +257,7 @@ public actor ProductAI {
     let pages =
       UInt64(stats.free_count) + UInt64(stats.inactive_count) + UInt64(stats.purgeable_count)
       + UInt64(stats.speculative_count)
-    return pages * UInt64(vm_kernel_page_size)
+    return EngineMemory.lowered(pages * UInt64(vm_kernel_page_size), by: "SEVRA_ACT_AS_FREE_GIB")
   }
 
   /// Ordinary user unload does not interrupt an active job. Exiting calls this too: the inference

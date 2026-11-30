@@ -145,6 +145,25 @@ func checkPrewarm(book: Workbook) async throws {
       chosen == choice.expected,
       "\(choice.reclaimable.map { String($0) } ?? "Unknown") bytes free chose \(chosen) bytes.")
   }
+  // An engine that just stopped gives its memory back over about a second. A start waits
+  // while the reading is still rising, and takes what it settles at.
+  func settle(_ readings: [UInt64]) -> (chosen: UInt64, pauses: Int) {
+    var left = readings
+    var pauses = 0
+    let chosen = EngineMemory.settled(
+      read: { left.count > 1 ? left.removeFirst() : left[0] }, pause: { pauses += 1 })
+    return (chosen, pauses)
+  }
+  let rising = settle([8 * gigabyte, 14 * gigabyte, 27 * gigabyte])
+  try expect(rising.chosen == 20 * gigabyte && rising.pauses == 2, "\(rising)")
+  let steady = settle([14 * gigabyte, 14 * gigabyte])
+  try expect(steady.chosen == 10 * gigabyte && steady.pauses == 1, "\(steady)")
+  let plenty = settle([30 * gigabyte])
+  try expect(plenty.chosen == 20 * gigabyte && plenty.pauses == 0, "\(plenty)")
+  // Acting as a smaller Mac only ever lowers a reading.
+  try expect(
+    EngineMemory.lowered(30 * gigabyte, by: "SEVRA_NO_SUCH_NAME") == 30 * gigabyte,
+    "An unset name changed the reading.")
   // Only a small engine grows, and only by a step that repays the restart.
   let growth: [(loaded: UInt64, chosen: UInt64, grows: Bool)] = [
     (8, 12, true), (12, 16, true), (12, 15, false), (16, 20, false), (20, 20, false),

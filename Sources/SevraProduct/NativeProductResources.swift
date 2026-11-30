@@ -44,15 +44,29 @@ package enum EngineMemory {
   /// slower. So while the reading is below the largest size and still rising, wait for it, for
   /// at most two seconds.
   @Sendable static func now() -> UInt64 {
-    var reading = ProductAI.reclaimableBytes()
+    settled(read: ProductAI.reclaimableBytes, pause: { Thread.sleep(forTimeInterval: 0.25) })
+  }
+  package static func settled(read: () -> UInt64?, pause: () -> Void) -> UInt64 {
+    var reading = read()
     for _ in 0..<8 where choose(reclaimable: reading) < cap {
-      Thread.sleep(forTimeInterval: 0.25)
-      let next = ProductAI.reclaimableBytes()
+      pause()
+      let next = read()
       let rose = (next ?? 0) > (reading ?? 0) + 256 * 1024 * 1024
       reading = next
       if !rose { break }
     }
     return choose(reclaimable: reading)
+  }
+  /// For trying a smaller Mac on a larger one. `SEVRA_ACT_AS_MEMORY_GIB` lowers the Mac's
+  /// memory and `SEVRA_ACT_AS_FREE_GIB` the free memory this process sees. Each only ever
+  /// lowers the real reading, so nothing is sized to memory the Mac does not have.
+  package static func lowered(_ real: UInt64, by name: String) -> UInt64 {
+    guard let text = ProcessInfo.processInfo.environment[name], let whole = UInt64(text), whole > 0
+    else { return real }
+    return min(real, whole * gibibyte)
+  }
+  package static var physicalBytes: UInt64 {
+    lowered(ProcessInfo.processInfo.physicalMemory, by: "SEVRA_ACT_AS_MEMORY_GIB")
   }
   /// The loaded engine's memory is not free, so this reading is conservative.
   @Sendable static func growsNow(loaded: UInt64) -> Bool {
@@ -94,7 +108,7 @@ enum NativeProductResources {
     try SplashModelSetup.checkHardware()
     let (manifest, engine, grammar) = try layout()
     let context: ContextBudget.Profile =
-      ProcessInfo.processInfo.physicalMemory >= EngineMemory.largeMac
+      EngineMemory.physicalBytes >= EngineMemory.largeMac
       ? .evaluation64K : .evaluation32K
     return .init(
       engine: engine, engineFiles: manifest.engineFiles, grammarLibrary: grammar,
