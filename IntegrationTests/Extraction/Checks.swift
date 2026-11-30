@@ -339,7 +339,8 @@ private final class Failures: @unchecked Sendable {
         + String(repeating: "x\n", count: 2000)
       try Data(text.utf8).write(to: csv)
       try refuses("structured_output") { _ = try ExtractionWorker().readTable(csv, format: .csv) }
-      try Data([0xff, 0xfe, 0x61]).write(to: csv)
+      // Not UTF-8, no UTF-16 byte-order mark, and a NUL byte, so not Windows Latin 1 text either.
+      try Data([0x61, 0x00, 0xff]).write(to: csv)
       try refuses("encoding") { _ = try ExtractionWorker().readTable(csv, format: .csv) }
     }
     check("real helper exits after parent death while its output pipe is blocked") {
