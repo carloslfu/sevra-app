@@ -234,8 +234,15 @@ import SevraCore
         book: book, session: session, runID: runID,
         nextCheck: next ?? now.addingTimeInterval(10), detail: detail)
     }
+    let toolProblem = try book.automationToolProblem(grant.definitionID)
     if let runID = state["active_run_id"].string {
       let run = try book.workflowRun(runID)
+      // A run stopped because its tool changed can never continue, and left alone it would
+      // hold back every later run. It is stopped here; what it already saved is kept.
+      if let toolProblem, run["state"] == .string("needs_attention") {
+        _ = try book.cancelWorkflow(runID, token: identifier(), cancellation: cancellation)
+        throw SevraError("stale_tool", toolProblem)
+      }
       if !["completed", "cancelled"].contains(run["state"].text) {
         if run["state"] == .string("needs_attention") {
           return result(nil, "Needs attention. Open the saved run.")
@@ -246,6 +253,8 @@ import SevraCore
         return result(runID, "Continuing saved work.")
       }
     }
+    // Nothing is started, and no time or new row is used up, until the automation is saved again.
+    if let toolProblem { throw SevraError("stale_tool", toolProblem) }
     let definition = try book.applicationDefinition(grant.definitionID)
     if definition.payload["policy"] == .string("check-v1") {
       return try prepareCheck(

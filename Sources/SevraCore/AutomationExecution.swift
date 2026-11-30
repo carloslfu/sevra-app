@@ -89,6 +89,34 @@ extension Workbook {
       "automation_authority", "This grant does not cover the exact scheduled workflow run.")
   }
 
+  /// Why an automation cannot run its tool, when the tool was changed or removed after the
+  /// automation was saved. Such a run can never finish, so it is not started.
+  public func automationToolProblem(_ definitionID: String) throws -> String? {
+    try synchronized {
+      // Anything else wrong with the automation is reported where it always was.
+      guard let automation = try? applicationDefinition(definitionID),
+        let retained = try? validateAutomationDefinition(DefinitionDescriptor(automation.content)),
+        let workflow = try? DefinitionWorkflow(DefinitionDescriptor(retained.workflow.content))
+      else { return nil }
+      for step in workflow.steps where step.kind == "action" {
+        guard let target = step.binding?.target,
+          let action = try? applicationDefinition(target),
+          let primitive = try? definitionAction(DefinitionDescriptor(action.content)),
+          let binding = primitive.tool
+        else { continue }
+        do { _ = try runnableTool(version: resolveDefinition(binding)) } catch let error as SevraError
+        where ["stale_tool", "tool"].contains(error.code) {
+          return error.code == "tool"
+            ? error.message.replacingOccurrences(of: " Choose a saved tool.", with: "")
+              + " Restore the tool, or remove this automation."
+            : error.message.replacingOccurrences(of: " Choose its current version.", with: "")
+              + " Ask in chat to save this automation again so it runs the tool as it is now, then enable it."
+        }
+      }
+      return nil
+    }
+  }
+
   func automationRunBinding(_ runID: String) throws -> Value {
     guard
       let row = try db.execute(
@@ -119,6 +147,12 @@ extension Workbook {
     let instant = try AutomationTime.text(observedAt)
     let observation = try AutomationTime.date(instant)
     let authority = session.planning
+    // A run whose tool changed could only stop and hold back every later one.
+    if let problem = try automationToolProblem(
+      try automationExecutionSession(session)["definition_id"].text)
+    {
+      throw SevraError("stale_tool", problem)
+    }
     let control = Cancellation(parent: cancellation, deadlineAfterSeconds: 3)
     var prepared = false
     let fence: () throws -> Void = {
