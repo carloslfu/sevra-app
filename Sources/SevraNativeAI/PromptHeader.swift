@@ -11,8 +11,10 @@ import SevraSplashText
 /// restores those files before every engine start. The app never computes it (P6).
 package enum PromptHeader {
   package static let dataFiles = ["kv.records", "kv.slots", "state.records", "state.slots"]
-  /// The engine's disk quota: the header and a conversation that fills the context, which left
-  /// 1.76 GB of files at 61K tokens (phase H1).
+  /// The engine's disk quota: the header and a conversation that fills the context. On Inkling
+  /// 2 Mini the files hold about 102 KB a token (611 MB for the 6,012-token header), so a full
+  /// 64K context is about 6.7 GB and fits with room to spare. The earlier model left 1.76 GB at
+  /// 61K tokens (phase H1), which is what this was first sized from.
   package static let quotaBytes: UInt64 = 8 << 30
   /// The engine keeps 10 GiB of its volume free. The header and a conversation go above that.
   package static func requiredFreeBytes(_ manifest: Manifest) -> UInt64 {
