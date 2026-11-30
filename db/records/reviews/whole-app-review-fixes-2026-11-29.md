@@ -169,7 +169,7 @@ The second pass, November 29 and 30:
   - Settings: Verify model files was started and the window closed. Reopened, it showed "Model files are ready." Nothing was downloaded.
 - **A changed tool's automation,** on a scratch workbook through the CLI: the first run completed, the tool was changed, and the next run was refused with "The tool log_reorder was changed after this was saved" and no run was left behind. The same case is a check in `sevra-automation-ui-checks`, which also holds that Home's reason is set and nothing is written.
 - **Home's row for an automation that could not run:** captured from the UI Catalog state `home.automation-problem`, where the real controller refuses the changed tool. The row reads "Remove blank quotes. Could not run. The tool remove_blank_quotes was changed after this was saved…". Automations run only while Sevra is frontmost, so this was not done in the installed app, which was driven in the background.
-- **A cell edit while a view button's tool runs** was not timed by hand. `sevra-table-ui-checks` passed on the final source.
+- **A cell edit while a view button's tool runs:** tried in the installed app with a tool made to take five seconds behind a Home button. The button ran and reported its row, but a cell's editor does not open from input sent to a background window, so the edit itself could not be made. It needs Sevra frontmost, like the automation row. `sevra-table-ui-checks` passed on the final source.
 
 The third pass, November 30:
 
