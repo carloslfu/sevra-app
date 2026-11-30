@@ -1578,6 +1578,12 @@ def attempt(job, language, folder, number, redact, minimum, self_test=None, keep
         'steps': run['steps'], 'modelCalls': len(traced['calls']), 'wallSeconds': round(seconds, 2),
         'modelSeconds': round(sum(c.get('requestSeconds', 0) for c in traced['calls']), 2),
         'promptTokens': [c['promptTokens'] for c in traced['calls']], 'tools': traced['tools'],
+        # What each model call cost, so a call that took far longer than the rest can be read
+        # from its own numbers: tokens matched from the cache, prefill, decode and reply size.
+        'calls': [{k: (round(c[k], 2) if isinstance(c[k], float) else c[k]) for k in (
+            'promptTokens', 'matchedPromptTokens', 'generatedTokens', 'reasoningTokens',
+            'requestSeconds', 'prefillSeconds', 'decodeSeconds', 'headerResumed', 'headerRestarts')
+            if k in c} for c in traced['calls']],
         'slips': traced['slips'],
         'answer': run['answer'], 'citations': run['citations'],
         'saved': run['saved']})
