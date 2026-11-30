@@ -168,6 +168,10 @@ extension Workbook {
         "managed_projection", "A dataset member must resolve an exact structured row version.")
       try validateValues(
         Self.activeValues(current.data.object, columns: schema.columns), columns: schema.columns)
+      for column in schema.columns where column.autoNumber == true {
+        try noteRowNumber(
+          member["dataset_id"]!.text, column: column.id, value: current.data.object[column.id])
+      }
       let args: [Value] =
         [member["row_id"]!, member["ordinal"]!, .string(logicalID), .string(current.id)]
         + (try schema.projected(current.data.object))
@@ -321,17 +325,42 @@ extension Workbook {
     }
     return filled
   }
-  /// The largest whole number in a numbering column plus one, or 1 for an empty table.
+  /// One more than the largest whole number the numbering column has ever held, or 1 for a
+  /// table that never had a row. A deleted row's number is not given out again.
   func nextNumber(_ table: Dataset, column: Column) throws -> Decimal {
     let schema = try db.managedSchema(table.id)
-    guard
-      let top = try db.scalar(
-        "SELECT max(" + ChangeFormat.quote(schema.field(column.id)) + ") FROM "
-          + ChangeFormat.quote(schema.table)
-      ).string, var number = try? Numbers.decimal(top)
-    else { return 1 }
     var whole = Decimal()
-    NSDecimalRound(&whole, &number, 0, .down)
+    if let top = try db.scalar(
+      "SELECT max(" + ChangeFormat.quote(schema.field(column.id)) + ") FROM "
+        + ChangeFormat.quote(schema.table)
+    ).string, var number = try? Numbers.decimal(top) {
+      NSDecimalRound(&whole, &number, 0, .down)
+    }
+    if let before = try numberHighWater(table.id, column: column.id) {
+      whole = max(whole, Decimal(before))
+    }
     return whole + 1
+  }
+  /// The highest whole number any row of the table has held in a numbering column, rows since
+  /// deleted included. Every row write notes it beside the workbook's other small facts.
+  func numberHighWater(_ datasetID: String, column: String) throws -> Int64? {
+    try synchronized {
+      Int64(
+        try db.scalar(
+          "SELECT value FROM meta WHERE key=?",
+          [.string("row-number:" + datasetID + ":" + column)]
+        ).text)
+    }
+  }
+  func noteRowNumber(_ datasetID: String, column: String, value: Value?) throws {
+    guard let text = value?.text, let number = try? Numbers.decimal(text), Self.whole(number),
+      number > 0, number < 1_000_000_000_000_000
+    else { return }
+    try db.execute(
+      """
+      INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value
+      WHERE CAST(excluded.value AS INTEGER)>CAST(meta.value AS INTEGER)
+      """,
+      [.string("row-number:" + datasetID + ":" + column), .string(Numbers.string(number))])
   }
 }

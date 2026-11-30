@@ -47,7 +47,7 @@ func checkChatSQLShape(at root: URL) {
       "sql", .object(["tool": .string("add_job"), "values": .object(["name": .string("b")])]))
     let saved = try sql(b, "SELECT id, name, status FROM jobs ORDER BY id")
     try expect(rows(saved) == [["1", "a", "open"], ["2", "b", "open"]], "\(rows(saved))")
-    // Undo takes the row back, and the next row gets its number again, as SQLite numbers.
+    // Undo takes the row back. Its number is not given out again, as with AUTOINCREMENT.
     _ = try b.chatSQLUndo(pressed["undo"].text, actor: .human("ChatSQLShapeChecks"))
     try expect(try b.dataset(jobs.id).rowCount == 1)
     // A row change that leaves the columns out, as an app or a form sends it.
@@ -57,7 +57,7 @@ func checkChatSQLShape(at root: URL) {
     let numbered = try b.rows(jobs.id).map { b.calculatedValues($0, columns: jobs.columns) }
     try expect(
       numbered.map { [$0["id"]?.text ?? "", $0["name"]?.text ?? "", $0["status"]?.text ?? ""] }
-        == [["1", "a", "open"], ["2", "c", "open"]], "\(numbered)")
+        == [["1", "a", "open"], ["3", "c", "open"]], "\(numbered)")
     // An explicit NULL keeps the cell empty; a missing required value is refused.
     let empty = try sql(b, "INSERT INTO jobs (name, status) VALUES ('d', NULL)", "SELECT status FROM jobs WHERE name = 'd'")
     try expect(rows(empty) == [["NULL"]], "\(rows(empty))")

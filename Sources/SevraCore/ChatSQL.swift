@@ -818,7 +818,9 @@ final class ChatSQLSession {
     let named = try rehearsal.rehearse(statements).subtracting(filled)
     let workbook = workbook
     let cancellation = cancellation
-    try scratch.fill(named) { table in
+    try scratch.fill(named, mark: { table, column in
+      try workbook.numberHighWater(table.id, column: column.id)
+    }) { table in
       var loaded: [(String, [String: Value])] = []
       while true {
         let page = try workbook.rows(table.id, offset: loaded.count, limit: 200)
@@ -1005,7 +1007,7 @@ final class SQLScratch {
           + (columns.map {
             "\"\($0.name)\" "
               + ($0.column.id == numbered
-                ? "INTEGER PRIMARY KEY"
+                ? "INTEGER PRIMARY KEY AUTOINCREMENT"
                 : ($0.column.type == "decimal" || $0.column.formula != nil ? "REAL" : "TEXT")
                   + defaultClause($0.column)
                   + ($0.column.unique == true && $0.column.formula == nil ? " UNIQUE" : ""))
@@ -1668,7 +1670,12 @@ final class SQLScratch {
   }
 
   /// Copies in the named tables, then starts recording row changes.
-  func fill(_ named: Set<String>, _ load: (Dataset) throws -> [(String, [String: Value])]) throws {
+  /// `mark` gives the highest number a numbering column has ever held, rows since deleted
+  /// included, so a new row never takes a number an earlier row had.
+  func fill(
+    _ named: Set<String>, mark: ((Dataset, Column) throws -> Int64?)? = nil,
+    _ load: (Dataset) throws -> [(String, [String: Value])]
+  ) throws {
     for key in order where named.contains(key) {
       var entry = entries[key]!
       let rows = try load(entry.dataset)
@@ -1717,6 +1724,13 @@ final class SQLScratch {
         }
         guard sqlite3_step(insert) == SQLITE_DONE else { throw failure(nil) }
         entry.rows[id] = row.0
+      }
+      if let numbered, let highest = try mark?(entry.dataset, numbered.column), highest > 0 {
+        // The sequence table has no key of its own: clear the table's line, then write it.
+        try execute("DELETE FROM sqlite_sequence WHERE name=?", [.string(key)])
+        try execute(
+          "INSERT INTO sqlite_sequence(name,seq) VALUES(?,max(?,(SELECT coalesce(max(rowid),0) FROM \"\(key)\")))",
+          [.string(key), .number(Double(highest))])
       }
       // Read back through the same rendering a later comparison uses.
       let select = try prepare("SELECT rowid,* FROM \"\(key)\"")

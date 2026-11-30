@@ -101,9 +101,8 @@ enum AgentGuide {
       `ALTER TABLE t ADD COLUMN total REAL AS (quantity * price)`; it follows its inputs.
     - A table keeps `INTEGER PRIMARY KEY` numbering (with or without AUTOINCREMENT),
       `DEFAULT`, `NOT NULL` and `UNIQUE` for every later row, whoever adds it. A new
-      row gets the largest number in the table plus one, so the number of a deleted
-      last row is used again. Deleting the last row and adding one in the same call
-      is recorded as a change to that row.
+      row gets one more than the highest number the table has ever held, so a
+      deleted row's number is not used again.
     - One call changes at most 5,000 rows of a table, and reads tables of up to 20,000
       rows in all. Large changes are slow: about 3 ms a row.
     - `unixepoch` and `strftime('%s', ...)` give real seconds since 1970; written
