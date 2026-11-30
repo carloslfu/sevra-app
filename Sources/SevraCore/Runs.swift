@@ -123,6 +123,17 @@ extension Workbook {
     }
   }
 
+  /// A request that ran another inside it, such as an Excel build started from chat, is the
+  /// running one again when the inner request ends. Starting the inner one marked it interrupted.
+  package func resumeOuterAgentRun(_ id: String) throws {
+    _ = try mutation("agent_resume", request: .object(["id": .string(id)])) {
+      try db.execute(
+        "UPDATE agent_runs SET status='running',updated=? WHERE id=? AND status='interrupted'",
+        [.string(timestamp()), .string(id)])
+      return .string(id)
+    }
+  }
+
   public func finishAgentRun(_ id: String, status: String, steps: Int, metrics: Value) throws {
     try require(
       ["complete", "needs_review", "failed", "cancelled", "interrupted"].contains(status), "run",
@@ -141,8 +152,9 @@ extension Workbook {
   }
   @discardableResult package func finishAgentAnswer(
     _ body: String, payload: Value, runID: String, conversation: String,
-    steps: Int, metrics: Value, cancellation: Cancellation
+    steps: Int, metrics: Value, state: String = "complete", cancellation: Cancellation
   ) throws -> String {
+    try require(["complete", "interrupted"].contains(state), "run", "Unknown answer state.")
     let id = identifier()
     let data = try payload.json()
     let recordedMetrics = try metrics.json()
@@ -163,12 +175,15 @@ extension Workbook {
         "INSERT INTO messages VALUES(?,?,?,?,?,?)",
         [
           .string(id), .string(conversation), .string("assistant"), .string(body),
-          .string("complete"), .string(timestamp()),
+          .string(state), .string(timestamp()),
         ])
       try db.execute("INSERT INTO message_payloads VALUES(?,?)", [.string(id), .string(data)])
       try db.execute(
-        "UPDATE agent_runs SET status='complete',steps=?,metrics=?,updated=? WHERE id=?",
-        [.number(Double(steps)), .string(recordedMetrics), .string(timestamp()), .string(runID)])
+        "UPDATE agent_runs SET status=?,steps=?,metrics=?,updated=? WHERE id=?",
+        [
+          .string(state), .number(Double(steps)), .string(recordedMetrics), .string(timestamp()),
+          .string(runID),
+        ])
       return .string(id)
     }.text
   }

@@ -56,7 +56,10 @@ struct ConversationMessageRow: View, Equatable {
     VStack(alignment: .leading, spacing: 0) {
       if message.role == "user" { userBubble } else { messageStack }
       // A change the person confirmed in chat keeps its Undo on the line that reports it.
-      if ["assistant", "event"].contains(message.role) && message.state == "complete" {
+      // A request that stopped or failed keeps the Undo of what it saved before that.
+      if ["assistant", "event"].contains(message.role)
+        && ["complete", "interrupted", "failed", "cancelled"].contains(message.state)
+      {
         ConversationReversalView(state: state, messageID: message.id)
       }
     }.environment(
@@ -288,7 +291,10 @@ final class ConversationReceiptHints: @unchecked Sendable {
   func prepare(
     _ messages: [Message], book: Workbook, conversation: String, cancellation: Cancellation
   ) throws {
-    for message in messages where message.role == "assistant" && message.state == "complete" {
+    for message in messages
+    where message.role == "assistant"
+      && ["complete", "interrupted", "failed", "cancelled"].contains(message.state)
+    {
       try cancellation.check()
       lock.lock()
       let known = entries[message.id] != nil

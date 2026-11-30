@@ -57,6 +57,17 @@ extension Workbook {
     }
   }
 
+  /// Whether the person has sent nothing since this approval was asked. A typed "confirm"
+  /// answers the question just asked, never one further up the chat.
+  public func chatApprovalIsLatest(_ approval: ChatApproval, conversation: String) throws -> Bool {
+    try synchronized {
+      (try db.scalar(
+        "SELECT count(*) FROM messages WHERE conversation_id=? AND role='user' AND rowid>(SELECT rowid FROM messages WHERE id=?)",
+        [.string(conversation), .string(approval.id)]
+      ).int ?? 0) == 0
+    }
+  }
+
   /// This is called only by the native composer, with a saved human message.
   /// Claim before executing: a crash must never replay an uncertain change.
   public func claimChatApproval(conversation: String, messageID: String, cancel: Bool = false)

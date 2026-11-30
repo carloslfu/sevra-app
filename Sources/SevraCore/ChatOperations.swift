@@ -226,7 +226,7 @@ public enum ChatOperations {
     .init(
       "table.confirm_change",
       "Apply a sql call or script that waited for the person's confirmation. Only the host prepares it.",
-      ["tool", "call"], host: true),
+      ["tool", "call"], ["shown"], host: true),
     .init(
       "tool.undo",
       "Undo saving a tool, by the definitionID its save returned: restores the earlier version, or removes a new tool.",

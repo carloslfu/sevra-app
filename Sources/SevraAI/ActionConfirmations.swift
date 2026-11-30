@@ -860,6 +860,11 @@ package struct ActionConfirmations {
         && entries[$0]["receiptID"].string != receiptID
     }
     let changeCount = entries.filter { $0["kind"].text == "table_change" }.count
+    // The answer's Undo takes back one call. Changes from several calls have no single Undo,
+    // so the line does not promise one.
+    let changeCalls = Set(
+      entries.filter { $0["kind"].text == "table_change" }.map { $0["receiptID"].text }
+    ).count
     let lines = entries.enumerated().compactMap { index, entry -> String? in
       let kind = entry["kind"].text
       if recoveredFailure(entry, at: index) || entry["receiptID"].string == receiptID { return nil }
@@ -911,7 +916,9 @@ package struct ActionConfirmations {
       case "table_change":
         return entry["title"].text
           + (index == undoable
-            ? (changeCount > 1 ? " You can undo these changes." : " You can undo this.") : "")
+            ? (changeCalls > 1
+              ? "" : changeCount > 1 ? " You can undo these changes." : " You can undo this.")
+            : "")
       case "tool": return "Saved tool “" + title + "”."
       case "draft": return "Saved draft [" + title + "](sevra://item/" + id + ")."
       case "native_app":

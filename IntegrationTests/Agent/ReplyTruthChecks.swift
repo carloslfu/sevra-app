@@ -200,7 +200,7 @@ func checkReplyTruth() async throws {
   ])
   let unsaved = try await WorkbookAgent.run(
     "Build me a Home dashboard.", workbook: try book("Unsaved"), model: claimed)
-  try expectEqual(unsaved.state, "complete")
+  try expectEqual(unsaved.state, "interrupted")
   try expectEqual(await claimed.refusals.first?.contains(ChangeClaim.feedback), true)
   try expectEqual(unsaved.answer.hasPrefix("Nothing was changed.\nCouldn’t finish saving the space."), true)
   try expectEqual(unsaved.answer.contains("I created"), false)

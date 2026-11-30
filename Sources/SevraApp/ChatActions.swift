@@ -473,6 +473,13 @@ extension WorkspaceState {
       error = "No change in this chat is waiting for your confirmation."
       return true
     }
+    // The word answers the question just asked. With messages sent since, it is an ordinary
+    // message, and the older change keeps its own Confirm button.
+    if command != "cancel approval",
+      (try? book.chatApprovalIsLatest(approval, conversation: conversation)) == false
+    {
+      return false
+    }
     applyChatApproval(approval, book: book, cancel: command == "cancel approval", humanText: input)
     return true
   }

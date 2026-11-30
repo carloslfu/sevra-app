@@ -300,7 +300,16 @@ public enum WorkbookAgent {
       return Array(rows.prefix(max(0, inspected.count - citationChoiceLimit)))
     }
     func citationChoices() -> [String] {
-      inspected.subtracting(unnamedRows().map(\.id)).sorted()
+      let choices = inspected.subtracting(unnamedRows().map(\.id))
+      guard choices.count > Self.citationChoiceLimit else { return choices.sorted() }
+      // Past what the grammar can name, a query's input rows leave first: the answer links
+      // them as its calculation inputs whether or not it names one.
+      let named = choices.subtracting(calculationInputs.ids)
+      let inputs = choices.intersection(calculationInputs.ids).sorted()
+      return Array(
+        (named.sorted().prefix(Self.citationChoiceLimit)
+          + inputs.prefix(max(0, Self.citationChoiceLimit - named.count))))
+        .sorted()
     }
     /// The run's last word. Whatever else it saved or could not finish stays in that word.
     func conclude(
@@ -311,6 +320,12 @@ public enum WorkbookAgent {
       let answer = receipt + (outcomes.map { "\n\n" + $0 } ?? "")
       var fields = payload.object
       if outcomes != nil { fields["actionConfirmations"] = actionConfirmations.evidence }
+      // A host-written ending keeps the Undo of the one change the request saved.
+      if fields["reversibleOutcome"] == nil, reversibleOutcome != .null,
+        reversibleOutcome != .object([:])
+      {
+        fields["reversibleOutcome"] = reversibleOutcome
+      }
       try ChatTiming.span("agent.save_answer", ["state": .string(state)]) {
         _ = try workbook.addMessage(
           answer, role: "assistant", conversation: conversation, state: state,
@@ -1266,12 +1281,14 @@ public enum WorkbookAgent {
                     "includesHistory": .bool(emptySearchesIncludedHistory),
                   ]) : .null,
               ]), runID: runID, conversation: conversation, steps: step, metrics: .array(metrics),
-              cancellation: cancellation)
+              state: wrapUp != nil ? "interrupted" : "complete", cancellation: cancellation)
           }
+          // A request the host closed before it was done is not a finished one: a waiting
+          // message is not sent after it, and "continue" picks it up.
           return AgentResult(
             answer: answer + suffix + coverageText + versionText + outcomeText + visualFallback,
             citations: citations + carried, steps: step,
-            state: "complete",
+            state: wrapUp != nil ? "interrupted" : "complete",
             focus: focus)
         }
         // A query or script counts once it has saved something, below.
@@ -1460,7 +1477,8 @@ public enum WorkbookAgent {
             let title = preview + "\nYou can undo it after it is applied."
             try workbook.prepareChatApproval(
               action: "table.confirm_change",
-              arguments: .object(["tool": .string(tool), "call": a]), title: title,
+              arguments: .object(["tool": .string(tool), "call": a, "shown": .string(preview)]),
+              title: title,
               conversation: conversation)
             value = .object([
               "status": .string("confirmation_required"), "preview": .string(title),
@@ -1533,6 +1551,7 @@ public enum WorkbookAgent {
                   enableCompaction: enableCompaction,
                   requestStarted: requestStarted, workspaceAction: workspaceAction,
                   excelConversion: build)
+                try workbook.resumeOuterAgentRun(runID)
                 let saved = try workbook.excelConversion(imported.id)
                 try require(
                   saved.state == "ready" && saved.appID != nil, "excel_build", built.answer)
@@ -1541,6 +1560,7 @@ public enum WorkbookAgent {
                   "appID": saved.appID.map(Value.string) ?? .null,
                 ])
               } catch {
+                try? workbook.resumeOuterAgentRun(runID)
                 _ = try? workbook.updateExcelConversion(
                   imported.id, expectedVersion: build.conversionVersion, state: "needs_attention",
                   failure: error.localizedDescription)
@@ -2272,9 +2292,18 @@ public enum WorkbookAgent {
       }
       try? workbook.finishAgentRun(
         runID, status: terminal, steps: completedSteps, metrics: .array(metrics))
+      // What the request saved before it failed stays saved: the ending lists it and keeps
+      // its Undo.
+      let outcomes = actionConfirmations.rendered
+      var fields: [String: Value] = [:]
+      if outcomes != nil { fields["actionConfirmations"] = actionConfirmations.evidence }
+      if reversibleOutcome != .null, reversibleOutcome != .object([:]) {
+        fields["reversibleOutcome"] = reversibleOutcome
+      }
       _ = try? workbook.addMessage(
-        failure.localizedDescription, role: "assistant", conversation: conversation, state: terminal
-      )
+        failure.localizedDescription + (outcomes.map { "\n\n" + $0 } ?? ""), role: "assistant",
+        conversation: conversation, state: terminal,
+        payload: fields.isEmpty ? .null : .object(fields))
       throw failure
     }
   }

@@ -794,6 +794,25 @@ public struct WorkbookTools {
         && arguments["call"].object["undo"] == nil, "arguments",
       "Send tool, sql or run, and the call that waited for confirmation.")
     var tools = self
+    // The person agreed to the change as it was described. Rows may have changed since: when
+    // the same call would now do something else, nothing runs and they are told what.
+    if let shown = arguments["shown"].string, !shown.isEmpty,
+      !shown.contains("With the earlier changes in this request")
+    {
+      var check = self
+      check.confirmsLargeChanges = true
+      check.changeTally = ChatChangeTally()
+      let now = try ChangeAttribution.$actor.withValue(.human("Sevra.chat-confirmation")) {
+        try check.executeAttributed(
+          tool, arguments["call"], receiptID: "confirmed-" + identifier(), nativeAppCheck: nil)
+      }
+      // A change that no longer needs asking ran just now, as any small change does.
+      guard now["status"] == .string("confirmation_required") else { return now }
+      try require(
+        now["preview"].text == shown, "chat_approval_stale",
+        "The table changed since you were asked, so nothing was changed. Now: "
+          + now["preview"].text + " Ask again to go on.")
+    }
     tools.confirmsLargeChanges = false
     return try ChangeAttribution.$actor.withValue(.human("Sevra.chat-confirmation")) {
       try tools.executeAttributed(

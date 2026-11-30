@@ -818,7 +818,9 @@ struct FolderReview {
         // The reply as saved, when the run returned a finished one: its links and notes are
         // already in it, so the saved message that replaces it looks the same. Otherwise the
         // answer as written stays until the saved message, which has a shape of its own, loads.
-        let text = outcome?.state == "complete" ? outcome?.answer : live.answerPreview
+        let text =
+          ["complete", "interrupted"].contains(outcome?.state ?? "")
+          ? outcome?.answer : live.answerPreview
         if let text, !text.isEmpty { landingAnswer = .init(request: request, run: run, text: text) }
       }
     }
@@ -1707,7 +1709,7 @@ struct FolderReview {
     // A reply that ended waiting on the person (a proposal to review, a question) also pauses.
     let lastReply = messages.last(where: { $0.role == "assistant" })?.state
     if error != nil || !pendingInputs.isEmpty || chatApproval != nil
-      || ["needs_review", "needs_input", "failed"].contains(lastReply ?? "")
+      || ["needs_review", "needs_input", "failed", "interrupted"].contains(lastReply ?? "")
     {
       pauseQueue()
       return

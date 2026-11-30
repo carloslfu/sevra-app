@@ -27,7 +27,7 @@ func checkProgressStop() async throws {
   ])
   let closed = try await WorkbookAgent.run(
     "Open the reorder rule.", workbook: try book("Stuck"), model: stuck, conversationInput: true)
-  try expectEqual(closed.state, "complete")
+  try expectEqual(closed.state, "interrupted")
   try expectEqual(closed.steps, 4)
   let prompts = await stuck.prompts
   try expectEqual(prompts[1].last?.content.contains("same error as the last attempt"), false)
@@ -54,7 +54,7 @@ func checkProgressStop() async throws {
     model: ScriptedCalls([
       move("attention"), move("continue"), move("shortcuts"), finish(account, basis: "unresolved"),
     ]), conversationInput: true)
-  try expectEqual(unsaved.state, "complete")
+  try expectEqual(unsaved.state, "interrupted")
   try expectEqual(unsaved.answer, account + "\n\nCouldn’t finish saving the space.")
 
   // Once it is closing, the only call left is the answer.
@@ -84,7 +84,7 @@ func checkProgressStop() async throws {
     (1...reads).map { query("SELECT \($0) AS n") } + [finish("Still counting.", basis: "general")])
   let backstopped = try await WorkbookAgent.run(
     "Count for me.", workbook: try book("Endless"), model: endless)
-  try expectEqual(backstopped.state, "complete")
+  try expectEqual(backstopped.state, "interrupted")
   try expectEqual(backstopped.steps, reads + 1)
   try expectEqual(
     await endless.prompts.last?.first?.content.contains(
