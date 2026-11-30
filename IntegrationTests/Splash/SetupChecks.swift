@@ -261,7 +261,8 @@ func checkNativeSetup() {
     func install() throws -> URL {
       try SplashModelSetup.install(
         pack: f.pack, modelsRoot: f.cache, configuration: configuration(),
-        capacity: { _ in 1_000_000_000 })
+        capacity: { _ in 1_000_000_000 },
+        retire: { try? FileManager.default.removeItem(at: $0) })
     }
     _ = try SplashModelSetup.install(
       pack: f.pack, modelsRoot: f.cache, reusingTarget: f.target, reusingDraft: f.draft,
@@ -305,8 +306,16 @@ func checkNativeSetup() {
       try expect(error.description.contains("Choose Download model"))
     }
     try expect(ModelHTTPFixture.requests.isEmpty)
+    // A download folder left by a model this build no longer uses is retired with the repair.
+    let stale = f.cache.appendingPathComponent(".snapshots/old--model-0000")
+    try FileManager.default.createDirectory(at: stale, withIntermediateDirectories: true)
     let repaired = try install()
     try expect(ModelHTTPFixture.requests.count == 6)
+    try expect(!FileManager.default.fileExists(atPath: stale.path))
+    try expect(
+      try FileManager.default.contentsOfDirectory(
+        atPath: f.cache.appendingPathComponent(".snapshots").path
+      ).count == 2)
     try expect(
       try Data(contentsOf: repaired.appendingPathComponent("target/weights.safetensors")) == good)
     // A complete file that went bad costs one fresh copy, not a second press of Verify.

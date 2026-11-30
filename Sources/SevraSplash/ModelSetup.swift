@@ -52,6 +52,7 @@ public enum SplashModelSetup {
     verifyOnly: Bool = false,
     configuration: URLSessionConfiguration = .ephemeral,
     capacity: (URL) throws -> Int64 = availableCapacity,
+    retire: (URL) -> Void = moveToTrash,
     cancelled: @escaping () -> Bool = { false }, progress: @escaping (Progress) -> Void = { _ in }
   ) throws -> URL {
     try pack.validate()
@@ -155,7 +156,7 @@ public enum SplashModelSetup {
       }
     }
     if cancelled() { throw SplashError("Model setup cancelled") }
-    return try SplashModelPreparation.prepare(
+    let ready = try SplashModelPreparation.prepare(
       pack: pack, target: directories[0], draft: directories[1], modelsRoot: root,
       fullVerification: reusingTarget != nil || reusingDraft != nil, pinnedSources: true,
       cancelled: cancelled
@@ -165,6 +166,27 @@ public enum SplashModelSetup {
           phase: "Preparing", file: state.file, completedBytes: state.verifiedBytes,
           totalBytes: state.totalBytes))
     }
+    // Downloads of a model this build no longer uses would otherwise stay, about 18 GB each.
+    // Only Sevra's own download folders are touched, only after the new model verified, and
+    // they go to the Trash rather than being deleted.
+    let current = Set(directories.map { $0.standardizedFileURL.resolvingSymlinksInPath().path })
+    let held = (try? fm.contentsOfDirectory(at: snapshots, includingPropertiesForKeys: nil)) ?? []
+    for folder in held
+    where reusingTarget == nil && reusingDraft == nil
+      && !current.contains(folder.resolvingSymlinksInPath().path)
+    {
+      var st = stat()
+      guard lstat(folder.path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR else { continue }
+      progress(
+        .init(
+          phase: "Moving an earlier model's files to the Trash", file: folder.lastPathComponent,
+          completedBytes: 0, totalBytes: 0))
+      retire(folder)
+    }
+    return ready
+  }
+  package static func moveToTrash(_ url: URL) {
+    try? FileManager.default.trashItem(at: url, resultingItemURL: nil)
   }
   package static func availableCapacity(_ url: URL) throws -> Int64 {
     guard

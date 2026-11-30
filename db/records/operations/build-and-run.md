@@ -52,9 +52,10 @@ This preview uses Open inside Sevra and leaves the Finder default for workbooks 
 In Settings, choose Download model, Verify model files when files are found, or
 expand Model files and storage > Use existing model files… and select a compatible Inkling 2 Mini 4-bit folder containing its DFlash2 draft in `dflash/`. Reuse verifies
 weights in place; keep that folder available. Fresh weights total 18,324,662,176
-bytes (18.32 GB), with additional build/runtime working space. A model an earlier version
-downloaded stays under `Models/.snapshots` until you delete its folder there; Sevra uses only
-the folders the current model names. Default model storage is
+bytes (18.32 GB), with additional build/runtime working space. When a download
+finishes and verifies, folders under `Models/.snapshots` that the current model does not name,
+left by a model an earlier version downloaded, are moved to the Trash. Verify model files
+changes nothing: if a file is missing or changed it says so and offers Download model. Default model storage is
 `~/Library/Application Support/Sevra/Models`, separate from workbook documents.
 Progress and Cancel are visible; partial downloads can resume. No hidden hosted
 fallback is used. First generation may compile native components.
