@@ -13,27 +13,51 @@ struct ModelSettingsView: View {
   init(initialState: String? = nil, automaticUpdateChecks: Binding<Bool>? = nil) {
     self.initialState = initialState
     self.automaticUpdateChecks = automaticUpdateChecks
-    _busy = State(initialValue: initialState == "Installing" || initialState == "Loading")
-    _filesFound = State(initialValue: initialState == "Installed")
-    _status = State(
-      initialValue: initialState == "Installing"
+    if let initialState {
+      let preview = ModelSetupSession()
+      preview.busy = initialState == "Installing" || initialState == "Loading"
+      preview.filesFound = initialState == "Installed"
+      preview.status =
+        initialState == "Installing"
         ? "Downloading model files…"
         : initialState == "Loading"
           ? "Loading local model…"
           : initialState == "Cancelled"
-            ? "Setup cancelled. Downloaded files are kept so you can resume." : "")
-    _error = State(
-      initialValue: initialState == "Failure"
-        ? "Synthetic setup failed. Retry preserves downloaded files." : nil)
+            ? "Setup cancelled. Downloaded files are kept so you can resume." : ""
+      preview.error =
+        initialState == "Failure"
+        ? "Synthetic setup failed. Retry preserves downloaded files." : nil
+      session = preview
+    } else {
+      session = .shared
+    }
+  }
+  /// Setup belongs to the app, not to this window: closing Settings leaves a download running,
+  /// and opening it again shows where it is.
+  @ObservedObject private var session: ModelSetupSession
+  private var busy: Bool {
+    get { session.busy }
+    nonmutating set { session.busy = newValue }
+  }
+  private var status: String {
+    get { session.status }
+    nonmutating set { session.status = newValue }
+  }
+  private var error: String? {
+    get { session.error }
+    nonmutating set { session.error = newValue }
+  }
+  private var cancellation: Cancellation {
+    get { session.cancellation }
+    nonmutating set { session.cancellation = newValue }
+  }
+  private var filesFound: Bool {
+    get { session.filesFound }
+    nonmutating set { session.filesFound = newValue }
   }
   @AppStorage(ReadingStyle.preference) private var textScale = 1.0
   @AppStorage("appearance") private var appearance = "system"
   @AppStorage(ProductAI.preferenceKey) private var modelDirectory = ProductAI.defaultDirectory.path
-  @State private var busy = false
-  @State private var status = ""
-  @State private var error: String?
-  @State private var cancellation = Cancellation()
-  @State private var filesFound = false
   var body: some View {
     Form {
       Picker("Appearance", selection: $appearance) {
@@ -121,8 +145,7 @@ struct ModelSettingsView: View {
     )
     .announceStatus(error ?? (busy || status.isEmpty ? nil : status))
     .task(id: modelDirectory) {
-      guard initialState == nil else { return }
-      filesFound = false
+      guard initialState == nil, !busy else { return }
       let found = await AppHost.installed(at: URL(fileURLWithPath: modelDirectory))
       guard !Task.isCancelled else { return }
       filesFound = found
@@ -130,7 +153,6 @@ struct ModelSettingsView: View {
     .onReceive(NotificationCenter.default.publisher(for: .sevraStopping)) { _ in
       cancellation.cancel()
     }
-    .onDisappear { cancellation.cancel() }
   }
   func setup(reusing source: URL? = nil) {
     busy = true
@@ -160,6 +182,25 @@ struct ModelSettingsView: View {
         }
       }
       busy = false
+    }
+  }
+}
+
+/// Local AI setup as the app holds it, shared by Settings and the start page.
+@MainActor final class ModelSetupSession: ObservableObject {
+  static let shared = ModelSetupSession(stopsWithApp: true)
+  @Published var busy = false
+  @Published var status = ""
+  @Published var error: String?
+  @Published var filesFound = false
+  var cancellation = Cancellation()
+  private var observer: NSObjectProtocol?
+  init(stopsWithApp: Bool = false) {
+    guard stopsWithApp else { return }
+    observer = NotificationCenter.default.addObserver(
+      forName: .sevraStopping, object: nil, queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor in self?.cancellation.cancel() }
     }
   }
 }

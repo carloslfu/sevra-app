@@ -639,10 +639,9 @@ struct NativeComponent: View {
           failure = nil
         } catch is CancellationError {} catch {
           // A query that no longer runs shows no rows rather than ones it showed before.
-          if showsQuery {
-            data = nil
-            metric = nil
-          }
+          if showsQuery { data = nil }
+          // A number that could not be worked out again is not shown beside the reason.
+          metric = nil
           failure = error.localizedDescription
         }
       }
@@ -944,7 +943,9 @@ struct DatasetView: View {
   }
   func apply(_ edits: [RowEdit], expectedRevision: Int? = nil) {
     guard let revision = expectedRevision ?? loader.page?.revision else { return }
-    guard !state.busy else {
+    // A view button's tool takes its turn without setting busy, and an edit sent then would
+    // otherwise be dropped with nothing said.
+    guard !state.busy, state.quietOperation == nil else {
       state.error =
         "This table change was not saved because another task is running. Try the edit again when it finishes."
       return

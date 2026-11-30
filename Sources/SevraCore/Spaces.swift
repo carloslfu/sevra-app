@@ -450,6 +450,16 @@ extension Workbook {
               || ["COUNT", "MIN", "MAX"].contains((c.aggregation ?? "SUM").uppercased()),
             "view",
             "\(c.id): y is \(c.y ?? ""), which numbers the rows, so adding it gives no total. To count rows, use a metric with aggregation COUNT and no y, or a query such as SELECT COUNT(*) AS remaining FROM ... WHERE ... with y remaining.")
+          // A chart or a metric over a table works on numbers, so a text or date column
+          // would save and then show only an error.
+          if c.query == nil, let column, column.type != "decimal", column.formula == nil,
+            c.type == "chart" || (c.aggregation ?? "SUM").uppercased() != "COUNT"
+          {
+            throw SevraError(
+              "view",
+              "\(c.id): y is \(column.id), which holds \(column.type == "date" ? "dates" : "text"), and a \(c.type) over a table reads a number. Choose a number column, or give it a query that returns the value, such as SELECT max(\(column.id)) AS latest FROM ... with y latest."
+            )
+          }
         }
         if c.type == "chart", !unchanged.contains(c) {
           try require(

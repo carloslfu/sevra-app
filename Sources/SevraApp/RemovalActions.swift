@@ -15,6 +15,23 @@ extension WorkspaceState {
           successStatus: removing ? "Removed. Restore brings it back." : "Restored.")
       }
       do {
+        // Removing an app or an automation also takes away this Mac's permission to run it,
+        // as removing it from chat does, so Restore brings it back turned off.
+        if removing, let target = try? book.removalTarget(id) {
+          if target.type == "app" {
+            nativeAppSession(try book.space(target.id), book: book).revoke()
+          }
+          if target.kind == "automation" {
+            let controller = automation.controller
+            let current = try book.applicationDefinition(target.id)
+            for grant in try controller.registry.grants().filter({
+              $0.sourceID == current.id
+                && (try? controller.registry.matches($0, workbook: book)) == true
+            }) {
+              try await controller.pause(grant, actor: .human("SevraApp.review"))
+            }
+          }
+        }
         let (result, link) = try await Task.detached { () -> (Value, String) in
           try ticket.cancellation.check()
           let actor = ChangeActor.human("SevraApp.review")

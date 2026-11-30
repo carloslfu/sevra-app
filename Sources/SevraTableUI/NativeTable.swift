@@ -214,6 +214,19 @@ public struct NativeTable: NSViewRepresentable {
     let changed =
       columnsChanged || rowsChanged || coordinator.revision != page.revision
       || coordinator.parent.editable != editable || coordinator.textScale != textScale
+    // A cell open in the editor. A reload would close it and lose what was typed.
+    let editing: (cell: BoundTableCell, editor: NSTextView)? = {
+      guard let editor = table.window?.firstResponder as? NSTextView, editor.isFieldEditor,
+        let cell = editor.delegate as? BoundTableCell,
+        cell.enclosingScrollView?.documentView === table
+      else { return nil }
+      return (cell, editor)
+    }()
+    // The table only locked, as it does while the edit before this one saves: nothing shown
+    // changed, so the open editor stays. What is committed meanwhile is held and saved after.
+    let lockOnly =
+      !columnsChanged && !rowsChanged && coordinator.revision == page.revision
+      && coordinator.textScale == textScale && coordinator.parent.editable && !editable
     coordinator.parent = self
     coordinator.textScale = textScale
     table.rowHeight = ReadingStyle.points(30, scale: textScale)
@@ -226,6 +239,18 @@ public struct NativeTable: NSViewRepresentable {
       coordinator.publishSelection(table)
     }
     guard changed else { return }
+    if lockOnly, editing != nil { return }
+    var open = coordinator.pendingEditor
+    if let editing {
+      let typed = editing.editor.string
+      open = .init(
+        rowID: editing.cell.row.logicalID, column: editing.cell.column,
+        text: typed == editing.cell.originalValue ? nil : typed,
+        selection: editing.editor.selectedRange())
+      // The reload ends this editor. Its text moves to the new cell, not into a save bound to
+      // the old revision.
+      editing.cell.submissionSent = true
+    }
     coordinator.updating = true
     defer { coordinator.updating = false }
     if columnsChanged {
@@ -260,6 +285,43 @@ public struct NativeTable: NSViewRepresentable {
     table.selectRowIndexes(selected, byExtendingSelection: false)
     // NSViewRepresentable updates must not synchronously publish SwiftUI state.
     if !selectedIDs.isEmpty { coordinator.publishSelection(table, deferred: true) }
+    coordinator.pendingEditor = nil
+    guard editable, !page.dataset.archived else {
+      coordinator.pendingEditor = open
+      return
+    }
+    // One held commit a turn: saving it locks the table again, and the next follows it.
+    if !coordinator.heldCommits.isEmpty {
+      let held = coordinator.heldCommits.removeFirst()
+      if let index = page.rows.firstIndex(where: { $0.logicalID == held.rowID }),
+        page.values.indices.contains(index),
+        (page.values[index][held.column]?.text ?? "") == held.original
+      {
+        var values = page.rows[index].data.object
+        values[held.column] = held.text.isEmpty ? .null : .string(held.text)
+        let edit = RowEdit(id: page.rows[index].id, values: values)
+        let submit = onEdit
+        let revision = page.revision
+        DispatchQueue.main.async { submit(edit, revision) }
+      }
+    }
+    guard let open else { return }
+    DispatchQueue.main.async { [weak table] in
+      // Only when the person is still in the table: focus that moved elsewhere stays there.
+      guard let table, let window = table.window,
+        window.firstResponder === table || window.firstResponder === window,
+        let row = table.rowIdentities.firstIndex(of: open.rowID),
+        let column = table.tableColumns.firstIndex(where: { $0.identifier.rawValue == open.column })
+      else { return }
+      table.focusCell(row: row, column: column)
+      table.beginCellEditing()
+      guard let text = open.text, let editor = window.firstResponder as? NSTextView,
+        editor.isFieldEditor, editor.delegate is BoundTableCell
+      else { return }
+      editor.string = text
+      let length = (text as NSString).length
+      editor.setSelectedRange(NSRange(location: min(open.selection.location, length), length: 0))
+    }
   }
 
   public final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate,
@@ -272,6 +334,22 @@ public struct NativeTable: NSViewRepresentable {
     var textScale = 1.0
     var updating = false
     var selectionGeneration = 0
+    /// A cell editor a reload closed, to open again with what was typed.
+    struct OpenEditor {
+      let rowID: String
+      let column: String
+      let text: String?
+      let selection: NSRange
+    }
+    /// A cell value committed while the table was locked, to save once it is editable.
+    struct HeldCommit {
+      let rowID: String
+      let column: String
+      let original: String
+      let text: String
+    }
+    var pendingEditor: OpenEditor?
+    var heldCommits: [HeldCommit] = []
     /// The row version whose cell is open in the editor, and the height that shows its text.
     var expandedRowID: String?
     var expandedHeight: CGFloat = 0
@@ -422,6 +500,15 @@ public struct NativeTable: NSViewRepresentable {
       }
       guard !cell.submissionSent, cell.stringValue != cell.originalValue else { return }
       cell.submissionSent = true
+      // Committed while another save or a page load holds the table: it waits its turn
+      // rather than being refused or dropped.
+      if !parent.editable {
+        heldCommits.append(
+          .init(
+            rowID: cell.row.logicalID, column: cell.column, original: cell.originalValue,
+            text: cell.stringValue))
+        return
+      }
       // Keep the version and revision that the user actually edited. A refresh
       // never redirects an edit to the row that now occupies the same screen slot.
       var values = cell.row.data.object

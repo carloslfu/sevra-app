@@ -438,6 +438,8 @@ struct WorkspaceWindow: View {
   /// The workbook opens only once this window holds it, so a window that loses the claim never
   /// opens a second connection.
   @State private var claimed: String?
+  /// True while Rename moves the file: the window waits for the new path.
+  @State private var renaming = false
   @State private var closeGuard: DocumentCloseGuard?
   @State private var startingFiles: (destination: String, files: [URL])?
   /// What was typed on the start page, for the workbook it made. Sent when it started the workbook
@@ -462,7 +464,8 @@ struct WorkspaceWindow: View {
         guard !retired else { return }
         if ownWindow !== window { ownWindow = window }
         state.readingWindow = window
-        if let window, let path, claimed != path {
+        // While the file is being moved, the old path is not opened again.
+        if let window, let path, claimed != path, !renaming {
           guard WorkbookWindowRegistry.claim(path, by: window) else {
             retired = true
             window.close()
@@ -671,6 +674,8 @@ struct WorkspaceWindow: View {
     state.close()
     WorkbookWindowRegistry.release(window)
     // Cleared so the window claims and opens the workbook again, under either name.
+    renaming = true
+    defer { renaming = false }
     claimed = nil
     do {
       let target = try await Task.detached(priority: .userInitiated) {

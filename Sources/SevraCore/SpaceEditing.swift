@@ -263,14 +263,19 @@ extension Workbook {
         compared == old, "space_snapshot", "A snapshot binding or saved value cannot become live.")
     }
   }
-  func publishSpace(id: String, title: String, definition: SpaceDefinition, current: Space?) throws
-  {
+  /// `asSaved` holds components taken from an earlier saved version. They were checked when
+  /// they were saved, so a restore is not refused over a tool or column that has since gone.
+  func publishSpace(
+    id: String, title: String, definition: SpaceDefinition, current: Space?,
+    asSaved: [Component] = []
+  ) throws {
     try require(
       !id.isEmpty && id.utf8.count <= 256
         && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         && title.utf8.count <= 500, "view", "Use a space ID and a title of up to 500 bytes.")
     try refuseAuthoredEvaluationSnapshots(definition, current: current)
-    try validateSpaceDefinition(definition, replacing: current?.definition.components ?? [])
+    try validateSpaceDefinition(
+      definition, replacing: (current?.definition.components ?? []) + asSaved)
     if let current {
       try require(current.version < 1_000_000_000, "view_limit", "Space version limit reached.")
       let saved = try db.execute(
@@ -634,7 +639,8 @@ extension Workbook {
         selected.version == version
       else { throw SevraError("view", "The saved space version is unavailable.") }
       try publishSpace(
-        id: id, title: selected.title, definition: selected.definition, current: current)
+        id: id, title: selected.title, definition: selected.definition, current: current,
+        asSaved: selected.definition.components)
       return try encoded(space(id))
     }
     return try JSONDecoder().decode(Space.self, from: Data(result.json().utf8))

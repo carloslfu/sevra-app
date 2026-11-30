@@ -44,6 +44,7 @@ struct StartView: View {
   @State private var showingAll = false
   @State private var dropTargeted = false
   @State private var modelMissing = false
+  @ObservedObject private var setup = ModelSetupSession.shared
   @FocusState private var composerFocused: Bool
   private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -142,7 +143,8 @@ struct StartView: View {
         recents = defaults.stringArray(forKey: "recentWorkbooks") ?? []
         composerFocused = true
       }
-      .task {
+      // Read again when setup finishes, so the notice goes once Local AI is ready.
+      .task(id: setup.filesFound) {
         let directory =
           defaults.string(forKey: ProductAI.preferenceKey).map { URL(fileURLWithPath: $0) }
           ?? ProductAI.defaultDirectory

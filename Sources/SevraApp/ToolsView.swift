@@ -34,7 +34,8 @@ struct ToolsView: View {
                 tool: tool,
                 enable: { change(tool) { try $0.enableTool(tool.definitionID) } },
                 disable: { change(tool) { try $0.disableTool(tool.definitionID) } },
-                remove: { removing = tool })
+                remove: { removing = tool },
+                addToHome: { addToHome(tool) })
             }
           }
           .padding(.vertical, 4)
@@ -78,6 +79,51 @@ struct ToolsView: View {
     loaded = true
   }
 
+  /// Puts a button for the tool on Home, with a field for each input, so a tool saved as a
+  /// form has somewhere to be filled in without asking chat for a view.
+  private func addToHome(_ tool: Workbook.SavedTool) {
+    guard let book = workspace.workbook else { return }
+    let name = tool.name
+    Task {
+      do {
+        try await Task.detached {
+          let home = try book.space("home")
+          var taken = Set<String>()
+          func collect(_ components: [Component]) {
+            for component in components {
+              taken.insert(component.id)
+              collect(component.children ?? [])
+            }
+          }
+          collect(home.definition.components)
+          var id = "run-" + name.replacingOccurrences(of: "_", with: "-")
+          var count = 2
+          while taken.contains(id) {
+            id = "run-" + name.replacingOccurrences(of: "_", with: "-") + "-\(count)"
+            count += 1
+          }
+          let title = name.replacingOccurrences(of: "_", with: " ").prefix(1).uppercased()
+            + name.replacingOccurrences(of: "_", with: " ").dropFirst()
+          let component = try JSONDecoder().decode(
+            Component.self,
+            from: Data(
+              try Value.object([
+                "id": .string(id), "type": .string("button"), "title": .string(title),
+                "definitionBinding": .object(["tool": .string(name)]),
+              ]).json().utf8))
+          _ = try book.editSpace(
+            "home", expectedVersion: home.version,
+            edits: [SpaceEdit(operation: "insert", at: "last", component: component)],
+            actor: .human("Sevra tools list"))
+        }.value
+        workspace.refresh()
+        workspace.navigate(.space("home"))
+      } catch {
+        failure = error.localizedDescription
+      }
+    }
+  }
+
   private func change(
     _ tool: Workbook.SavedTool, _ operation: @escaping @Sendable (Workbook) throws -> Void
   ) {
@@ -98,6 +144,7 @@ private struct ToolRow: View {
   let enable: () -> Void
   let disable: () -> Void
   let remove: () -> Void
+  let addToHome: () -> Void
   @State private var showsBody = false
 
   var body: some View {
@@ -138,6 +185,10 @@ private struct ToolRow: View {
           Button("Turn off on this Mac", action: disable)
         } else {
           Button("Enable on this Mac", action: enable).buttonStyle(.borderedProminent)
+        }
+        if tool.enabled {
+          Button("Add a button to Home", action: addToHome)
+            .help("Home gets a button that runs this tool, with a field for each input.")
         }
         Button("Remove…", role: .destructive, action: remove)
       }

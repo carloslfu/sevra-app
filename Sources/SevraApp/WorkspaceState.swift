@@ -32,9 +32,12 @@ struct SentMessage: Equatable {
   /// Parsed once, as the saved message will be, so the bubble keeps its shape when that loads.
   let content: ConversationMessageContent
   private(set) var failure: String?
-  init(text: String, conversation: String) {
+  /// What was selected when it was sent, so Retry sends the same message.
+  let selection: String
+  init(text: String, conversation: String, selection: String = "") {
     self.text = text
     self.conversation = conversation
+    self.selection = selection
     content = ConversationMessageContent(text)
   }
   static func == (left: SentMessage, right: SentMessage) -> Bool {
@@ -1293,7 +1296,11 @@ struct FolderReview {
       return
     }
     clarificationDrafts.invalidateConversationPreviews()
-    if let command = WorkspaceControlCommand.parse(input), command != .openCopy {
+    // With a question open, a word such as "cancel" or "back" typed in the box is the answer
+    // to it, not a command.
+    if !(fromComposer && composerReplyTarget != nil),
+      let command = WorkspaceControlCommand.parse(input), command != .openCopy
+    {
       clearComposer()
       error = nil
       control(command, input: input, book: book)
@@ -1307,11 +1314,25 @@ struct FolderReview {
     }
     // The composer is where a question is answered in words. A plain message replies to the
     // open question, unless the person chose to send it as a new message.
-    if let surface = composerReplyTarget {
+    // A waiting message was written before the question existed, so it is never its answer:
+    // it goes out as a new message.
+    if fromComposer, let surface = composerReplyTarget {
       if submitInput(surface, response: .text(input)) { clearComposer() }
       return
     }
-    guard documentDrafts.flush() else { return }
+    guard documentDrafts.flush() else {
+      // A waiting message that could not go returns to the top of the queue, paused.
+      if !fromComposer, let queued = dispatchedQueued {
+        dispatchedQueued = nil
+        var next = queue
+        if next.putBack(queued.message) { conversationSession.updateQueue(next) }
+        if error == nil {
+          error =
+            "A waiting message was not sent because a document you are editing could not be saved. It is back in the queue."
+        }
+      }
+      return
+    }
     clearComposer()
     error = nil
     messageAnchor = nil
@@ -1444,7 +1465,7 @@ struct FolderReview {
     runOutcome = nil
     liveActivity = LiveRequestActivity(conversation: conversation)
     let fromQueue = dispatchedQueued != nil
-    sentMessage = inputAnswerID == nil ? SentMessage(text: input, conversation: conversation) : nil
+    sentMessage = inputAnswerID == nil ? SentMessage(text: input, conversation: conversation, selection: selection) : nil
     let chat = conversation
     let navigationID = itemPreviewIdentity
     let context = agentContext + (selection.isEmpty ? "" : "\nSelection: " + selection)
@@ -1626,7 +1647,7 @@ struct FolderReview {
       let book = workbook, !busy, !changingConversation, conversationSession.ready
     else { return }
     sentMessage = nil
-    submit(sent.text, selection: "", book: book, fromComposer: false)
+    submit(sent.text, selection: sent.selection, book: book, fromComposer: false)
   }
   /// Puts a message that was not sent back into the composer to change it.
   func editNotSent() {
