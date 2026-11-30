@@ -1668,6 +1668,17 @@ public enum WorkbookAgent {
             var fields = value.object
             fields["receiptID"] = .string(receiptID)
             result = .object(fields)
+          } else if tool == "search", value["hits"].array.isEmpty,
+            value["conversation"]["hits"].array.isEmpty
+          {
+            // Three empty searches end the request with what they found. A request that gives
+            // its own values, such as one asking for a tracker of the entries it lists, needs
+            // no search: say so before searching uses up the request.
+            var fields = value.object
+            fields["nextStep"] = .string(
+              "Nothing matched. Do not search for what the request itself gives: work from its values and make what it asks for, such as a table with CREATE TABLE and INSERT in sql. Search again only for something the request expects the workbook to hold."
+            )
+            result = .object(fields)
           } else {
             result = value
           }

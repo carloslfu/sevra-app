@@ -1590,7 +1590,9 @@ final class SQLScratch {
           ? ". Use the exact names under Tables for sql, and write text values in single quotes."
           : message.contains("cannot drop PRIMARY KEY column")
             ? ". That column numbers the table's rows. To remove it, change the table's columns with the action table.edit_schema."
-            : ". SELECT * FROM columns lists every table and column name."))
+            : message.hasPrefix("misuse of aggregate")
+              ? ". An aggregate such as sum cannot hold another, and min or max with one argument is an aggregate too. Compute the per-group sums in a subquery, then use them in the outer SELECT, where min(total, 40) and max(total - 40, 0) take two arguments and work row by row."
+              : ". SELECT * FROM columns lists every table and column name."))
   }
 
   private func prepare(_ sql: String, index: Int? = nil) throws -> OpaquePointer? {
