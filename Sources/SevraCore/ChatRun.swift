@@ -173,7 +173,11 @@ extension Workbook {
         .object([
           "source": .string(code), "answers": .array(answers),
           "now": .number((now.timeIntervalSince1970 * 1000).rounded()),
-          "today": .string(day.string(from: now)), "inputs": .object(inputs),
+          "today": .string(day.string(from: now)),
+          // The script engine has no time zones. The Mac's own offset makes a script's local
+          // date the day the person is in, as today and SQL 'now' already are.
+          "offsetMinutes": .number(Double(TimeZone.current.secondsFromGMT(for: now) / 60)),
+          "inputs": .object(inputs),
         ]), cancellation: cancellation)
       let calls = reply["calls"].array
       try require(

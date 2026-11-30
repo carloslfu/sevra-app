@@ -127,11 +127,16 @@ extension Workbook {
         tool.signature + (tool.language == "javascript" ? " [script]" : "")
         + (tool.enabled ? "" : " [not enabled on this Mac]") + ": "
         + String(tool.description.prefix(120))
-      guard bytes + line.utf8.count <= byteLimit else { break }
+      guard bytes + line.utf8.count <= byteLimit else { continue }
       bytes += line.utf8.count
       lines.append(line)
     }
-    return lines.isEmpty ? "" : "Saved tools: " + lines.joined(separator: "; ")
+    // The model must not take a tool this list had no room for as missing and make it again.
+    let more = try savedTools().count - lines.count
+    return lines.isEmpty
+      ? ""
+      : "Saved tools: " + lines.joined(separator: "; ")
+        + (more > 0 ? "; and \(more) more: search with in=definitions finds a tool by name" : "")
   }
 
   // MARK: The per-Mac grant (P5)
@@ -146,14 +151,24 @@ extension Workbook {
     return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
       "Library/Application Support/Sevra/ToolGrants")
   }
-  private func toolGrant(_ definitionID: String) throws -> URL {
-    let physical = try NativeAppAccess.physicalIdentity(self)
+  /// The grant follows the workbook's file through a rename. `named` gives the grant as it was
+  /// keyed before November 30, 2026, with the file's path, which a rename left behind.
+  private func toolGrant(_ definitionID: String, named: Bool = false) throws -> URL {
+    let physical =
+      try named ? NativeAppAccess.physicalIdentity(self) : NativeAppAccess.fileIdentity(self)
     let key = SHA256.hash(data: Data((id + "\n" + physical + "\n" + definitionID).utf8))
       .map { String(format: "%02x", $0) }.joined()
     return Self.toolGrantDirectory.appendingPathComponent(key)
   }
   public func isToolEnabled(_ definitionID: String) -> Bool {
-    (try? toolGrant(definitionID)).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+    func exists(_ url: URL?) -> Bool { url.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+    let grant = try? toolGrant(definitionID)
+    if exists(grant) { return true }
+    // A grant made under the path it had then is carried to the file's own identity.
+    guard exists(try? toolGrant(definitionID, named: true)), let grant else { return false }
+    FileManager.default.createFile(
+      atPath: grant.path, contents: Data(), attributes: [.posixPermissions: 0o600])
+    return true
   }
   /// The person's enable step for a tool that arrived with the workbook.
   public func enableTool(_ definitionID: String) throws {
@@ -171,8 +186,8 @@ extension Workbook {
     else { throw SevraError("tool", "This Mac's grant for the tool could not be saved.") }
   }
   public func disableTool(_ definitionID: String) throws {
-    let grant = try toolGrant(definitionID)
-    if FileManager.default.fileExists(atPath: grant.path) {
+    for grant in [try toolGrant(definitionID), try toolGrant(definitionID, named: true)]
+    where FileManager.default.fileExists(atPath: grant.path) {
       try FileManager.default.removeItem(at: grant)
     }
   }
@@ -224,6 +239,7 @@ extension Workbook {
         throw SevraError("tool", refusal)
       }
     }
+    var arrived = false
     let saved = try synchronized(cancellation: cancellation) { () throws -> ApplicationDefinition in
       if source == nil {
         let rehearsal = try SQLScratch(
@@ -253,13 +269,16 @@ extension Workbook {
         )
       }
       let existing = try savedTools(includeRetired: true).first { $0.name == name }
+      // A tool that came with the workbook runs only after the person enables it on this Mac.
+      // Saving it again, even unchanged, must not stand in for that step.
+      arrived = try savedTools().first { $0.name == name }.map { !$0.enabled } ?? false
       return try saveApplicationDefinition(
         logicalID: existing?.logicalID ?? Self.toolIdentity(token), content: content,
         expectedDefinitionID: existing?.definitionID,
         inputs: requestSourceID.map { [$0] } ?? [], token: token,
         requestSourceID: requestSourceID, cancellation: cancellation)
     }
-    try enableTool(saved.id)
+    if !arrived { try enableTool(saved.id) }
     let signature =
       name + "("
       + inputs.map {
@@ -280,6 +299,9 @@ extension Workbook {
       "notice": .string(
         "Saved as " + signature
           + ", and not run. This tool is complete: its inputs are the fields a form would have, so do not build a form, an app or a definition for it. A view's button can run it."
+          + (arrived
+            ? " It is not enabled on this Mac: the tool came with this workbook, so the user enables it under Tools in the workbook's menu before it runs. Tell them so."
+            : "")
       ),
     ])
   }
@@ -315,6 +337,9 @@ extension Workbook {
         try applicationDefinition(saved.logicalID).id == saved.id, "stale_tool",
         "A later save changed this tool. Undo that one first.")
       let name = try DefinitionTool(DefinitionDescriptor(saved.content)).name
+      // The version before is enabled again only when the one being undone was: an undo
+      // cannot enable a tool the person never enabled on this Mac.
+      let wasEnabled = isToolEnabled(saved.id)
       try disableTool(saved.id)
       guard let previous = saved.previousID else {
         _ = try retireTool(name)
@@ -322,7 +347,7 @@ extension Workbook {
       }
       let restored = try restoreApplicationDefinition(
         saved.logicalID, versionID: previous, expectedDefinitionID: saved.id)
-      if try !DefinitionTool(DefinitionDescriptor(restored.content)).retired {
+      if wasEnabled, try !DefinitionTool(DefinitionDescriptor(restored.content)).retired {
         try enableTool(restored.id)
       }
       return .object([

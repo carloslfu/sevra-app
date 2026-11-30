@@ -202,6 +202,14 @@ public final class NativeAppAccess: @unchecked Sendable {
     self.physicalID = try Self.physicalIdentity(workbook)
     self.permission = permission
   }
+  /// The workbook's file on this Mac, wherever it is named: its volume and file number. A
+  /// rename or a move keeps both, so a grant follows the workbook the person renamed. A copy
+  /// or a replaced file has another number and starts with no grant.
+  public static func fileIdentity(_ book: Workbook) throws -> String {
+    let url = book.url.appendingPathComponent("workbook.sqlite").resolvingSymlinksInPath()
+    let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+    return "\(attributes[.systemNumber] ?? ""):\(attributes[.systemFileNumber] ?? "")"
+  }
   public static func physicalIdentity(_ book: Workbook) throws -> String {
     let url = book.url.appendingPathComponent("workbook.sqlite").resolvingSymlinksInPath()
     let attributes = try FileManager.default.attributesOfItem(atPath: url.path)

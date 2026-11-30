@@ -68,8 +68,15 @@ enum ChatScriptRuntime {
     let script = """
       const __answers=\(try Value.array(request["answers"].array).json()),__calls=[],__requests=[],__log=[];
       const __now=\(now),__today=\(try Value.string(request["today"].text).json());
-      {const Native=Date;
-       globalThis.Date=class extends Native{constructor(...a){if(a.length===0)super(__now);else super(...a);}static now(){return __now;}};}
+      {const Native=Date,__offset=\(request["offsetMinutes"].int ?? 0)*60000;
+       const local=d=>new Native(d.getTime()+__offset);
+       globalThis.Date=class extends Native{constructor(...a){if(a.length===0)super(__now);else super(...a);}static now(){return __now;}
+        getFullYear(){return local(this).getUTCFullYear();}getMonth(){return local(this).getUTCMonth();}
+        getDate(){return local(this).getUTCDate();}getDay(){return local(this).getUTCDay();}
+        getHours(){return local(this).getUTCHours();}getMinutes(){return local(this).getUTCMinutes();}
+        getTimezoneOffset(){return -__offset/60000;}
+        toString(){return local(this).toISOString().replace('T',' ').slice(0,19);}
+        toDateString(){return local(this).toISOString().slice(0,10);}};}
       globalThis.Atomics=undefined;globalThis.SharedArrayBuffer=undefined;
       Math.random=()=>{throw Error('run has no randomness.');};
       const __text=x=>typeof x==='string'?x:JSON.stringify(x);

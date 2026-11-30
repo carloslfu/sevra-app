@@ -78,11 +78,25 @@ import SwiftUI
     exchangeOverride = exchange
   }
   public var package: NativeAppPackage { space.definition.app! }
-  private var grantKey: String {
-    let physical = (try? NativeAppAccess.physicalIdentity(book)) ?? UUID().uuidString
+  private func grantKey(named: Bool) -> String {
+    let physical =
+      (try? named
+        ? NativeAppAccess.physicalIdentity(book) : NativeAppAccess.fileIdentity(book))
+      ?? UUID().uuidString
     let identity = "\(book.id):\(physical):\(space.id):\(space.version):\(package.digest)"
     return "native-app-grant:"
       + SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
+  }
+  /// The grant follows the workbook's file through a rename. One made before November 30,
+  /// 2026 was keyed with the file's path, and is carried to the file's own identity when seen.
+  private var grantKey: String {
+    let key = grantKey(named: false)
+    if defaults.object(forKey: key) == nil,
+      let earlier = defaults.object(forKey: grantKey(named: true))
+    {
+      defaults.set(earlier, forKey: key)
+    }
+    return key
   }
   public var isGranted: Bool { NativeAppDeviceGrant(defaults: defaults, key: grantKey) != nil }
   public func enable() {
@@ -91,7 +105,8 @@ import SwiftUI
     start()
   }
   public func revoke() {
-    defaults.removeObject(forKey: grantKey)
+    defaults.removeObject(forKey: grantKey(named: true))
+    defaults.removeObject(forKey: grantKey(named: false))
     viewFilters = [:]
     viewSelections = [:]
     presentationRevision &+= 1

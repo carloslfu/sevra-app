@@ -76,7 +76,7 @@ extension Workbook {
       try require(
         !alert.isEmpty && alert.utf8.count <= 2_000, "automation_definition",
         "Write the alert as one sentence of at most 2,000 bytes.")
-      if let slot = alert.range(of: #"\{[A-Za-z_][A-Za-z0-9_ ]*\}"#, options: .regularExpression) {
+      if let slot = alert.range(of: #"\{\{?[A-Za-z0-9_][A-Za-z0-9_ .]*\}\}?|<[A-Za-z_][A-Za-z0-9_ ]*>|\[[A-Za-z_][A-Za-z0-9_ ]*\]|\$\{[^}]*\}"#, options: .regularExpression) {
         throw SevraError(
           "automation_definition",
           "An alert is fixed text, so " + alert[slot]

@@ -303,6 +303,9 @@ import SevraCore
     case "fired":
       let new = checked["newRows"].int ?? rows
       return "The check found \(new == 1 ? "1 new row" : "\(new) new rows"). Starting the workflow."
+    case "repeating":
+      return
+        "Stopped starting: the check found new rows after every run, as when the automation's own tool adds a row its check finds. Change the check or the tool."
     case "finding": return "The check finds \(found), none new. New rows start it again."
     case "cleared": return "The check finds no rows. It starts when it finds rows."
     default: return "The check finds no rows. It starts when it finds rows."

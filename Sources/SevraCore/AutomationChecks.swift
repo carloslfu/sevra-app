@@ -21,6 +21,9 @@ extension Workbook {
   public static let checkTransitionPolicy = "check-transition-v1"
   /// The rows of a check that are told apart: more than this many and the rest go unwatched.
   static let checkWatchedRows = 1_000
+  /// How many passes in a row a check may start its automation before it is taken to be
+  /// starting itself.
+  static let checkFiringsInARow = 3
 
   /// What tells a check's row apart: a short digest of its first column.
   static func checkRowKey(_ row: Value) -> String {
@@ -50,6 +53,9 @@ extension Workbook {
   /// A refusal when rows a check finds share a first column, so they would alert as one.
   func checkRepeats(_ tool: ApplicationDefinition) throws -> String? {
     let found = try checkRows(tool)
+    if let rows = found["rowCount"].int, rows > Self.checkWatchedRows {
+      return "The check finds \(rows) rows, more than the \(Self.checkWatchedRows) an automation can tell apart. Narrow it so it finds only the rows that need attention."
+    }
     var seen = Set<String>()
     guard
       let repeated = found["rows"].array.map(Self.checkRowName).first(where: {
@@ -125,6 +131,12 @@ extension Workbook {
     let tool = try applicationDefinition(snapshot["checkID"].text)
     let result = try checkRows(tool, cancellation: cancellation)
     let rows = result["rowCount"].int ?? 0
+    // Rows past the watched ones cannot be told apart: a new one would go unseen, and an old
+    // one sliding into view would alert as new.
+    try require(
+      rows <= Self.checkWatchedRows, "automation_check",
+      "The check \(snapshot["name"].text) finds \(rows) rows, more than the \(Self.checkWatchedRows) an automation can tell apart. Narrow the check so it finds only the rows that need attention."
+    )
     let finding = rows > 0
     let keys = Set(result["rows"].array.map(Self.checkRowKey))
     let previous = snapshot["state"]
@@ -136,6 +148,13 @@ extension Workbook {
     let known = changedCheck ? [] : storedKeys
     let fresh = keys.subtracting(known)
     let newRows = fresh.count
+    // An automation whose own run adds a row its check finds would start itself again on every
+    // pass. After this many firings in a row it stops starting, takes the rows as seen, and
+    // says so, until a pass finds nothing new.
+    let streak =
+      changedCheck
+      ? 0 : try previous["source_id"].string.map { try item($0).data["fireStreak"].int ?? 0 } ?? 0
+    let repeating = newRows > 0 && streak >= Self.checkFiringsInARow
     // The new rows by name, for the check's record and the automation page.
     var named = Set<String>()
     let newNames = result["rows"].array.filter {
@@ -171,7 +190,7 @@ extension Workbook {
       var decisions: [Value] = []
       var entries: [Value] = []
       let occurrenceID = identifier()
-      let fires = newRows > 0
+      let fires = newRows > 0 && !repeating
       if fires {
         if pending != .null { decisions.append(self.automationDecision(pending, "coalesced")) }
         let slot: Value = .object([
@@ -191,8 +210,12 @@ extension Workbook {
       }
       let source = try self.insertItem(
         category: "source", kind: "automation_check",
-        title: fires ? "Check found new rows" : finding ? "Check rows changed" : "Check found no rows",
-        text: fires
+        title: repeating
+          ? "Check stopped starting its automation"
+          : fires ? "Check found new rows" : finding ? "Check rows changed" : "Check found no rows",
+        text: repeating
+          ? "The saved check \(snapshot["name"].text) found new rows after each of the last \(streak) runs, so the automation did not start again. This happens when the automation's own tool adds a row its check finds. The new rows are taken as seen. Change the check or the tool so the tool's rows are not ones the check finds."
+          : fires
           ? "The saved check \(snapshot["name"].text) found \(newRows) new "
             + (newRows == 1 ? "row" : "rows") + (changedCheck ? " after it was changed" : "")
             + listed + ". The automation queued one request."
@@ -211,6 +234,7 @@ extension Workbook {
           "newRowNames": .array(newNames.map(Value.string)),
           "rowKeys": .array(keys.sorted().map(Value.string)), "previousCheckSourceID": previous["source_id"],
           "changedCheck": .bool(changedCheck),
+          "fireStreak": .number(Double(fires ? streak + 1 : 0)), "repeating": .bool(repeating),
           "observedAt": .string(instant), "occurrences": .array(entries),
           "decisions": .array(decisions), "policy": .string(Self.checkTransitionPolicy),
         ]), meaning: "actual", status: "accepted", scenario: "actual",
@@ -242,7 +266,7 @@ extension Workbook {
       try self.automationEvent(
         authority.activationID, generation: authority.generation, kind: "checked", source: source)
       return .object([
-        "status": .string(fires ? "fired" : finding ? "finding" : "cleared"),
+        "status": .string(repeating ? "repeating" : fires ? "fired" : finding ? "finding" : "cleared"),
         "rows": .number(Double(rows)), "newRows": .number(Double(newRows)),
         "newRowNames": .array(newNames.map(Value.string)), "changed": .bool(true), "check": snapshot["name"], "sourceID": .string(source),
         "occurrenceID": fires ? .string(occurrenceID) : .null,
