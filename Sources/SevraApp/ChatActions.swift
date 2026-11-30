@@ -481,9 +481,10 @@ extension WorkspaceState {
       return true
     }
     let cancel = command == "cancel approval" || declines.contains(command)
-    // The word answers the question just asked. With messages sent since, it is an ordinary
-    // message, and the older change keeps its own Confirm button.
-    if command != "cancel approval",
+    // A yes or no answers the question just asked. With messages sent since, it is an
+    // ordinary message, and the older change keeps its own buttons. Cancel and discard name
+    // the waiting change itself, so they reach it however long ago it was asked.
+    if !["cancel approval", "cancel", "discard", "discard it"].contains(command),
       (try? book.chatApprovalIsLatest(approval, conversation: conversation)) == false
     {
       return false
