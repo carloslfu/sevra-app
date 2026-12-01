@@ -153,7 +153,7 @@ private struct HeaderProbeSetup {
   let prepared: NativePreparedRequest
   let first: (messages: [InferenceMessage], scope: InferenceToolScope, citations: [String])
   let header: [UInt32]
-  /// Splash 1.7.3 keeps a restore point on the last complete 32-token page (observeResume).
+  /// Splash 1.7.4 keeps a restore point on the last complete 32-token page (observeResume).
   var lastCompletePage: Int { (header.count - 1) / 32 * 32 }
 }
 
@@ -211,7 +211,7 @@ func runHeaderCacheProbe(modelsRoot: String, engine: String, work: String) async
   defer { try? files.removeItem(at: root) }
   let cacheRoot = root.appendingPathComponent("cache")
   let aside = root.appendingPathComponent("aside")
-  let dataFiles = ["kv.records", "kv.slots", "state.records", "state.slots"]
+  let dataFiles = PromptHeader.dataFiles
   let quotaBytes: UInt64 = 8 << 30
 
   let setup = try await prepareHeaderProbe(modelsRoot: modelsRoot, engine: engine, root: root)
@@ -435,7 +435,7 @@ func runHeaderCacheLimitsProbe(modelsRoot: String, engine: String, work: String)
   let ownerOnly: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
   try files.createDirectory(at: root, withIntermediateDirectories: true, attributes: ownerOnly)
   defer { try? files.removeItem(at: root) }
-  let dataFiles = ["kv.records", "kv.slots", "state.records", "state.slots"]
+  let dataFiles = PromptHeader.dataFiles
   let smallQuota: UInt64 = 1 << 30
   let appQuota: UInt64 = 8 << 30
   let setup = try await prepareHeaderProbe(modelsRoot: modelsRoot, engine: engine, root: root)

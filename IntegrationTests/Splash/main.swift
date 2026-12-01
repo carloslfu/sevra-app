@@ -289,7 +289,7 @@ test("every upstream engine golden, fragmented at every byte") {
     ].contains($0)
       && !$0.hasPrefix("request_")
   }.sorted()
-  try expect(engineNames.count == 20)
+  try expect(engineNames.count == 21)
   for name in engineNames {
     let bytes = golden[name]!
     let expected = try decode(bytes)
@@ -308,7 +308,22 @@ test("every upstream engine golden, fragmented at every byte") {
   try expect(
     try decode(golden["start"]!)
       == .start(
-        .init(id: 91, lane: 2, matched: 4096, prefix: 4160, source: .disk, lostState: true)))
+        .init(
+          id: 91, lane: 2, matched: 4096, prefix: 4160, source: .disk, lostState: true,
+          reuseEnd: .kvWithoutState, reuseEndTokens: 64)))
+  // A request that cannot fit even alone says what it lacked and how much prompt fits.
+  if case .error(let f) = try decode(golden["error_capacity"]!) {
+    try expect(
+      f.classification == 1 && !f.retryable && f.id == 91 && f.capacityLimit == .diskQuota
+        && f.fitsTokens == 8191 && String(decoding: f.code, as: UTF8.self) == "kv_disk_quota")
+  } else {
+    throw SplashError("Not a capacity error")
+  }
+  if case .error(let f) = try decode(golden["error_request"]!) {
+    try expect(f.capacityLimit == .none && f.fitsTokens == 0)
+  } else {
+    throw SplashError("Not a request error")
+  }
   // A verify block's rows as a tree: token 0 is the root, tokens 1 and 2 both follow it.
   try expect(
     try decode(golden["mask_request_verify"]!)
@@ -350,7 +365,9 @@ test("partial EOF and malformed event bodies are refused") {
     ("warming", 16, 10, 4), ("warming", 20, 0, 4),
     ("start_failed_memory", 16, 9, 1), ("start_failed_memory", 17, 3, 1),
     ("start_failed_memory", 38, 999999, 4), ("start", 16, 0, 8), ("tokens", 28, 4000, 4),
-    ("start", 36, 3, 1), ("start", 37, 2, 1),
+    ("start", 36, 3, 1), ("start", 37, 2, 1), ("start", 38, 4, 1),
+    // A capacity limit past the known ones, on an engine failure, and what fits without one.
+    ("error_capacity", 30, 5, 1), ("error_engine", 30, 1, 1), ("error_request", 31, 5, 4),
     ("mask_request_verify", 52, 0, 4), ("mask_request_verify", 56, 1, 4),
     ("done", 24, 8, 1),
     ("done", 25, 1, 1), ("error_request", 16, 2, 1),

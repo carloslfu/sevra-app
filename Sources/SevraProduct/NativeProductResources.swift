@@ -13,9 +13,9 @@ import SevraSplashText
 /// 19 GiB, measured on a 48 GiB Mac at 64K of context (records/plans/engine-memory-sliding-size).
 package enum EngineMemory {
   static let gibibyte: UInt64 = 1024 * 1024 * 1024
-  /// The smallest engine: slow, but it answers. 8 GiB alone holds 15 tokens short of 64K on
+  /// The smallest engine: slow, but it answers. 8 GiB alone held 15 tokens short of 64K on
   /// Splash 1.7.3, whose one-lane scratch and page-rounded plan take a little more; 64 MiB
-  /// more holds 64K with room for other GPUs' scratch.
+  /// more holds 64K with room for other GPUs' scratch. Splash 1.7.4 starts at 64K on it too.
   package static let floor = 8 * gibibyte + 64 * 1024 * 1024
   /// Beyond this the speed hardly grows, and the memory serves other apps better.
   package static let cap = 20 * gibibyte
@@ -90,8 +90,8 @@ enum NativeProductResources {
     try require(data.count < 16384, "resources", "The native runtime manifest is oversized.")
     let manifest = try JSONDecoder().decode(Manifest.self, from: data)
     try require(
-      manifest.schemaVersion == 1 && manifest.release == "1.7.3"
-        && manifest.commit == "d40c250ff248938edebdb91fb6124514e32daeaa"
+      manifest.schemaVersion == 1 && manifest.release == "1.7.4"
+        && manifest.commit == "63603d4664ba5d77f448324db714bd9642095a08"
         && Set(manifest.engineFiles.keys) == ["splash", "splash.metallib", "host-step.metallib"],
       "resources", "The installed runtime does not match this version of Sevra.")
     let contents = SplashRuntimeResources.installedBundleContents

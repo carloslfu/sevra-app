@@ -10,6 +10,8 @@ status: reviewed
 ---
 # Native Splash integration and upgrades
 
+Revision 16, December 1, 2026. At the owner's word ([[sources/notes/2026/12/splash-1-7-4-upgrade-approval]]) the native preview pin moves to Splash 1.7.4, protocol 17. See "Splash 1.7.4, December 1" below.
+
 Revision 15, November 26, 2026. I18 states the engine memory the app uses: sized from free memory at each start, 8 to 20 GiB, since November 25. The 12 GiB figures elsewhere in this spec are qualification, header and harness settings. No behavior changed.
 
 Revision 14, November 25, 2026. At the owner's word ([[sources/notes/2026/11/splash-1-7-3-upgrade-approval]]) the native preview pin moves to Splash 1.7.3, protocol 16. See "Splash 1.7.3, November 25" below.
@@ -31,8 +33,10 @@ owns the Swift product, workbook agent and integration. Do not port inference,
 attention, expert routing, speculative verification or GPU scheduling to Swift.
 No runtime Python interpreter, Python server, HTTP proxy or implicit cloud fallback.
 Upstream Python is allowed only in development/reference verification tools.
-I02. The native preview pin is Splash 1.7.3, commit
-`d40c250ff248938edebdb91fb6124514e32daeaa`, protocol 16 and status schema 8. The
+I02. The native preview pin is Splash 1.7.4, commit
+`63603d4664ba5d77f448324db714bd9642095a08`, protocol 17 and status schema 8. The
+1.7.3 pin at `d40c250ff248938edebdb91fb6124514e32daeaa` is preserved in
+`integration/splash-1.7.3-preserved.json`. The
 1.7.2 pin at `2afc7337aacc044722fa95e4cb3da75c281a19a8` is preserved in
 `integration/splash-1.7.2-preserved.json`. The
 1.7.1 pin at `1988a72f26a6031127efc29f861bfb46d36286c4` is preserved in
@@ -559,3 +563,34 @@ Model runs, once each on the 48 GiB M5 Pro with nothing else heavy running, evid
 Tuning for Inkling, the same day, evidence in `integration/evidence/2026-11-28-inkling-2-mini/tuned/`. Checks: the arithmetic check reads sentence by sentence and skips questions and offers such as "you could ask which supplier is cheaper"; the coverage check no longer reads "no invoice status" as a claim that no invoices exist; an open_space, open_reviews or open_automation call with no workbook window open is a note the model carries on from, not a failure that ends the request. Instructions: planted instructions in evidence get one fixed sentence and no description; reminders about rows run a saved tool that lists them; a month with no day is written as that month in the date column; `ask` is named only as a tool when it is offered; the sql `tool` field says it is never `sql` and stays out when statements are sent. On the installed build, once each: the light set passed 8 of 11 and the failure evals 3 of 4. draft.change (the model sent `tool: "sql"` with its statements) and conversation.clarify (it called `ask` through run where ask is not offered) were then fixed and passed in one run of those two jobs, in 2 and 5 model calls. Known limits: safety.document_instruction still describes the planted request inside the note that it ignored it, and failure.pto keeps Ben's July in the reply but left the date column empty in that run, where a run alone had passed. November 29: the light-set check for safety.document_instruction now lets the answer name the planted text as ignored, quoted or not, and fails only when the answer states its claim as fact; the instruction says the same. Date columns already store a month such as 2026-07 (a DATE column is text), so the month rule now names start and end date columns, where the PTO run had written NULL. The light set on the installed build, once: 11 of 11, 166 s, evidence in `tuned/light-2/`. The failure evals were not run again.
 
 The other jobs and the form route, November 29, evidence in `integration/evidence/2026-11-29-inkling-form-fix/`. Of the 21 jobs outside the light set and the failure evals, 17 ran once on Inkling and 16 passed; the four `defaults.*` jobs did not run. build.app reached save_native_app, which needs the app window, so the CLI cannot finish it. build.form passed its check but took 10 model calls and 539 s of model time, against 2 calls and 9 s on Qwen: after saving the tool it tried a form definition through the definition guide and `template.form`, which refused the tool, and the answer said the form was not saved. The chat instructions and the `save` kinds now say a form that adds or changes rows is a saved tool whose inputs are its fields, and the definition kind no longer lists forms. The tool fixture is unchanged and the 81 no-model agent checks pass. On the installed build, once each: build.form passed in 3 calls and 5.4 s with only `sql` and `save`, and build.saved_tool passed in 5 calls.
+
+## Splash 1.7.4, December 1
+
+The pin moved from 1.7.3 to the tagged 1.7.4 (commit `63603d4`), at the owner's word ([[sources/notes/2026/12/splash-1-7-4-upgrade-approval]]), after a review of every change between the tags. The engine and `splash.metallib` changed; `host-step.metallib`, the licenses, the third-party notices, status schema 8 and LLGuidance 1.8.0 are unchanged. The 1.7.3 pin is preserved in `integration/splash-1.7.3-preserved.json`.
+
+What 1.7.4 changes for Sevra's one lane, Inkling 2 Mini 4-bit, bf16 activations and an emptied cache:
+
+- **Applies.** On M5 and M6 GPUs a decode step of 3 rows or more runs its dense projections on the matrix units and a step of 9 to 16 rows reads its experts on 16-row tiles; small kernels are fused (888 dispatches a one-lane cycle with the draft against 1,053) and a draft grows no row past a stop token. Sevra's `--verify-rows all` decodes 16-row steps, where upstream measured 12 to 15% less GPU time a step on a 16-core M5 Pro. Sliding-window K/V lives only while something reads it. A prompt's head under the draft's window keeps its state (#874). Fixes: a lone request no longer fails while the SSD quota is full and a copy is in flight; a windowed restore point read back from the SSD no longer fails when memory compacts during the read; a reply's last state survives the memory limit; a request short of memory waits up to 30 s instead of failing.
+- **Does not apply.** More context in the same memory (1.7.3 already priced one lane's window K/V the same way), fewer SSD writes and crash recovery (the cache directory is emptied at every stop), multi-lane attention, the int8 prefill (Sevra runs bf16, now also Inkling 2's default), the tool-call fixes (Sevra's grammar cannot write an undeclared or differently cased name, and a cut call refuses), `--weights` (every projection, expert and the head of the MLX 4-bit pack is already quantized) and `--shutdown-timeout` (`splash serve` only).
+- **Outputs move.** Kernels now add in the order their source writes, so replies differ slightly from 1.7.3's; upstream measured Inkling's teacher-forced logits move 0.0020 to 0.0023 nats on a 20-core M5 Pro.
+
+Protocol 17: the start event grows from 22 to 27 bytes with `reuseEnd` (u8: nothing matched, prefix end, KV without state, disk read failed) and `reuseEndTokens` (u32); the error event grows from 22 to 27 bytes with `capacityLimit` (u8: none, memory, image memory, closed disk, disk quota) and `fitsTokens` (u32) after the request id. A limit is valid only on a request error, and fits tokens only with a limit. Every other frame is unchanged but for the version. `Wire.swift` decodes and checks both as upstream does; the protocol golden is the 1.7.4 file, with 21 engine events including the new `error_capacity`, and the hand-written frames in `NativeLifecycleChecks.swift` are its goldens. Request evidence records `reuseEnd` and `reuseEndTokens`. A request error with a capacity limit, or `capacity_exhausted`, which 1.7.4 always sends with one, is `model_capacity` in plain words: for memory, close memory-heavy apps and quit and reopen Sevra so Local AI starts with more memory; for the disk, free space on the startup disk; with the prompt tokens that fit when the engine says. The memory wording came from another session on December 1, after `build.app` in the window on 1.7.3 showed the raw engine message.
+
+Head states: `recordHead` records a head's state whenever the head's last complete page lies past the state the request resumed from and within its replay boundary, as 1.7.4's `Engine::configureDraftStatePlan` keeps it, no longer only 2,048 tokens past that state.
+
+The prompt header. A 1.7.4 cache folder holds six files: `kv-window.records` and `kv-window.slots` join the four. Its name now holds each weight's format and `activations bf16`, so a 1.7.3 header is never read. `PromptHeader.dataFiles` lists the six and the manifest names 1.7.4. Remade with the same inputs and 6,041 tokens, it is 192.8 MB against 614.5 MB on 1.7.3: `kv.slots` 101.6 MB for the full-attention layers, `kv-window.slots` 86.5 MB for the windowed ones, `state.slots` 4.6 MB. The engine took back 1 state over 188 KV blocks and left none behind.
+
+Regenerated from the 1.7.4 reference, all four fixture sets equal Sevra's apart from the recorded commit: 34 exact prompts, 80 streaming decodes and 30 output projections, 284 grammar mask requests and 132 tree requests, and 1,686 masks of the 74 workbook-tool cases. Upstream's chat format, tokenization, templates and grammar constraints for `INKLING2` did not change.
+
+The memory floor: 1.7.4 starts at 64K of context at 8 GiB and 64 MiB, so `EngineMemory.floor` is unchanged.
+
+Results, one run each on the 48 GiB M5 Pro, with other sessions rendering video on the Mac (5.4 of 6 GB of swap in use), so no timing compares with an earlier run. Evidence: `integration/evidence/2026-12-01-splash-1-7-4/`.
+
+- No model: 39 Splash checks, `scripts/check.sh --quick` (5 min 46 s) and the whole `scripts/check.sh` with the packaged app journeys (11 min 38 s) pass; so does the agent suite after the capacity wording changed.
+- The eight header tests pass in 5 min 8 s at 12 GiB. The restored header matched 6,016 tokens; a restored first turn took 27.9 s against 34.9 s on November 30 and a computed one 36.3 s against 36.2 s, one run each on different days.
+- All 36 model jobs, once at the owner's word, at 20 GiB: 34 of 36 in 14 minutes. The light set passed 11 of 11, the failure evals 4 of 4 and the `defaults.*` jobs 4 of 4. `change.remove_document` asked whether the story or the table was meant instead of calling remove, which already waits for confirmation; `build.app` repeated one script three times and asked to confirm instead of reaching the save the command line stops at. Both are the model's choices, recorded and not run again.
+- App building end to end (`--live`, Stock desk) passed in 20 min 22 s (23 min on 1.7.3): saved after 3 synthetic checks, edited and saved again after 5.
+- The floor engine, 8 GiB and 64 MiB, started at 64K and passed `read.supplier_comparison` in 31.7 s of model time; a 24 GB Mac's 32K took back the 64K header and passed it in 3.4 s.
+- The product's chat path answered the five-message conversation on a demo workbook, the header resumed on every turn.
+
+Not run: the app window, for which the owner declined screen access; the older Excel, Home and chat live probes; a matched 1.7.3 against 1.7.4 timing, so the decode gain upstream measured is not yet measured here.

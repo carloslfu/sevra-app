@@ -10,7 +10,11 @@ import SevraSplashText
 /// starts with. `sevra header make` reads it once into the engine's disk cache, and the app
 /// restores those files before every engine start. The app never computes it (P6).
 package enum PromptHeader {
-  package static let dataFiles = ["kv.records", "kv.slots", "state.records", "state.slots"]
+  /// Every file a Splash 1.7.4 cache folder holds; the windowed part of the K/V has its own two.
+  package static let dataFiles = [
+    "kv.records", "kv.slots", "kv-window.records", "kv-window.slots", "state.records",
+    "state.slots",
+  ]
   /// The engine's disk quota: the header and a conversation that fills the context. On Inkling
   /// 2 Mini the files hold about 102 KB a token (611 MB for the 6,012-token header), so a full
   /// 64K context is about 6.7 GB and fits with room to spare. The earlier model left 1.76 GB at
@@ -20,12 +24,12 @@ package enum PromptHeader {
   package static func requiredFreeBytes(_ manifest: Manifest) -> UInt64 {
     (12 << 30) + UInt64(manifest.dataBytes)
   }
-  package static let release = "1.7.3"
-  package static let commit = "d40c250ff248938edebdb91fb6124514e32daeaa"
+  package static let release = "1.7.4"
+  package static let commit = "63603d4664ba5d77f448324db714bd9642095a08"
 
   /// The launch options the app starts the engine with. The context, memory and quota are not
   /// among them: a header made at 64K is taken back at 32K (phase H1).
-  /// The app runs one request at a time, so it asks for one lane: Splash 1.7.3 gives every
+  /// The app runs one request at a time, so it asks for one lane: Splash 1.7.4 gives every
   /// lane a 16-row verify arena, and one lane leaves the expert store more of the budget.
   package static func engineOptions(activations: String) -> [String] {
     [
@@ -37,7 +41,7 @@ package enum PromptHeader {
 
   /// Options that change neither what a restore point holds nor the numbers it was computed
   /// with: how many rows a decode cycle verifies, how many lanes serve, and whether an idle
-  /// engine sleeps. Splash 1.7.3's cache namespace leaves them out too, so a header made under
+  /// engine sleeps. Splash 1.7.4's cache namespace leaves them out too, so a header made under
   /// other values of them is taken back whole.
   package static let restoreNeutralOptions: Set<String> = [
     "--verify-rows", "--max-concurrent-requests", "--idle-sleep",
@@ -287,7 +291,7 @@ package enum PromptHeader {
     return UInt64(info.f_bavail) * UInt64(info.f_bsize)
   }
 
-  /// Empties the cache directory and puts the header's four files in the folder the engine
+  /// Empties the cache directory and puts the header's six files in the folder the engine
   /// names its cache, as copy-on-write clones where the volume allows.
   package static func restore(_ header: URL, _ manifest: Manifest, into cache: URL) throws {
     let files = FileManager.default
@@ -396,7 +400,7 @@ package enum PromptHeader {
   /// the header as a request of one token and waits for the engine's own exit, so the restore
   /// point is written. Then restores the files into a new directory, starts again and requires
   /// the engine to take the point back and a request to resume the header. Only then does it
-  /// write the four files and the manifest.
+  /// write the six files and the manifest.
   package static func make(
     identity: Identity, output: URL, engine: URL, assembly: URL, frontend: SplashTextFrontend,
     reasoning: NativeReasoning, activations: String, contextTokens: Int, memoryBytes: UInt64,

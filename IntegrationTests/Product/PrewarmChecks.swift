@@ -131,7 +131,7 @@ func checkPrewarm(book: Workbook) async throws {
   try expect(!roomAt(nil), "Unknown memory was accepted.")
 
   // The engine's size: free memory less 4 GiB, in whole GiB, from the floor (8 GiB and the
-  // 64 MiB that keeps 64K on Splash 1.7.3) to 20 GiB. Just past the floor's start, whole GiB
+  // 64 MiB that keeps 64K on Splash 1.7.3 and 1.7.4) to 20 GiB. Just past the floor's start, whole GiB
   // would round under it, so the floor holds.
   let floor = EngineMemory.floor
   let choices: [(reclaimable: UInt64?, expected: UInt64)] = [

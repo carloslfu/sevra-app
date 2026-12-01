@@ -1,0 +1,155 @@
+<repository>/.build/native-app-authoring-v16_db6m/Authoring Checks.app/Contents/XPCServices/com.sevra.workbooks.app-worker.xpc: replacing existing signature
+<repository>/.build/native-app-authoring-v16_db6m/Authoring Checks.app/Contents/XPCServices/com.sevra.workbooks.app-check-worker.xpc: replacing existing signature
+<repository>/.build/native-app-authoring-v16_db6m/Authoring Checks.app/Contents/MacOS/sevra-extract: replacing existing signature
+<repository>/.build/native-app-authoring-v16_db6m/Authoring Checks.app: replacing existing signature
+Native authoring: Reading request context
+Native authoring: Checking local model files
+Native authoring: Preparing local AI. The first start can take longer…
+Native authoring: Preparing local AI · 0 of 12 steps
+Native authoring: Preparing local AI · 1 of 12 steps
+Native authoring: Preparing local AI · 2 of 12 steps
+Native authoring: Preparing local AI · 3 of 12 steps
+Native authoring: Preparing local AI · 4 of 12 steps
+Native authoring: Preparing local AI · 5 of 12 steps
+Native authoring: Preparing local AI · 6 of 12 steps
+Native authoring: Preparing local AI · 7 of 12 steps
+Native authoring: Preparing local AI · 8 of 12 steps
+Native authoring: Preparing local AI · 9 of 12 steps
+Native authoring: Preparing local AI · 10 of 12 steps
+Native authoring: Preparing local AI · 11 of 12 steps
+Native authoring: Preparing local AI · 12 of 12 steps
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Native App Sdk…
+Native authoring: Reviewing the saved result
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Working with your tables…
+Native authoring: Reviewing the saved result
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Working with your tables…
+Native authoring: Reviewing the saved result
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Working with your tables…
+Native authoring: Reviewing the saved result
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Save Native App…
+Native authoring: Checking the native app in isolation
+Native authoring: Reviewing a tool failure
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Save Native App…
+Native authoring: Checking the native app in isolation
+Native authoring: Reviewing the app against your request
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Reviewing a tool failure
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Save Native App…
+Native authoring: Checking the native app in isolation
+Native authoring: Reviewing the app against your request
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native authoring: Reviewing the saved result
+Native authoring: Reading the working context
+Native authoring: Working through the request
+Native authoring: Preparing a response
+Native edit: Reading request context
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Read Native App…
+Native edit: Reviewing the saved result
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Native App Sdk…
+Native edit: Reviewing the saved result
+Native edit: Keeping conversation context
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Read Native App…
+Native edit: Reviewing the saved result
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Tool Result…
+Native edit: Reviewing a tool failure
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Save Native App…
+Native edit: Checking the native app in isolation
+Native edit: Reviewing a tool failure
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Save Native App…
+Native edit: Checking the native app in isolation
+Native edit: Reviewing the app against your request
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Reviewing a tool failure
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Save…
+Native edit: Reviewing a tool failure
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Save…
+Native edit: Reviewing a tool failure
+Native edit: Keeping conversation context
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Save Native App…
+Native edit: Checking the native app in isolation
+Native edit: Reviewing the app against your request
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Reviewing a tool failure
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Read Native App…
+Native edit: Reviewing the saved result
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Save Native App…
+Native edit: Checking the native app in isolation
+Native edit: Reviewing the app against your request
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Reviewing the saved result
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+Native edit: Reading the working context
+Native edit: Working through the request
+Native edit: Preparing a response
+{"answer":"Built the native mini app \"Stock desk\". It stores inventory in a new table \"Stock\" (alias stock) with columns Name (text, required) and Quantity (decimal, required). The form has labels Item and Quantity, an \"Add item\" button, refuses blank names (and missing\/invalid quantity) with a visible status\/error message, clears the form only after a successful save, and shows a searchable native table labeled \"Stock records\". No records were added to the real table — tests ran against an isolated workbook. The app is saved but disabled; you need to review access and enable it to use it.\n\nCreated table “Stock”. You can undo this.\nSaved native app “Stock desk” after 3 synthetic checks. Review table access and enable this version to use it.","editAnswer":"Updated Stock desk with a Clear form button that resets Item and Quantity to empty strings without writing records. Add item, its validation, the searchable native table and the stock table binding are preserved. The app is saved disabled and needs review\/enable before use.\n\nSaved native app “Stock desk” after 5 synthetic checks. Review table access and enable this version to use it.","editCheck":{"actionChanges":{},"actionInputTypes":{},"actionInputs":{"add":{"name":{"required":true,"title":"Item","type":"text","valueType":"string"},"quantity":{"required":true,"title":"Quantity","type":"decimal","valueType":"string"}}},"actionTitles":{"add":"Add item"},"actions":["add"],"assertions":3,"digest":"1a240e50d3c182ea37f1cb5fcf0bd946442aebe1657c6ace55b8816d43bfdd31","initialInterface":[{"children":["root\/0","root\/1","root\/2","root\/3","root\/4","root\/5","root\/6","root\/7","root\/8","root\/9"],"id":"root","props":{},"type":"column"},{"children":[],"id":"root\/0","props":{},"type":"text"},{"children":[],"id":"root\/1","props":{},"type":"text"},{"children":[],"id":"root\/2","props":{"label":"Item"},"type":"textField"},{"children":[],"id":"root\/3","props":{},"type":"text"},{"children":[],"id":"root\/4","props":{"label":"Quantity"},"type":"textField"},{"children":[],"id":"root\/5","props":{"title":"Add item"},"type":"button"},{"children":[],"id":"root\/6","props":{"title":"Clear form"},"type":"button"},{"children":[],"id":"root\/7","props":{"label":"Status"},"type":"text"},{"children":[],"id":"root\/8","props":{"label":"Search"},"type":"textField"},{"children":[],"id":"root\/9","props":{"label":"Stock records","table":"stock"},"type":"table"}],"notice":"Checked only these synthetic cases in an isolated workbook. No real rows were read or changed. This does not prove every behavior or visual quality.","paddedSyntheticRows":0,"status":"passed","steps":8,"tables":["stock"],"transactions":1,"unselectedExcelActions":[]},"independentCheck":{"actionChanges":{},"actionInputTypes":{},"actionInputs":{"add":{"name":{"required":true,"title":"Item","type":"text","valueType":"string"},"quantity":{"required":true,"title":"Quantity","type":"decimal","valueType":"string"}}},"actionTitles":{"add":"Add item"},"actions":["add"],"assertions":1,"digest":"daaaa57d54b9841cbdf6e9afe14eff7a04b64ffb579e1b534d545ba82176473c","initialInterface":[{"children":["root\/0","root\/1","root\/2","root\/3","root\/4","root\/5","root\/6","root\/7","root\/8"],"id":"root","props":{},"type":"column"},{"children":[],"id":"root\/0","props":{},"type":"text"},{"children":[],"id":"root\/1","props":{},"type":"text"},{"children":[],"id":"root\/2","props":{"label":"Item"},"type":"textField"},{"children":[],"id":"root\/3","props":{},"type":"text"},{"children":[],"id":"root\/4","props":{"label":"Quantity"},"type":"textField"},{"children":[],"id":"root\/5","props":{"title":"Add item"},"type":"button"},{"children":[],"id":"root\/6","props":{"label":"Status"},"type":"text"},{"children":[],"id":"root\/7","props":{"label":"Search"},"type":"textField"},{"children":[],"id":"root\/8","props":{"label":"Stock records","table":"stock"},"type":"table"}],"notice":"Checked only these synthetic cases in an isolated workbook. No real rows were read or changed. This does not prove every behavior or visual quality.","paddedSyntheticRows":0,"status":"passed","steps":4,"tables":["stock"],"transactions":1,"unselectedExcelActions":[]},"name":"Stock desk","passed":true,"prompt":"Build a native mini app called Stock desk. Store inventory in a new table using alias stock, columns name (text required), quantity (decimal required). Form labels Item and Quantity; Add item button. Refuse blank names, show status\/errors, clear the form only after successful saving, and show a searchable native table labeled Stock records. Do not add actual records now.","seconds":1217.980141043663,"state":"complete","steps":9}
+SEVRA_APP_CASES="Stock desk" python3 scripts/check_native_app_authoring.py     2336.23s user 3063.34s system 441% cpu 20:22.09 total
+exit 0

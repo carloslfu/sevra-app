@@ -34,7 +34,7 @@ public struct SplashParsedOutput: Sendable {
   public let refusal: String?
 }
 
-/// Inkling 2's output, as Splash 1.7.3's server/output.py reads its `INKLING2` format;
+/// Inkling 2's output, as Splash 1.7.4's server/output.py reads its `INKLING2` format;
 /// attribution/license: integration/licenses/Splash-Apache-2.0.txt. The model opens each of its
 /// messages itself: `<|message_model|>`, then a kind, its text and `<|end_message|>`. Reasoning is
 /// `<|content_thinking|>` and may come again after text; the answer's text is `<|content_text|>`

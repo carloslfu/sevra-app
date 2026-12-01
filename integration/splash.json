@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "state": "candidate",
   "activeBackend": "splash",
-  "release": "1.7.3",
+  "release": "1.7.4",
   "source": "https://github.com/incoai/splash.git",
-  "commit": "d40c250ff248938edebdb91fb6124514e32daeaa",
-  "protocolVersion": 16,
+  "commit": "63603d4664ba5d77f448324db714bd9642095a08",
+  "protocolVersion": 17,
   "runtime": {
-    "url": "https://github.com/incoai/splash/releases/download/1.7.3/splash-1.7.3-arm64-macos26.tar.gz",
-    "sha256": "1b2d70f105bef2d14887d8257903dd715d630c138711e8afe1ce838e5e849c45",
-    "archiveBytes": 108610030,
+    "url": "https://github.com/incoai/splash/releases/download/1.7.4/splash-1.7.4-arm64-macos26.tar.gz",
+    "sha256": "189dd9fc53897cc891bd27ea521f2c19963bbf1fe967bd0eb53268a3a4511b33",
+    "archiveBytes": 119612260,
     "files": {
-      "engine/splash": "06c55c7c3b2a615712825e5cc641161b3ad82e66b86217e03c160318b1d08f9b",
-      "engine/splash.metallib": "eb4f453e238e9b62f2d91ca5813406974c04cf716eab1e6c9339da4954483694",
+      "engine/splash": "adffac91aee298bcd7175454166a4efbfa19b47b86aee9daf46d90c804c1b3fd",
+      "engine/splash.metallib": "577fddbb344d1de80f2147422a33c9169c63be69774680ac682225bbb096a424",
       "engine/host-step.metallib": "8e177c753e2051cd8a31c79bf031b3fae8daf04f5564ced9fc37db064bdfe51a",
       "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
       "THIRD_PARTY_NOTICES": "b8052712a0bc25a90672127c1ce30b1b55e3cce2c9778652ab76c90e067a31c4"
@@ -200,7 +200,7 @@
   "golden": {
     "path": "IntegrationTests/Splash/protocol_golden.txt",
     "upstream": "dev/tests/engine/protocol_golden.txt",
-    "sha256": "6b4e742298309b489e1db537baa2374a3050eb59437e36c205341033011a794a"
+    "sha256": "91c62a6a0c7578eec94728c27294bd0dbf7c2fb8073a2d7da7551aaa4a260d27"
   },
   "nativeSmokeEvidence": "integration/evidence/2026-10-26-native-smoke.json",
   "grammarPin": "integration/llguidance.json",
@@ -208,7 +208,7 @@
   "nativeProductEvidence": "integration/evidence/2026-10-27-native-product.json",
   "activeBackendMeaning": "The app's only inference engine, pinned below.",
   "statusSchemaVersion": 8,
-  "previousNativePreviewPin": "integration/splash-1.7.2-preserved.json",
+  "previousNativePreviewPin": "integration/splash-1.7.3-preserved.json",
   "qualification": {
     "state": "blocked",
     "evidence": "integration/evidence/2026-11-16-splash-upgrade.json",
@@ -221,7 +221,7 @@
     "scope": "Broader production qualification"
   },
   "nativePreview": {
-    "release": "1.7.3",
+    "release": "1.7.4",
     "contextTokensAt48GiBOrMore": 65536,
     "contextTokensBelow48GiB": 32768,
     "engineBudgetGiB": 12,

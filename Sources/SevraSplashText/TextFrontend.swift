@@ -42,7 +42,7 @@ public final class SplashTextFrontend {
   /// Splits a rendered prompt at every whole added token, the longest first, as the tokenizer does.
   private var addedSplit: NSRegularExpression?
   /// A text no request can hold, drawn when the frontend loads. `quote` sets it after the `<` of
-  /// an added token that begins in text the host did not write, as Splash 1.7.3's
+  /// an added token that begins in text the host did not write, as Splash 1.7.4's
   /// `PromptTokenizer.quote` does, so that token reaches the model as its characters.
   private let quoteMark = "__sevra_quoted_" + (0..<16).map { _ in
     String(format: "%02x", UInt8.random(in: 0...255))
@@ -70,7 +70,7 @@ public final class SplashTextFrontend {
   static let ordinaryTokens = 199998
   /// `<|content_model_end_sampling|>`, which ends the model's turn, its EOS and only stop token.
   public static let stopTokens: [UInt32] = [200006]
-  /// Inkling 2's tags (Splash 1.7.3's `INKLING2` chat format).
+  /// Inkling 2's tags (Splash 1.7.4's `INKLING2` chat format).
   public enum Tag {
     public static let messageUser: UInt32 = 200000
     public static let messageModel: UInt32 = 200001
@@ -358,7 +358,7 @@ public final class SplashTextFrontend {
       }
       return value
     }
-    // As Splash 1.7.3, every text the template is given is quoted, messages and tool
+    // As Splash 1.7.4, every text the template is given is quoted, messages and tool
     // definitions alike: an added token one spells reaches the model as its characters.
     let templateMessages = messages.map(quoteObject).map { $0.mapValues(templateValue) }
     let templateTools = tools?.map(quoteObject).map { $0.mapValues(templateValue) }
@@ -437,7 +437,7 @@ public final class SplashTextFrontend {
 
   /// `text` with each U+0000 as U+FFFD, and the mark after every `<` where an added token
   /// begins: one the text spells whole, or one its end cuts off, which what the template writes
-  /// next could complete (Splash 1.7.3's `PromptTokenizer.quote`). Scalars, not characters, as
+  /// next could complete (Splash 1.7.4's `PromptTokenizer.quote`). Scalars, not characters, as
   /// the tokenizer reads them: a combining mark after `>` must not hide a token.
   private func quote(_ text: String) -> String {
     guard text.unicodeScalars.contains(where: { $0 == "<" || $0 == "\u{0}" }) else { return text }

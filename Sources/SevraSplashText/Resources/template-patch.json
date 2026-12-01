@@ -1,5 +1,5 @@
 {
-  "source": "Splash 1.7.3 server/chat_templates.py ChatTemplates, Inkling 2 template; tojson arguments as swift-jinja policies",
+  "source": "Splash 1.7.4 server/chat_templates.py ChatTemplates, Inkling 2 template; tojson arguments as swift-jinja policies",
   "originalSHA256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc",
   "patchedSHA256": "35fc2b92a169ac190540a82017d37f41c105a0d570b5c4d9ab47b28a636e6e8c",
   "replacements": [

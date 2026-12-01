@@ -113,7 +113,7 @@ package actor NativeWorkbookModel: WorkbookInference {
     worker = NativeWorker(configuration)
     contextMaintenanceEnabled = configuration.contextMaintenanceEnabled
     identity =
-      "Splash 1.7.3; d40c250ff248938edebdb91fb6124514e32daeaa; Inkling-2-Mini-4bit + DFlash2; native Swift candidate"
+      "Splash \(PromptHeader.release); \(PromptHeader.commit); Inkling-2-Mini-4bit + DFlash2; native Swift candidate"
       + "; context \(configuration.contextBudget.contextTokens); memory \(configuration.memoryText); activations \(configuration.activations.rawValue); KV int8; state fp32; ANE on"
       + "; reasoning budget \(configuration.reasoning.rawValue); within-request reasoning retained"
   }
@@ -440,7 +440,7 @@ private final class NativeWorker: @unchecked Sendable {
     }
     /// The head a request asks the engine to keep a state at (`head_tokens`): the shared
     /// prefix, or a large stable scope past it once the prefix has a state, when no earlier
-    /// request left one there. Splash 1.7.3 keeps it during the request's own prefill, so no
+    /// request left one there. Splash 1.7.4 keeps it during the request's own prefill, so no
     /// separate one-token request computes it first, as 1.6.1 needed.
     func headTokens(_ prompt: SplashTextFrontend.Prompt, common: Int, scope: Int) -> Int {
       guard common >= 2048, !configuration.diagnosticRequestCacheIsolation else { return 0 }
@@ -452,13 +452,14 @@ private final class NativeWorker: @unchecked Sendable {
       }
       return count ?? 0
     }
-    /// Records the head's state when the engine kept it: on the head's last complete page, at
-    /// least 2,048 tokens (the draft's window) past the state the request resumed from and not
-    /// past the request's replay boundary (`Engine::configureDraftStatePlan`).
+    /// Records the head's state when the engine kept it: on the head's last complete page, past
+    /// the state the request resumed from and not past the request's replay boundary
+    /// (`Engine::configureDraftStatePlan`). Since Splash 1.7.4 a head under the draft's
+    /// 2,048-token window past that state keeps one too (#874).
     func recordHead(_ prompt: [UInt32], head: Int, matched: Int, generationTokens: Int) {
       let page = head / 32 * 32
       let replay = (prompt.count - max(generationTokens, 1)) / 32 * 32
-      guard head > 0, page >= matched + 2048, page <= replay else { return }
+      guard head > 0, page > matched, page <= replay else { return }
       let prefix = Array(prompt.prefix(head))
       checkpointPrefixes.removeAll { $0 == prefix }
       if checkpointPrefixes.count == 4 { checkpointPrefixes.removeFirst() }
@@ -467,7 +468,7 @@ private final class NativeWorker: @unchecked Sendable {
     func observeResume(prompt: [UInt32], matched: Int) {
       // A live process can evict old KV pages under its memory budget. Ask for a missing
       // boundary on a later request instead of trusting the host's record indefinitely.
-      // Splash 1.7.3 checkpoints complete 32-token pages before the suffix.
+      // Splash 1.7.4 checkpoints complete 32-token pages before the suffix.
       checkpointPrefixes.removeAll { prefix in
         let lastCompletePage = ((prefix.count - 1) / 32) * 32
         return matched < lastCompletePage && prompt.starts(with: prefix)
@@ -1169,6 +1170,8 @@ private final class NativeWorker: @unchecked Sendable {
           "prefixTokens": .number(Double(start.prefix)),
           "stateSource": .string(String(describing: start.source)),
           "lostState": .bool(start.lostState),
+          "reuseEnd": .string(String(describing: start.reuseEnd)),
+          "reuseEndTokens": .number(Double(start.reuseEndTokens)),
         ])
     }
     try require(!resent, "model_header", PromptHeader.damaged().message)
@@ -1222,7 +1225,7 @@ private final class NativeWorker: @unchecked Sendable {
     try cancellation.check()
     let metrics: Value = .object([
       "backend": .string("splash"),
-      "runtimeRelease": .string("1.7.3"),
+      "runtimeRelease": .string(PromptHeader.release),
       "activations": .string(configuration.activations.rawValue),
       "requestedContextTokens": .number(Double(budget.contextTokens)),
       "requestedMemoryBytes": .number(Double(session.configuration.memoryBytes)),
@@ -1249,6 +1252,8 @@ private final class NativeWorker: @unchecked Sendable {
       "prefixTokens": resumedStart.map { .number(Double($0.prefix)) } ?? .null,
       "stateSource": resumedStart.map { .string(String(describing: $0.source)) } ?? .null,
       "lostState": resumedStart.map { .bool($0.lostState) } ?? .null,
+      "reuseEnd": resumedStart.map { .string(String(describing: $0.reuseEnd)) } ?? .null,
+      "reuseEndTokens": resumedStart.map { .number(Double($0.reuseEndTokens)) } ?? .null,
       "deduplicatedKVTokens": .number(Double(generated.done.deduplicated)),
       "contextTokens": .number(Double(session.capacity)),
       "maintenanceThreshold": .number(Double(measurement.threshold)),
@@ -1284,6 +1289,7 @@ private final class NativeWorker: @unchecked Sendable {
           "prefixTokens": resumedStart.map { .number(Double($0.prefix)) } ?? .null,
           "stateSource": resumedStart.map { .string(String(describing: $0.source)) } ?? .null,
           "lostState": resumedStart.map { .bool($0.lostState) } ?? .null,
+          "reuseEnd": resumedStart.map { .string(String(describing: $0.reuseEnd)) } ?? .null,
           "computedTokens": .number(Double(prompt.tokens.count - matchedPromptTokens)),
           "generatedTokens": .number(Double(generated.tokens.count)),
           "reasoningTokens": .number(Double(reasoningTokens)),
@@ -1356,6 +1362,22 @@ package func nativeFailure(_ error: Error, helperStopped: Bool, diagnostic: Stri
           + message + ")")
     }
     return SevraError("model_setup", "Local AI could not start: " + message)
+  case let failure as SplashWire.Failure
+  where failure.classification == 1
+    && (failure.capacityLimit != .none
+      || String(decoding: failure.code, as: UTF8.self) == "capacity_exhausted"):
+    // The request cannot fit even alone. Since protocol 17 the engine says what it lacked and
+    // how much of a prompt fits now. Its memory was sized by what was free when it started.
+    let fits =
+      failure.fitsTokens > 0
+      ? " At most "
+        + Int(failure.fitsTokens).formatted(.number.locale(Locale(identifier: "en_US")))
+        + " prompt tokens fit now." : ""
+    let lacked =
+      [.closedDisk, .diskQuota].contains(failure.capacityLimit)
+      ? "Local AI does not have enough disk space for this request. Saved work is intact. Free some space on this Mac's startup disk, then try again."
+      : "This request needs more memory than Local AI has on this Mac right now. Saved work is intact. Close other memory-heavy apps, quit and reopen Sevra so Local AI starts with more memory, then try again."
+    return SevraError("model_capacity", lacked + fits + " (" + failure.description + ")")
   case let failure as SplashWire.Failure where failure.classification == 1:
     guard failure.retryable else {
       return SevraError(

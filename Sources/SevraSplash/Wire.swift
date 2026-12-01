@@ -15,10 +15,10 @@ func check(_ condition: Bool, _ message: String) throws {
   if !condition { throw SplashError(message) }
 }
 
-// Splash 1.7.3 protocol v16. Layout is pinned against upstream's byte fixtures.
+// Splash 1.7.4 protocol v17. Layout is pinned against upstream's byte fixtures.
 // This frontend initially submits text only. Images remain an explicit unsupported input.
 public enum SplashWire {
-  public static let version: UInt16 = 16
+  public static let version: UInt16 = 17
   public static let statusSchemaVersion = 8
   public static let maxTokens = 1 << 20
   public static let maxStatusBytes = 32 * 1024 * 1024
@@ -260,11 +260,20 @@ public enum SplashWire {
     public let cycles: UInt32
     public let logits: [Float]
   }
+  /// What a request that cannot fit even alone lacked (`engine::CapacityLimit`): memory, memory
+  /// beside its images, an SSD cache that takes no writes, or the SSD cache's quota of active KV.
+  public enum CapacityLimit: UInt8, Sendable {
+    case none = 0, memory = 1, imageMemory = 2, closedDisk = 3, diskQuota = 4
+  }
   public struct Failure: LocalizedError, Sendable, Equatable, CustomStringConvertible {
     public let classification: UInt8
     public let retryable: Bool
     public let retryAfter: UInt32
     public let id: UInt64
+    /// For a request that cannot fit even alone, what it lacked and the most prompt tokens that
+    /// fit now (0 where the engine cannot say); `.none` and 0 for every other failure.
+    public let capacityLimit: CapacityLimit
+    public let fitsTokens: UInt32
     public let code: Data
     public let message: Data
     public var description: String {
@@ -283,9 +292,16 @@ public enum SplashWire {
   }
   /// Where a request's resumed state came from.
   public enum StateSource: UInt8, Sendable { case none = 0, memory = 1, disk = 2 }
+  /// Why a start's reuse stopped (`engine::ReuseEnd`): nothing matched; the prompt parts from the
+  /// cache where the matched KV ends; KV matched past the state it resumed from; or a read from
+  /// the SSD cache failed.
+  public enum ReuseEnd: UInt8, Sendable {
+    case nothingMatched = 0, prefixEnd = 1, kvWithoutState = 2, diskReadFailed = 3
+  }
   /// What a request's start found in the cache: `matched` tokens of the state it resumes from,
-  /// `prefix` tokens whose KV matched (the state's included), the state's source, and whether a
-  /// matched block past the state once held a state that is gone.
+  /// `prefix` tokens whose KV matched (the state's included), the state's source, whether a
+  /// matched block past the state once held a state that is gone, and why reuse stopped where
+  /// it did, at `reuseEndTokens`.
   public struct Start: Sendable, Equatable {
     public let id: UInt64
     public let lane: UInt32
@@ -293,9 +309,12 @@ public enum SplashWire {
     public let prefix: UInt32
     public let source: StateSource
     public let lostState: Bool
+    public let reuseEnd: ReuseEnd
+    public let reuseEndTokens: UInt32
     public init(
       id: UInt64, lane: UInt32, matched: UInt32, prefix: UInt32 = 0,
-      source: StateSource = .none, lostState: Bool = false
+      source: StateSource = .none, lostState: Bool = false,
+      reuseEnd: ReuseEnd = .nothingMatched, reuseEndTokens: UInt32 = 0
     ) {
       self.id = id
       self.lane = lane
@@ -303,6 +322,8 @@ public enum SplashWire {
       self.prefix = prefix
       self.source = source
       self.lostState = lostState
+      self.reuseEnd = reuseEnd
+      self.reuseEndTokens = reuseEndTokens
     }
   }
   public enum Event: Sendable, Equatable {
@@ -331,12 +352,12 @@ public enum SplashWire {
     case 0x100: bounds = 25...UInt64(21 + 256 * 4)
     case 0x109: bounds = 26...(26 + 1024 * 1024)
     case 0x10A: bounds = 8...8
-    case 0x101: bounds = 22...22
+    case 0x101: bounds = 27...27
     case 0x108: bounds = 20...20
     case 0x102: bounds = 16...(16 + 4096 * 4)
     case 0x103: bounds = 24...UInt64(24 + maxSimulationTokens * 8)
     case 0x104: bounds = 62...(62 + 255 * 4)
-    case 0x105: bounds = 22...(22 + 2 * 1024 * 1024)
+    case 0x105: bounds = 27...(27 + 2 * 1024 * 1024)
     case 0x107: bounds = 8...UInt64(8 + maxStatusBytes)
     default: throw SplashError("Unknown native event type")
     }
@@ -391,13 +412,17 @@ public enum SplashWire {
       let prefix = try r.u32()
       let source = try r.u8()
       let lost = try r.u8()
-      guard let source = StateSource(rawValue: source), lost <= 1 else {
-        throw SplashError("Invalid start state source or lost state")
+      let end = try r.u8()
+      let endTokens = try r.u32()
+      guard let source = StateSource(rawValue: source), lost <= 1,
+        let end = ReuseEnd(rawValue: end)
+      else {
+        throw SplashError("Invalid start state source, lost state or reuse end")
       }
       event = .start(
         Start(
           id: id, lane: lane, matched: matched, prefix: prefix, source: source,
-          lostState: lost == 1))
+          lostState: lost == 1, reuseEnd: end, reuseEndTokens: endTokens))
     case 0x108:
       let id = try r.id()
       let n = try r.u32()
@@ -467,17 +492,27 @@ public enum SplashWire {
       let retryable = try r.u8()
       let retryAfter = try r.u32()
       let id = try r.u64()
+      let rawLimit = try r.u8()
+      let fits = try r.u32()
       let codeCount = try r.u32()
       let messageCount = try r.u32()
       try check(
         (1...3).contains(kind) && retryable <= 1 && ((kind == 1) == (id > 0)),
         "Invalid error classification")
       try check(retryAfter == 0 || retryable == 1, "Invalid retry delay")
+      guard let limit = CapacityLimit(rawValue: rawLimit) else {
+        throw SplashError("Invalid error capacity limit")
+      }
+      // Only a request's capacity failure says what fits.
+      try check(
+        (limit == .none || kind == 1) && (fits == 0 || limit != .none),
+        "Invalid error capacity")
       try check(
         codeCount > 0 && codeCount <= 1 << 20 && messageCount <= 1 << 20, "Invalid error strings")
       event = .error(
         Failure(
           classification: kind, retryable: retryable == 1, retryAfter: retryAfter, id: id,
+          capacityLimit: limit, fitsTokens: fits,
           code: try r.bytes(Int(codeCount)), message: try r.bytes(Int(messageCount))))
     case 0x107:
       let id = try r.u64()
