@@ -404,6 +404,51 @@ enum ExactArithmetic {
     return Decimal(string: String(format: "%.15g", number))
   }
 
+  private static let powers: [Double] = (0...18).map { pow(10, Double($0)) }
+  private static let wholePowers: [Int64] = (0...18).map { Int64(pow(10, Double($0))) }
+
+  /// A number as a whole count of a decimal unit: 12.34 is 1234 hundredths. Found only when
+  /// the number has at most nine decimals and fifteen digits, which is how it is written.
+  private static func scaled(_ number: Double) -> (Int64, Int)? {
+    for places in 0...9 {
+      let shifted = number * powers[places]
+      let whole = shifted.rounded()
+      guard abs(whole) < 1e15 else { return nil }
+      if abs(shifted - whole) <= abs(shifted) * 2.5e-16 { return (Int64(whole), places) }
+    }
+    return nil
+  }
+
+  /// The same result as the decimal path, from whole-number arithmetic, when both numbers
+  /// are short enough for that to be exact. Most money and quantities are.
+  private static func quick(_ sign: UInt8, _ x: Double, _ y: Double) -> Double? {
+    guard let (m, j) = scaled(x), let (n, k) = scaled(y) else { return nil }
+    let limit: Int64 = 9_007_199_254_740_992
+    switch sign {
+    case 43, 45:
+      let places = max(j, k)
+      let (a, overA) = m.multipliedReportingOverflow(by: wholePowers[places - j])
+      let (b, overB) = n.multipliedReportingOverflow(by: wholePowers[places - k])
+      guard !overA, !overB else { return nil }
+      let (sum, over) = sign == 43 ? a.addingReportingOverflow(b) : a.subtractingReportingOverflow(b)
+      guard !over, abs(sum) < limit else { return nil }
+      return Double(sum) / powers[places]
+    case 42:
+      let (product, over) = m.multipliedReportingOverflow(by: n)
+      guard !over, abs(product) < limit else { return nil }
+      return Double(product) / powers[j + k]
+    default:
+      // (m / 10^j) / (n / 10^k) is (m * 10^k) / (n * 10^j), and dividing two whole numbers
+      // that binary holds exactly gives the nearest number to the true quotient.
+      let (top, overTop) = m.multipliedReportingOverflow(by: wholePowers[k])
+      let (bottom, overBottom) = n.multipliedReportingOverflow(by: wholePowers[j])
+      guard !overTop, !overBottom, abs(top) < limit, abs(bottom) < limit, bottom != 0 else {
+        return nil
+      }
+      return Double(top) / Double(bottom)
+    }
+  }
+
   /// One operation on two values. Whole numbers follow SQLite exactly. With a fraction on
   /// either side the result is computed on the numbers as written.
   static func compute(_ sign: UInt8, _ context: OpaquePointer?, _ left: OpaquePointer?, _ right: OpaquePointer?) {
@@ -461,6 +506,10 @@ enum ExactArithmetic {
     // them is already the nearest number to the true one.
     if x == x.rounded(), y == y.rounded(), abs(x) < 9e15, abs(y) < 9e15, abs(binary) < 9e15 {
       sqlite3_result_double(context, binary)
+      return
+    }
+    if let quick = quick(sign, x, y) {
+      sqlite3_result_double(context, quick)
       return
     }
     guard let p = written(x), let q = written(y) else {
