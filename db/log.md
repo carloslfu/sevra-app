@@ -13,3 +13,6 @@ Moved the native engine to Splash 1.7.5 (protocol 17 and header unchanged) and p
 ## [2026-12-02 21:49] fix | sevra-app
 sql changes up to 10,000 rows a call: the save limit is 128 MB of captured cells, measured at 1 to 1.8 GB of memory for a moment
 
+## [2026-12-02 22:07] fix | sevra-app
+sql arithmetic with + - * / works on the numbers as written, through a guarded rewrite that falls back to the statement as written
+

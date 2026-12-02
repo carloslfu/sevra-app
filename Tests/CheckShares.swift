@@ -32,6 +32,7 @@ private let groups: [() -> Void] = [
   { checkDocumentActions(at: temp) },
   { checkToolActions(at: temp) },
   { checkChatSQLShape(at: temp) },
+  { checkExactArithmetic(at: temp) },
   { checkDefinitionTools(at: temp) },
   { checkWorkflowTools(at: temp) },
   { checkWorkflowInterpretations(at: temp) },

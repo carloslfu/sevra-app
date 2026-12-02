@@ -108,6 +108,9 @@ with tempfile.TemporaryDirectory() as folder:
     expect('offers the rows it read', len(read['inputs']) == 2, read['inputs'])
     figures = sql(book, "SELECT round(100.0 * (27.5 - 24) / 27.5, 2), 0.1 + 0.2, count(*), sum(stock) FROM parts")
     expect('arithmetic is clean', rows(figures) == [['12.73', '0.3', '6', '399']], rows(figures))
+    exact = sql(book, "SELECT 0.1 + 0.2 = 0.3, 1.1 * 3 = 3.3, 0.3 - 0.2 - 0.1, 7 / 2, 7 / 2.0, count(*) - 1 FROM parts")
+    expect('arithmetic works on numbers as written', rows(exact) == [['1', '1', '0', '3', '3.5', '5']]
+           and exact['results'][0]['columns'][:2] == ['0.1 + 0.2 = 0.3', '1.1 * 3 = 3.3'], exact['results'])
     joined = sql(book, "SELECT p.part FROM parts p LEFT JOIN reorder_levels l ON l.part = p.part "
                        "WHERE l.part IS NULL ORDER BY p.part")
     expect('joins tables', [r[0] for r in rows(joined)] == ['Hex key set', 'Torque wrench', 'Wood screws'], rows(joined))

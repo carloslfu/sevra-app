@@ -114,8 +114,11 @@ enum AgentGuide {
     - Decimals come back as text with their exact digits. Do arithmetic in SQL, not in
       your head, and use `round(x, 2)` for money. `round` works on the number as
       written, so `round(2.675, 2)` is 2.68. `sum`, `total` and `avg` add the numbers
-      as written too, so a sum of 0.1 and 0.2 equals 0.3. Arithmetic with `+ - * /` is
-      still binary: `0.1 + 0.2 = 0.3` is false, `round(0.1 + 0.2, 2) = 0.3` is true.
+      as written too, and so does arithmetic with `+ - * /`: `0.1 + 0.2 = 0.3` is true
+      and `quantity * unit_price = line_total` holds when the figures agree. Whole
+      numbers divide as in SQLite, so `7 / 2` is 3 and `7 / 2.0` is 3.5. The one
+      exception is an expression on a column whose bare name is an SQL keyword, such
+      as `key`: quote the name, as in `"key" * 2`, to get the same exact arithmetic.
     - `"draft": true` saves UPDATEs as a proposal for the person to review instead.
     - A saved SQL tool runs with `{"tool":"NAME","values":{...}}`.
 

@@ -881,6 +881,8 @@ final class SQLScratch {
   static let rowLimit = 100_000
   /// A check turns this off to compare the one-pass read with the row-by-row one.
   nonisolated(unsafe) static var fastFill = true
+  /// A check turns this off to compare exact arithmetic with SQLite's own.
+  nonisolated(unsafe) static var exactArithmetic = true
   static let createdRowLimit = 10_000
   static let shownRows = 50
   static let shownBytes = 9_000
@@ -1018,6 +1020,9 @@ final class SQLScratch {
     try installClock()
     try installRound()
     try installDecimalSums()
+    guard ExactArithmetic.install(handle) else {
+      throw SevraError("sql", "The query workspace could not be opened.")
+    }
     try execute("PRAGMA trusted_schema=OFF")
     try execute("PRAGMA recursive_triggers=ON")
     // 4 KiB pages: 128 MiB for the copy and everything a statement builds.
@@ -2009,10 +2014,30 @@ final class SQLScratch {
   }
 
   private func step(_ sql: String, index: Int) throws -> Value {
-    guard let statement = try prepare(sql, index: index) else {
+    guard let written = try prepare(sql, index: index) else {
       return .object(["changedRows": .number(0)])
     }
-    defer { sqlite3_finalize(statement) }
+    // Arithmetic runs on the numbers as written when the statement can be rewritten that
+    // way. The statement as the model wrote it was prepared first, so a mistake is reported
+    // from it, and it keeps naming the result columns. If the rewritten one does not prepare
+    // or differs in shape, the written one runs, with SQLite's own arithmetic.
+    var statement = written
+    var naming: OpaquePointer?
+    if shaping == nil, Self.exactArithmetic, let exact = ExactArithmetic.rewritten(sql) {
+      if let better = try? prepare(exact, index: index),
+        sqlite3_column_count(better) == sqlite3_column_count(written),
+        sqlite3_bind_parameter_count(better) == sqlite3_bind_parameter_count(written)
+      {
+        statement = better
+        naming = written
+      } else {
+        refusal = nil
+      }
+    }
+    defer {
+      sqlite3_finalize(statement)
+      sqlite3_finalize(naming)
+    }
     let parameters = sqlite3_bind_parameter_count(statement)
     if parameters > 0 {
       for position in 1...parameters {
@@ -2056,7 +2081,7 @@ final class SQLScratch {
     }
     var fields: [String: Value] = [
       "columns": .array(
-        (0..<count).map { .string(String(cString: sqlite3_column_name(statement, $0))) }),
+        (0..<count).map { .string(String(cString: sqlite3_column_name(naming ?? statement, $0))) }),
       "rows": .array(rows), "rowCount": .number(Double(total)),
     ]
     if rows.count < total {
