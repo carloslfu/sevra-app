@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "nestedPropertyOrder": "required-size-then-component-definition-and-dataset-selectors",
-  "splashCommit": "63603d4664ba5d77f448324db714bd9642095a08",
+  "splashCommit": "c04c7ce1a3365d8d794fca068533947c869b6867",
   "toolsSHA256": "bd812bb9cfdfe590b2779398430f322a0232170ef4e4ace5e2da5b0e245c1717",
   "cases": [
     {

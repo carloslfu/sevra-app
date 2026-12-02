@@ -90,8 +90,8 @@ enum NativeProductResources {
     try require(data.count < 16384, "resources", "The native runtime manifest is oversized.")
     let manifest = try JSONDecoder().decode(Manifest.self, from: data)
     try require(
-      manifest.schemaVersion == 1 && manifest.release == "1.7.4"
-        && manifest.commit == "63603d4664ba5d77f448324db714bd9642095a08"
+      manifest.schemaVersion == 1 && manifest.release == "1.7.5"
+        && manifest.commit == "c04c7ce1a3365d8d794fca068533947c869b6867"
         && Set(manifest.engineFiles.keys) == ["splash", "splash.metallib", "host-step.metallib"],
       "resources", "The installed runtime does not match this version of Sevra.")
     let contents = SplashRuntimeResources.installedBundleContents

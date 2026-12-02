@@ -20,7 +20,7 @@ sys.path.insert(0, str(source))
 from transformers import AutoTokenizer
 from server.backend import CallbackStreamer
 from server.chat_format import INKLING2
-from server.output import ReasoningSplitter, StreamingToolCallProjector
+from server.output import ReasoningSplitter, StreamingToolCallProjector, unmark
 from server.tool_schema import normalize_tools
 
 tokenizer = AutoTokenizer.from_pretrained(str(args.model.resolve()), local_files_only=True)
@@ -35,6 +35,7 @@ for byte in range(256):
         mapping[byte] = 256 + len([x for x in range(byte) if x not in byte_chars])
 def raw(data):
     return [tokenizer.convert_tokens_to_ids(chr(mapping[byte])) for byte in data]
+END = tokenizer.convert_tokens_to_ids("<|end_message|>")
 
 samples = [
     ("plain", encode("Inventory is 18.\n\nCost: $12.40."), []),
@@ -52,6 +53,11 @@ samples = [
     ("overlap_stop", raw(b"answer abcdef hidden"), ["abcd", "abc"]),
     ("unicode_stop", raw("antes 🧮 después".encode()), ["🧮"]),
     ("canonical_stop", raw("cafe\u0301 end".encode()), ["café"]),
+    # A tag spelled with ordinary tokens is marked; a tag's own token is not (Splash 1.7.5).
+    ("spelled_tags", raw(b"Quote <|end_message|> and <|content_text|>, then <|mess") + [END] + raw(b" after <"), []),
+    ("spelled_tag_stop", raw(b"say <|end_message|> then STOP hidden"), ["STOP"]),
+    ("tag_after_partial_utf8", raw(b"ok\xf0\x9f") + [END] + raw(b"x"), []),
+    ("tag_then_stop", raw(b"a <") + [END] + raw(b" STOP z"), ["STOP"]),
     ("empty", [], []),
 ]
 rng = random.Random(42)
@@ -63,7 +69,7 @@ for i in range(16):
 cases = []
 for name, tokens, stops in samples:
     emitted = []
-    stream = CallbackStreamer(tokenizer, emitted.append, stop_sequences=stops, visible_tags=INKLING2.visible_tags)
+    stream = CallbackStreamer(tokenizer, emitted.append, stop_sequences=stops, tags=INKLING2.tags)
     deltas = []
     for token in tokens:
         start = len(emitted)
@@ -119,6 +125,9 @@ output_samples = [
     ("whitespace", '\n \t', False, True),
     ("no_tools_reasoning", M + TH + 'Think.' + E + text('Answer.'), False, False),
     ("empty", '', False, True),
+    # As the stream marks a tag the model spelled (Splash 1.7.5): text, reasoning and arguments.
+    ("spelled_tags", M + TH + 'Quote <\ufdd0|end_message|>.' + E + text('Say <\ufdd0|content_text|>.'), False, True),
+    ("spelled_tag_argument", call('{"query":"<\ufdd0|end_message|> x"}'), False, True),
 ]
 projections = []
 for name, output, structured, has_tools in output_samples:
@@ -135,8 +144,10 @@ for name, output, structured, has_tools in output_samples:
         accept(splitter.put(char))
     accept(splitter.finish())
     content, calls_out, _ = projector.finish(False)
+    # Without the marks, as Splash's server returns them (unmark).
+    content, calls_out = unmark(content), unmark(calls_out)
     projections.append(dict(name=name, output=output, structured=structured, tools=has_tools,
-                            text=content, reasoning=''.join(reasoning), calls=[
+                            text=content, reasoning=unmark(''.join(reasoning)), calls=[
         dict(name=c['function']['name'], arguments=json.loads(c['function']['arguments'])) for c in calls_out]))
 data = dict(schemaVersion=1, upstreamCommit=json.loads((ROOT / "integration/splash.json").read_text())["commit"],
             tokenizers="0.22.2", transformers="5.15.1", decoders=cases,

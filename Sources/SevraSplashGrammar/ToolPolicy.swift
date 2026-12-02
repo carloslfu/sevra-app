@@ -64,7 +64,7 @@ public final class SplashToolPolicy {
   }
 
   /// The grammar of an answer that is one JSON value of `schema` and calls no tool, as Splash
-  /// 1.7.4's `json_grammar` for Inkling 2: the reasoning, then the JSON in the frame of the
+  /// 1.7.5's `json_grammar` for Inkling 2: the reasoning, then the JSON in the frame of the
   /// answer's text. The reasoning comes first, always, as in every Sevra grammar (`thinkRule`).
   /// `schema` is JSON text, whose property order the model follows.
   public static func answerGrammar(schema: String) throws -> String {
@@ -142,7 +142,7 @@ public final class SplashToolPolicy {
       side.append([
         "name": "arguments_\(index)", "lark_grammar": try Self.arguments(schemas[name]!),
       ])
-      // As Splash 1.7.4's tool_grammar for Inkling 2: the model's message named for the
+      // As Splash 1.7.5's tool_grammar for Inkling 2: the model's message named for the
       // function, then the template's object of the name and the arguments.
       let prefix = try Self.quote("{\"name\":" + Self.quote(name) + ",\"args\":")
       calls.append(

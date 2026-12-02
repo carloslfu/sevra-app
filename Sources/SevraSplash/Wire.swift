@@ -15,7 +15,7 @@ func check(_ condition: Bool, _ message: String) throws {
   if !condition { throw SplashError(message) }
 }
 
-// Splash 1.7.4 protocol v17. Layout is pinned against upstream's byte fixtures.
+// Splash 1.7.5 protocol v17, unchanged from 1.7.4. Layout is pinned against upstream's byte fixtures.
 // This frontend initially submits text only. Images remain an explicit unsupported input.
 public enum SplashWire {
   public static let version: UInt16 = 17

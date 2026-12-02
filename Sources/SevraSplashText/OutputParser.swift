@@ -34,7 +34,7 @@ public struct SplashParsedOutput: Sendable {
   public let refusal: String?
 }
 
-/// Inkling 2's output, as Splash 1.7.4's server/output.py reads its `INKLING2` format;
+/// Inkling 2's output, as Splash 1.7.5's server/output.py reads its `INKLING2` format;
 /// attribution/license: integration/licenses/Splash-Apache-2.0.txt. The model opens each of its
 /// messages itself: `<|message_model|>`, then a kind, its text and `<|end_message|>`. Reasoning is
 /// `<|content_thinking|>` and may come again after text; the answer's text is `<|content_text|>`
@@ -42,7 +42,9 @@ public struct SplashParsedOutput: Sendable {
 /// `<|message_model|>NAME<|content_invoke_tool_json|>{"name":NAME,"args":{...}}<|end_message|>`.
 /// Sevra deliberately refuses ambiguous/unfinished calls, unknown names, duplicate fields, a body
 /// laid out otherwise and a body naming another function. Upstream's permissive repair is not
-/// action authority.
+/// action authority. A tag the model spelled with ordinary tokens arrives marked
+/// (`SplashTextStream.spelledTagMark`), so it reads as text; the marks are removed from all the
+/// parser returns, as Splash's server removes them (`unmark`).
 public final class SplashOutputParser {
   private enum State { case between, kind, reasoning, text, name, body, bodyEnd }
   private static let open = Data("<|message_model|>".utf8)
@@ -270,7 +272,8 @@ public final class SplashOutputParser {
     guard body.starts(with: prefix), body.last == 125 else {
       throw SplashError("Tool call body is not laid out as the template writes it")
     }
-    let arguments = Data(body.dropFirst(prefix.count).dropLast())
+    let arguments = Data(
+      SplashTextStream.unmark(String(decoding: body.dropFirst(prefix.count).dropLast(), as: UTF8.self)).utf8)
     guard arguments.count <= 256 * 1024 else { throw SplashError("Tool arguments exceed their limit") }
     // The output is still well formed, so the generation runs to its normal end and the
     // refusal goes back to the model. Throwing here would close the helper and the request.
@@ -364,7 +367,7 @@ public final class SplashOutputParser {
       scalars.append(contentsOf: String(decoding: bytes[index..<(index + length)], as: UTF8.self).unicodeScalars)
       index += length
     }
-    answerPreview = String(String(scalars).prefix(16_000))
+    answerPreview = String(SplashTextStream.unmark(String(scalars)).prefix(16_000))
   }
 
   private func next(in data: Data, tags: [Data]) -> (Range<Data.Index>, Data)? {
@@ -372,6 +375,7 @@ public final class SplashOutputParser {
       .min { $0.0.lowerBound < $1.0.lowerBound }
   }
   private func emitReasoning(_ part: String, into events: inout [SplashOutputDelta]) {
+    let part = SplashTextStream.unmark(part)
     if !part.isEmpty {
       reasoning += part
       events.append(.reasoning(part))
@@ -382,6 +386,7 @@ public final class SplashOutputParser {
     emitText(part, into: &events)
   }
   private func emitText(_ part: String, into events: inout [SplashOutputDelta]) {
+    let part = SplashTextStream.unmark(part)
     guard !part.isEmpty else { return }
     if !visible {
       if part.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

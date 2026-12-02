@@ -10,6 +10,8 @@ status: reviewed
 ---
 # Native Splash integration and upgrades
 
+Revision 17, December 2, 2026. At the owner's word ([[sources/notes/2026/12/splash-1-7-5-upgrade-approval]]) the native preview pin moves to Splash 1.7.5, still protocol 17. The output stream reads a tag only where the model wrote its token, as 1.7.5 does. See "Splash 1.7.5, December 2" below.
+
 Revision 16, December 1, 2026. At the owner's word ([[sources/notes/2026/12/splash-1-7-4-upgrade-approval]]) the native preview pin moves to Splash 1.7.4, protocol 17. See "Splash 1.7.4, December 1" below.
 
 Revision 15, November 26, 2026. I18 states the engine memory the app uses: sized from free memory at each start, 8 to 20 GiB, since November 25. The 12 GiB figures elsewhere in this spec are qualification, header and harness settings. No behavior changed.
@@ -33,8 +35,10 @@ owns the Swift product, workbook agent and integration. Do not port inference,
 attention, expert routing, speculative verification or GPU scheduling to Swift.
 No runtime Python interpreter, Python server, HTTP proxy or implicit cloud fallback.
 Upstream Python is allowed only in development/reference verification tools.
-I02. The native preview pin is Splash 1.7.4, commit
-`63603d4664ba5d77f448324db714bd9642095a08`, protocol 17 and status schema 8. The
+I02. The native preview pin is Splash 1.7.5, commit
+`c04c7ce1a3365d8d794fca068533947c869b6867`, protocol 17 and status schema 8. The
+1.7.4 pin at `63603d4664ba5d77f448324db714bd9642095a08` is preserved in
+`integration/splash-1.7.4-preserved.json`. The
 1.7.3 pin at `d40c250ff248938edebdb91fb6124514e32daeaa` is preserved in
 `integration/splash-1.7.3-preserved.json`. The
 1.7.2 pin at `2afc7337aacc044722fa95e4cb3da75c281a19a8` is preserved in
@@ -594,3 +598,25 @@ Results, one run each on the 48 GiB M5 Pro, with other sessions rendering video 
 - The product's chat path answered the five-message conversation on a demo workbook, the header resumed on every turn.
 
 Not run: the app window, for which the owner declined screen access; the older Excel, Home and chat live probes; a matched 1.7.3 against 1.7.4 timing, so the decode gain upstream measured is not yet measured here.
+
+## Splash 1.7.5, December 2
+
+The pin moved from 1.7.4 to the tagged 1.7.5 (commit `c04c7ce`), at the owner's word ([[sources/notes/2026/12/splash-1-7-5-upgrade-approval]]), after a review of the eleven changes between the tags. Only the engine binary changed: `splash.metallib`, `host-step.metallib`, the licenses, the third-party notices, protocol 17 and its golden, status schema 8, LLGuidance 1.8.0 and the persistent cache's name are unchanged. The 1.7.4 pin is preserved in `integration/splash-1.7.4-preserved.json`.
+
+What 1.7.5 changes for Sevra's one lane, Inkling 2 Mini 4-bit:
+
+- **Applies, on other Macs.** M3 and M4 GPUs read MoE steps of 9 to 16 rows on 8-row tiles again, as before 1.7.4: upstream measured Inkling-2-Mini's 12- and 16-row steps 3.1 to 4.6% faster on an 80-core M3 Ultra, and 2 to 13% less GPU time on a 10-core M4 where routes concentrate as a verify block's do, which `--verify-rows all` decodes. A GPU core count Splash had not measured now plans with a memory rate (the base M5, a 40-core M5 Max, the M5 Ultra). Inkling-2-Mini's gate and attention scratch share one region. A 20-core M5 Pro, the Mac here, plans as before.
+- **Does not apply.** Giving the prefix cache back at an idle release (Sevra stops the engine after ten idle minutes), the priority lift (one lane, one priority), the re-run after an engine failure and the quarantine fix (Splash's server), tools declared by a later system message (Sevra declares its seven at the top), undeclared tool names returned as calls (Sevra's grammar writes only its declared names and the parser refuses any other), `--cache-history-spacing`, `SPLASH_DATA_DIR`, Ternary Bonsai and the chat page behind a proxy.
+- **Ported.** A tag is read only where the model wrote its token (#867, #887). `SplashTextStream` marks a visible tag that text spells with ordinary tokens, U+FDD0 after its first character, and keeps back the end of the text that may begin one until the text after it shows which; a tag's token ends any spelling before it. Stop sequences still match the text as written. `SplashOutputParser` reads a marked tag as text and removes the marks from the text, reasoning, answer preview and call arguments it returns, as Splash's server does. Sevra's grammar already keeps the tags out of answer text, so this matters for arguments and any output a grammar does not constrain.
+
+Regenerated from the 1.7.5 reference, the prompt, grammar and tool fixtures equal Sevra's apart from the recorded commit: upstream's Inkling 2 template, tokenization and tool grammar are unchanged for Sevra's prompts. In the output fixtures, 16 of the 80 streaming decodes change only where a delta ends in a `<` that 1.7.5 holds back; every output, stop and the 30 projections are unchanged. Four streaming decodes (spelled tags, a spelled tag before a stop, a tag after an unfinished character, a tag before a stop) and two projections (spelled tags in reasoning and text, and in a call's argument) were added; `scripts/generate_splash_output_fixtures.py` passes 1.7.5's `tags` to the streamer and records projections without marks.
+
+The prompt header, made again by the 1.7.5 engine, has the same inputs, cache name, 6,041 tokens and 192.8 MB as on 1.7.4.
+
+Results, once each on the 48 GiB M5 Pro, by the light testing rules. Evidence: `integration/evidence/2026-12-02-splash-1-7-5/`.
+
+- No model: `scripts/check.sh --quick` passes in 2 min 50 s, and the text checks pass 34 exact prompts, 84 streaming decodes and 32 output projections across 4,067 chunk layouts.
+- The header tests pass 7 of 8 in 3 min 42 s at 12 GiB. `sameAnswers` failed: the restored header answered the price question as on 1.7.4, word for word; the run that computed the header diverged at token 64 and added a percentage, which took a fourth decision. The engine does not repeat across processes; this was recorded and not run again. A restored first turn took 25.5 s against 33.2 s computed.
+- The light set passed 11 of 11 in 2 min 36 s, 55.5 s of model time.
+
+Not run: the app window, all 36 model jobs, app building, the floor and 32K starts, and a matched 1.7.4 against 1.7.5 timing. 1.7.5's speed changes are for GPUs that did not run here.

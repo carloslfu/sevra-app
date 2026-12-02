@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "state": "candidate",
   "activeBackend": "splash",
-  "release": "1.7.4",
+  "release": "1.7.5",
   "source": "https://github.com/incoai/splash.git",
-  "commit": "63603d4664ba5d77f448324db714bd9642095a08",
+  "commit": "c04c7ce1a3365d8d794fca068533947c869b6867",
   "protocolVersion": 17,
   "runtime": {
-    "url": "https://github.com/incoai/splash/releases/download/1.7.4/splash-1.7.4-arm64-macos26.tar.gz",
-    "sha256": "189dd9fc53897cc891bd27ea521f2c19963bbf1fe967bd0eb53268a3a4511b33",
-    "archiveBytes": 119612260,
+    "url": "https://github.com/incoai/splash/releases/download/1.7.5/splash-1.7.5-arm64-macos26.tar.gz",
+    "sha256": "95afbb8c0cc2b4912a44e4c0c4a59d2174896238f1d063dbbf3383d196ded9f8",
+    "archiveBytes": 119636537,
     "files": {
-      "engine/splash": "adffac91aee298bcd7175454166a4efbfa19b47b86aee9daf46d90c804c1b3fd",
+      "engine/splash": "314162ea47d6ab715539fc7ecb3d0243391e13cdb46db4c077114f3681365d24",
       "engine/splash.metallib": "577fddbb344d1de80f2147422a33c9169c63be69774680ac682225bbb096a424",
       "engine/host-step.metallib": "8e177c753e2051cd8a31c79bf031b3fae8daf04f5564ced9fc37db064bdfe51a",
       "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
@@ -208,7 +208,7 @@
   "nativeProductEvidence": "integration/evidence/2026-10-27-native-product.json",
   "activeBackendMeaning": "The app's only inference engine, pinned below.",
   "statusSchemaVersion": 8,
-  "previousNativePreviewPin": "integration/splash-1.7.3-preserved.json",
+  "previousNativePreviewPin": "integration/splash-1.7.4-preserved.json",
   "qualification": {
     "state": "blocked",
     "evidence": "integration/evidence/2026-11-16-splash-upgrade.json",
@@ -221,7 +221,7 @@
     "scope": "Broader production qualification"
   },
   "nativePreview": {
-    "release": "1.7.4",
+    "release": "1.7.5",
     "contextTokensAt48GiBOrMore": 65536,
     "contextTokensBelow48GiB": 32768,
     "engineBudgetGiB": 12,

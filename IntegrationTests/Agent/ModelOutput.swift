@@ -1,4 +1,4 @@
-/// Model output as Inkling 2 writes it (Splash 1.7.4's `INKLING2` format), for checks that
+/// Model output as Inkling 2 writes it (Splash 1.7.5's `INKLING2` format), for checks that
 /// feed a grammar or parser what the model would write.
 enum ModelOutput {
   /// A reasoning block. Sevra's grammars have the model reason first, always.

@@ -42,7 +42,7 @@ public final class SplashTextFrontend {
   /// Splits a rendered prompt at every whole added token, the longest first, as the tokenizer does.
   private var addedSplit: NSRegularExpression?
   /// A text no request can hold, drawn when the frontend loads. `quote` sets it after the `<` of
-  /// an added token that begins in text the host did not write, as Splash 1.7.4's
+  /// an added token that begins in text the host did not write, as Splash 1.7.5's
   /// `PromptTokenizer.quote` does, so that token reaches the model as its characters.
   private let quoteMark = "__sevra_quoted_" + (0..<16).map { _ in
     String(format: "%02x", UInt8.random(in: 0...255))
@@ -70,7 +70,7 @@ public final class SplashTextFrontend {
   static let ordinaryTokens = 199998
   /// `<|content_model_end_sampling|>`, which ends the model's turn, its EOS and only stop token.
   public static let stopTokens: [UInt32] = [200006]
-  /// Inkling 2's tags (Splash 1.7.4's `INKLING2` chat format).
+  /// Inkling 2's tags (Splash 1.7.5's `INKLING2` chat format).
   public enum Tag {
     public static let messageUser: UInt32 = 200000
     public static let messageModel: UInt32 = 200001
@@ -85,7 +85,8 @@ public final class SplashTextFrontend {
     public static let invokeToolText: UInt32 = 200057
   }
   /// The tags the model's blocks are framed with. They are special tokens, yet the output keeps
-  /// them as text, as Splash's `visible_tags`, so the output parser can read the blocks.
+  /// them as text, as Splash's `visible_tags`, so the output parser can read the blocks. Each is
+  /// one token, so each is also one of the tags Splash 1.7.5 marks where text spells it.
   public static let visibleTags: [String: UInt32] = [
     "<|message_model|>": Tag.messageModel, "<|content_thinking|>": Tag.contentThinking,
     "<|content_text|>": Tag.contentText, "<|content_tool_error|>": Tag.contentToolError,
@@ -358,7 +359,7 @@ public final class SplashTextFrontend {
       }
       return value
     }
-    // As Splash 1.7.4, every text the template is given is quoted, messages and tool
+    // As Splash 1.7.5, every text the template is given is quoted, messages and tool
     // definitions alike: an added token one spells reaches the model as its characters.
     let templateMessages = messages.map(quoteObject).map { $0.mapValues(templateValue) }
     let templateTools = tools?.map(quoteObject).map { $0.mapValues(templateValue) }
@@ -437,7 +438,7 @@ public final class SplashTextFrontend {
 
   /// `text` with each U+0000 as U+FFFD, and the mark after every `<` where an added token
   /// begins: one the text spells whole, or one its end cuts off, which what the template writes
-  /// next could complete (Splash 1.7.4's `PromptTokenizer.quote`). Scalars, not characters, as
+  /// next could complete (Splash 1.7.5's `PromptTokenizer.quote`). Scalars, not characters, as
   /// the tokenizer reads them: a combining mark after `>` must not hide a token.
   private func quote(_ text: String) -> String {
     guard text.unicodeScalars.contains(where: { $0 == "<" || $0 == "\u{0}" }) else { return text }
@@ -565,13 +566,14 @@ public final class SplashTextFrontend {
     return ((try? tokensOf(text)) ?? []).map(UInt32.init)
   }
   /// A decoder owns only per-request buffers; its immutable vocabulary shares
-  /// storage with the grammar frontend. The format's visible tags display as their text; every
-  /// other special token is left out.
+  /// storage with the grammar frontend. The format's visible tags display as their text where the
+  /// model wrote their tokens, and text that spells one is marked; every other special token is
+  /// left out.
   public func makeDecoder(stopSequences: [String] = []) throws -> SplashTextStream {
     let vocabulary = try grammarVocabulary()
     return try SplashTextStream(
       vocabulary: vocabulary, special: outputSpecialTokens.subtracting(Self.visibleTags.values),
-      added: Set(addedGrammarTokens.keys), stopSequences: stopSequences)
+      added: Set(addedGrammarTokens.keys), tags: Self.visibleTags, stopSequences: stopSequences)
   }
   /// Matches the pinned LLGuidance HF byte vocabulary, including padded special
   /// tokens. Ordinary token keys remain byte distinct in the maintained loader.

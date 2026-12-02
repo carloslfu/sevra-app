@@ -24,8 +24,8 @@ package enum PromptHeader {
   package static func requiredFreeBytes(_ manifest: Manifest) -> UInt64 {
     (12 << 30) + UInt64(manifest.dataBytes)
   }
-  package static let release = "1.7.4"
-  package static let commit = "63603d4664ba5d77f448324db714bd9642095a08"
+  package static let release = "1.7.5"
+  package static let commit = "c04c7ce1a3365d8d794fca068533947c869b6867"
 
   /// The launch options the app starts the engine with. The context, memory and quota are not
   /// among them: a header made at 64K is taken back at 32K (phase H1).

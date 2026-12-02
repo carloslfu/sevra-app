@@ -2,11 +2,12 @@
 type: index
 scope: type-folder
 folder: sources/notes
-updated: 2026-12-01T12:16:09.844998Z
+updated: 2026-12-02T14:36:36.004197Z
 ---
 
 # sources/notes
 
+- [[sources/notes/2026/12/splash-1-7-5-upgrade-approval]] — Carlos asks for the Splash 1.7.5 upgrade.
 - [[sources/notes/2026/12/splash-1-7-4-upgrade-approval]] — Carlos asks for the Splash 1.7.4 upgrade, tested in full.
 - [[sources/notes/2026/11/review-limits-decided]] — Carlos settles the four limits the November 29 review left open: keep 5,000 rows, 16 GB minimum, keep the header, close the slow calls.
 - [[sources/notes/2026/11/fix-everything-from-the-review]] — Carlos asks whether every finding of the whole-app review was fixed, then sets the goal to fix each one.

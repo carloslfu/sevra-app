@@ -1,0 +1,12 @@
+header-tests: resumedNotComputed passed
+header-tests: faster passed
+header-tests: sameAnswers FAILED
+header-tests: sameAnswers detail {"computedAnswers":["Oak Supply is cheaper: 10 units at 2.40 = 24.00, vs Cedar Tools at 10 units × 2.75 = 27.50 — Oak Supply is 3.50 lower, about 12.73% less.\n\n[2 calculation inputs](sevra:\/\/item\/242d5252-65ba-4aaf-99aa-43e96c277d21)","Hi! I can see the supplier comparison table. What would you like to do — e.g. compare suppliers, make a chart, or change a value?"],"computedDecisions":[4,1],"firstDifferentToken":[3,64],"passed":false,"requests":["Which supplier is cheaper?","Hi"],"restoredAnswers":["Oak Supply is cheaper: 10 units at 2.40 = 24.00, vs Cedar Tools at 10 units × 2.75 = 27.50 — Oak Supply is 3.50 cheaper.\n\n[2 calculation inputs](sevra:\/\/item\/242d5252-65ba-4aaf-99aa-43e96c277d21)","Hi! I can see the supplier comparison table. What would you like to do — e.g. compare suppliers, change a price, or build a view?"],"restoredDecisions":[3,1]}
+header-tests: nothingKeptAfterStop passed
+header-tests: recoversWithoutComputing passed
+header-tests: failsLoudly passed
+header-tests: headerOnlyAfterKill passed
+header-tests: anotherFolder passed
+SevraError(code: "header_tests", message: "A header test failed.")
+.build/debug/sevra-agent-checks --header-tests    .build/prompt-header "$W" >  295.21s user 348.82s system 290% cpu 3:41.68 total
+exit 1
