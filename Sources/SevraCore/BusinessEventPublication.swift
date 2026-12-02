@@ -54,7 +54,7 @@ extension Database {
         "business_integrity", "Business batch metadata disagrees with its committed change.")
       let actual = try execute(
         "SELECT * FROM business_events WHERE batch_id=? ORDER BY ordinal", [.string(change.id)],
-        maxRows: entries.count + 1, maxBytes: 67_108_864)
+        maxRows: entries.count + 1, maxBytes: ChangeFormat.saveBytes)
       try require(
         actual.count == entries.count, "business_integrity",
         "Business entries are missing or extra.")

@@ -312,7 +312,7 @@ func checkManagedDatasets(at root: URL) {
     let row = try book.rows(table.id)[0]
     try refuses("change_limit") {
       _ = try book.mutation("forced_capture_limit") {
-        book.db.changes?.bytes = 67_108_863
+        book.db.changes?.bytes = ChangeFormat.saveBytes - 1
         return try book.applyRows(
           table.id, edits: [.init(id: row.id, values: ["n": .string("2")])], request: .null)
       }

@@ -49,7 +49,7 @@ A spreadsheet you run by talking to it, with a local model: chat is the input, t
 
 From [[sources/notes/2026/11/review-limits-decided]]:
 
-- sql stays at 5,000 changed rows a call. Larger changes go in batches, each with its own undo. The saved-change format is not being redesigned.
+- sql changes up to 10,000 rows a call. He first chose to keep 5,000, then on December 2 asked for whatever was really an issue to be fixed ([[sources/notes/2026/12/fix-what-can-be-fixed]]), and the limit was doubled on measurements. Larger changes go in batches, each with its own undo. The saved-change format is not being redesigned.
 - The smallest supported Mac is 16 GB. The README says so, with the note that it is slower and that no real 16 GB Mac has been used.
 - The 0.6 GB prepared prompt stays in every build. On Splash 1.7.4 and 1.7.5 it is 0.19 GB.
 - The slow Inkling calls are closed as not reproduced. No more runs are owed for them.
@@ -65,7 +65,7 @@ The limits the November 29 review left in place are listed with their reasons in
 - On Inkling 2 Mini the failure evals passed 3 of 4 on November 30 at commit `f271d8d5`. failure.pto had searched for a table the empty workbook could not hold until three empty searches ended the request, and failure.payroll had sent `min(sum(hours))` until the same error stopped it; both pass now. failure.contract_alert slipped once with a `{new_rows}` placeholder in an alert; the automation guide now says an alert is fixed text, and it then passed once. On Splash 1.7.4 on December 1 they passed 4 of 4, once.
 - One call in a batch took 10 to 25 times longer on Inkling once in each of two light-set runs and in none of the three after. The owner closed it as not reproduced. An engine starting before the last one's memory was back was tested and ruled out: the memory is back before the process ends. The job evidence keeps each engine's size (`requestedMemoryBytes`), each call's timings and the Mac's paging counts during the job (`paging`), so read those when it happens again. A 20 GiB engine leaves about 6 GiB reclaimable on this Mac, so paging is the next thing to check.
 - Making the prompt header follows the app's memory rule, so about 12 GiB free or reclaimable is the least it needs. No Mac under 48 GB was used, but this Mac acted as a 24 GB and a 16 GB one (`SEVRA_ACT_AS_MEMORY_GIB`, `SEVRA_ACT_AS_FREE_GIB`, which only lower the readings): the header was made and chat jobs passed at 32K of context on 9 and 10 GiB engines, three to five times slower.
-- Undo reaches an earlier change while the rows it touched are unchanged. sql reads tables of up to 100,000 rows in all and changes at most 5,000 rows of a table in one call: one save holds at most 64 MB of saved change, about 6 KB a changed row.
+- Undo reaches an earlier change while the rows it touched are unchanged. sql reads tables of up to 100,000 rows in all and changes at most 10,000 rows of a table in one call: one save holds at most 128 MB of captured cells, about 3 KB a changed narrow row, and saving 10,000 rows takes 1 to 1.8 GB of memory for a moment, which is what holds the limit there.
 - In sql, `sum`, `total`, `avg` and `round` work on numbers as written. Arithmetic with `+ - * /` is binary.
 - An automation whose tool was changed does not run until it is saved again; Home says why. Automations run only while Sevra is the frontmost app.
 - A `sevra` installed before November 26, 2026 has no `sevra agent` or `sevra mcp`; install the app again to get them.

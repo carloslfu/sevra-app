@@ -8,7 +8,7 @@ extension Workbook {
     return digest.finalize().map { String(format: "%02x", $0) }.joined()
   }
   /// A row is saved several times over: its version, search text and their history.
-  /// Long values therefore shorten a batch well before the 64 MB saved-change limit.
+  /// Long values therefore shorten a batch well before the saved-change limit (`ChangeFormat.saveBytes`).
   static let importBatchRows = 1000
   static let importBatchBytes = 6_000_000
   static func importBatch(_ rows: ArraySlice<[String: Value]>, limit: Int) -> [[String: Value]] {

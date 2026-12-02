@@ -125,3 +125,12 @@ enum ChangeFormat {
     "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\""
   }
 }
+
+extension ChangeFormat {
+  /// The most cell bytes one transaction may capture. A changed table row is saved several
+  /// times over (its version, search text, lineage and event), about 3 KB of cells for a
+  /// narrow row, so this holds sql's 10,000 changed rows with room for rows four times as
+  /// wide. Saving 10,000 rows takes about 1 GB of memory for a moment, which is why the
+  /// row limit is not higher.
+  static let saveBytes = 134_217_728
+}

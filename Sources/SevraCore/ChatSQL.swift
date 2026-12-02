@@ -875,13 +875,13 @@ final class ChatSQLSession {
 
 final class SQLScratch {
   /// Changed rows of one table in one call. Measured on the test Mac: see the plan.
-  static let changeLimit = 5_000
+  static let changeLimit = 10_000
   static let applySeconds: TimeInterval = 60
   static let namedRowLimit = 24
   static let rowLimit = 100_000
   /// A check turns this off to compare the one-pass read with the row-by-row one.
   nonisolated(unsafe) static var fastFill = true
-  static let createdRowLimit = 5_000
+  static let createdRowLimit = 10_000
   static let shownRows = 50
   static let shownBytes = 9_000
   private static let log = "_sevra_log"

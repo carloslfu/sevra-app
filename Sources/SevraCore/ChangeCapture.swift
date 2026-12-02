@@ -77,8 +77,8 @@ final class ChangeCapture {
         default: bytes += 16
         }
         try require(
-          bytes <= 67_108_864, "change_limit",
-          "This transaction exceeds the 64 MB saved-change limit. Split the operation into smaller batches."
+          bytes <= ChangeFormat.saveBytes, "change_limit",
+          "This transaction exceeds the 128 MB saved-change limit. Split the operation into smaller batches."
         )
         values.append(cell)
       }

@@ -2,11 +2,12 @@
 type: index
 scope: type-folder
 folder: sources/notes
-updated: 2026-12-02T14:36:36.004197Z
+updated: 2026-12-02T21:49:54.405696Z
 ---
 
 # sources/notes
 
+- [[sources/notes/2026/12/fix-what-can-be-fixed]] — Carlos asks for whatever is really an issue to be fixed; the sql row limit goes from 5,000 to 10,000.
 - [[sources/notes/2026/12/splash-1-7-5-upgrade-approval]] — Carlos asks for the Splash 1.7.5 upgrade.
 - [[sources/notes/2026/12/splash-1-7-4-upgrade-approval]] — Carlos asks for the Splash 1.7.4 upgrade, tested in full.
 - [[sources/notes/2026/11/review-limits-decided]] — Carlos settles the four limits the November 29 review left open: keep 5,000 rows, 16 GB minimum, keep the header, close the slow calls.

@@ -381,6 +381,11 @@ with tempfile.TemporaryDirectory() as folder:
            and rows(sql(bulk, "SELECT sum(qty) FROM stock_lines")) == [['45450']], raised.get('changes'))
     sql(bulk, undo=raised['undo'])
     expect('a bulk undo', rows(sql(bulk, "SELECT sum(qty), count(*) FROM stock_lines")) == [['45150', '300']])
+    # One row past the limit is refused whole, and the refusal names the limit.
+    refused('a change past the row limit', bulk, 'sql_limit',
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10001) "
+            "INSERT INTO stock_lines SELECT 'NEW-' || i, i FROM n")
+    expect('a refused large change added nothing', rows(sql(bulk, "SELECT count(*) FROM stock_lines")) == [['300']])
     bulk.run('verify')
 
 print('\n'.join(failures) if failures else 'sql chat tool: passed')

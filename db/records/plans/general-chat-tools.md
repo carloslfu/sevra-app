@@ -109,7 +109,7 @@ Facts that fix the design:
 - A table's `version` is its schema version. Row edits do not change it. The app path names a table's content by a fingerprint of its definition, row count and newest row ([NativeAppData.swift](../../../Sources/SevraCore/NativeAppData.swift)). The workbook revision advances on every message and tool receipt, so it cannot guard a table between copy and apply.
 - A column has an `id` that is separate from its title, and one of four types: text, decimal, boolean, date.
 - Decimal columns are text with the exact collation `SEVRA_DECIMAL`. The app's exact sum and divide functions return text.
-- The capture limits, 250,000 rows and 64 MB, count stored rows and their before and after images, not user rows. One updated user row writes at least seven, read from the code and not measured. `applyRows` takes up to 10,000 rows. A mutation's default deadline is 3 s.
+- The capture limits, 250,000 rows and 64 MB (128 MB since December 2, 2026), count stored rows and their before and after images, not user rows. One updated user row writes at least seven, read from the code and not measured. `applyRows` takes up to 10,000 rows. A mutation's default deadline is 3 s.
 
 So model-written SQL never runs on the workbook connection.
 
@@ -467,7 +467,7 @@ Built on November 18, 2026 under the `general` profile. Evidence: [the evals](..
 
 - The statements run on an in-memory copy that holds only the tables they name, under SQLite-friendly names made from the titles. Two catalog tables, `tables` and `columns`, list them. The request's context lists every table and its columns with SQL types.
 - The statements are rehearsed first on empty tables. That finds mistakes before any row is copied, and tells the host which tables to copy.
-- **Rows.** `INSERT`, `UPDATE` and `DELETE` are found through the trigger log and applied through the recorded row transaction. A change of more than 64 rows saves its updates as one edit with one correction Source. One call can change 5,000 rows of a table.
+- **Rows.** `INSERT`, `UPDATE` and `DELETE` are found through the trigger log and applied through the recorded row transaction. A change of more than 64 rows saves its updates as one edit with one correction Source. One call can change 10,000 rows of a table.
 - **Shape.** `CREATE TABLE`, `ALTER TABLE` (add, rename or remove a column, rename the table) and `DROP TABLE` are read from the copy's layout before and after each statement, and applied as a new table, a new table definition, or an archived table. A renamed column keeps its identity.
 - **All or nothing.** If the saved table refuses a later step of a call, the steps already saved are taken back and the call fails with nothing changed. This is done by undoing the earlier steps, not by one transaction, so history shows the steps and their reversal.
 - **One Undo for a call.** A result that saved anything carries an undo value. The action `table.undo_sql` takes back everything the call saved: rows, new tables and column changes. The app shows "Change saved" with "Undo this change" under the answer. It is refused once a later change has built on the call. There is no Redo.
@@ -485,7 +485,7 @@ Built on November 18, 2026 under the `general` profile. Evidence: [the evals](..
 | 1,000 | 1.4 s | 2.6 s | 2.2 s | 1.5 s | 1.8 s |
 | 5,000 | 7.7 s | 7.2 s | 6.0 s | 4.1 s | 8.5 s |
 
-Each changed row version adds about 8 KB to the workbook file, which is what the recorded write path costs today. The limit is 5,000 changed rows of a table in one call, with a 60 s deadline.
+Each changed row version adds about 8 KB to the workbook file, which is what the recorded write path costs today. The limit was 5,000 changed rows of a table in one call until December 2, 2026 and is 10,000 since, with a 60 s deadline; the measurements behind the change are in [[records/reviews/whole-app-review-fixes-2026-11-29]].
 
 Measured again on November 30, 2026 on the release build: 5,000 rows insert in 3.4 s and update in 4.5 s. Three 5,000-row changes made a 144 MB workbook, about 9 KB a changed row, most of it the change record's copies of each row's item, lineage, event and search entry. Size, not time, is what the limit now protects: one save holds at most 64 MB of saved change, about 6 KB a changed row, and a 20,000-row insert was refused by that rule when the limit was raised to try it. `sum`, `total` and `avg` add numbers as written since November 30.
 

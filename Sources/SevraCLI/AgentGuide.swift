@@ -103,8 +103,9 @@ enum AgentGuide {
       `DEFAULT`, `NOT NULL` and `UNIQUE` for every later row, whoever adds it. A new
       row gets one more than the highest number the table has ever held, so a
       deleted row's number is not used again.
-    - One call changes at most 5,000 rows of a table, and reads tables of up to 100,000
-      rows in all. Large changes are slow: about 3 ms a row.
+    - One call changes at most 10,000 rows of a table, and reads tables of up to 100,000
+      rows in all. Large changes are slow: 10,000 rows take about 15 seconds. Split a
+      larger change by a column's range; each call has its own undo value.
     - `unixepoch` and `strftime('%s', ...)` give real seconds since 1970; written
       dates and times are local.
     - `'now'`, `CURRENT_DATE` and `CURRENT_TIMESTAMP` are the Mac's local time. A view's
