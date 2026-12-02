@@ -227,7 +227,11 @@ public struct WorkbookTools {
     switch tool {
     case "workspace_actions": return try ChatOperations.catalog(a["domain"].string)
     case "workspace_action":
-      return try executeChatOperation(string("action"), arguments: a["arguments"])
+      let done = try executeChatOperation(string("action"), arguments: a["arguments"])
+      if a["action"].string == "table.undo_sql", let token = a["arguments"]["token"].string {
+        changeTally.forget(token)
+      }
+      return done
     case "history_search":
       return try workbook.searchHistory(
         string("query"), conversation: conversation,
@@ -415,7 +419,9 @@ public struct WorkbookTools {
           a.object.count == 1 && !readOnly && !inspectionOnly, "arguments",
           readOnly || inspectionOnly
             ? "This request cannot change the workbook." : "Send undo alone.")
-        return try workbook.chatSQLUndo(undo, cancellation: cancellation)
+        let undone = try workbook.chatSQLUndo(undo, cancellation: cancellation)
+        changeTally.forget(undo)
+        return undone
       }
       // A model can fill an unused tool field with an empty or placeholder name.
       if let name = a["tool"].string,

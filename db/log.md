@@ -16,3 +16,6 @@ sql changes up to 10,000 rows a call: the save limit is 128 MB of captured cells
 ## [2026-12-02 22:07] fix | sevra-app
 sql arithmetic with + - * / works on the numbers as written, through a guarded rewrite that falls back to the statement as written
 
+## [2026-12-02 22:56] fix | sevra-app
+An undone sql call leaves the request's large-change count, so doing it again does not ask; found by the light run after exact arithmetic
+

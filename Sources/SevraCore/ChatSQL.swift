@@ -211,7 +211,9 @@ extension Workbook {
       if marked { try? markSQLCall(token, "done") }
       if !draft {
         for change in changes {
-          confirmLarge?.add(change.table.id, rows: change.table.rowCount, deleted: change.deleted, updated: change.updated)
+          confirmLarge?.add(
+            change.table.id, rows: change.table.rowCount, deleted: change.deleted,
+            updated: change.updated, token: token)
         }
       }
       // What the answer rests on: the rows of small tables, or the table's own Source.
@@ -291,11 +293,28 @@ public final class ChatChangeTally: @unchecked Sendable {
       updated: prior.updated + updated, earlier: true)
   }
 
-  func add(_ id: String, rows: Int, deleted: Int, updated: Int) {
+  /// What each saved call added, by its undo value, so undoing the call takes it out again.
+  private var calls: [String: [(id: String, deleted: Int, updated: Int)]] = [:]
+
+  func add(_ id: String, rows: Int, deleted: Int, updated: Int, token: String? = nil) {
     lock.lock()
     defer { lock.unlock() }
     let prior = tables[id] ?? (rows, 0, 0)
     tables[id] = (prior.rows, prior.deleted + deleted, prior.updated + updated)
+    if let token { calls[token, default: []].append((id, deleted, updated)) }
+  }
+
+  /// A call that was undone no longer counts. Without this, doing the same small change
+  /// again after undoing it looked like a change twice the size and asked for confirmation.
+  public func forget(_ token: String) {
+    lock.lock()
+    defer { lock.unlock() }
+    for entry in calls.removeValue(forKey: token) ?? [] {
+      guard let prior = tables[entry.id] else { continue }
+      tables[entry.id] = (
+        prior.rows, max(0, prior.deleted - entry.deleted), max(0, prior.updated - entry.updated)
+      )
+    }
   }
 
   /// Whether this request already held a summary copy once.

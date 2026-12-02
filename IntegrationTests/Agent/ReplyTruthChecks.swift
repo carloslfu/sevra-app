@@ -169,6 +169,41 @@ func checkReplyTruth() async throws {
   try expectEqual(next["status"], .null)
   print("PASS a large deletion split into small calls asks once the request's total crosses the line")
 
+  // A change that was undone no longer counts, so doing it again is the same small change
+  // and not one twice the size. Both ways to undo take it out: sql's undo and the action.
+  let redone = try book("Redone", rows: 6)
+  var redoTools = WorkbookTools(redone, conversation: try redone.startChat)
+  redoTools.confirmsLargeChanges = true
+  func raise(_ mark: String) -> Value {
+    .object([
+      "statements": .array([
+        .string("UPDATE expenses SET item = item || '\(mark)' WHERE amount IN (1, 2)")
+      ])
+    ])
+  }
+  for way in ["sql", "action"] {
+    let first = try redoTools.execute("sql", raise(way == "sql" ? "!" : "+"))
+    try expectEqual(first["status"], .null)
+    guard let token = first["undo"].string else { throw SevraError("test", "The change gave no undo value.") }
+    if way == "sql" {
+      _ = try redoTools.execute("sql", .object(["undo": .string(token)]))
+    } else {
+      _ = try redoTools.execute(
+        "workspace_action",
+        .object(["action": .string("table.undo_sql"), "arguments": .object(["token": .string(token)])]))
+    }
+  }
+  let again = try redoTools.execute("sql", raise("#"))
+  try expectEqual(again["status"], .null)
+  // What was not undone still counts: two more rows on top of these two cross the line.
+  let more = try redoTools.execute(
+    "sql",
+    .object([
+      "statements": .array([.string("UPDATE expenses SET item = item || '?' WHERE amount IN (3, 4)")])
+    ]))
+  try expectEqual(more["status"], .string("confirmation_required"))
+  print("PASS a change that was undone leaves the request's count, so doing it again does not ask")
+
   // A failed remove of a table, settled by a later delete of its rows: the same intent done
   // another way, so the summary stands and no failure is shown.
   let removed = try book("Removed", rows: 3)
